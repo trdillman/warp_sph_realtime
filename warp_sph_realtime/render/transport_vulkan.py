@@ -100,6 +100,14 @@ class _RouteUnavailable(RecoverableTransportError):
     """The qualified window-context -> DRW cleanup route is not available here."""
 
 
+class _RouteNotReady(_RouteUnavailable):
+    """A scope precondition failed before any DRW or GPU work (thread, owner window, current
+    context). The device is unaffected; activation may be retried later, so the public facade
+    must not latch interop as unavailable for the process."""
+
+    retryable = True
+
+
 class CapacityUnavailable(RecoverableTransportError):
     """The count exceeds the current texture or free-memory allowance."""
 
@@ -494,15 +502,15 @@ class VulkanInteropTransport:
         """Qualified M0 route: window context -> locked DRW context -> exact restoration."""
         n = self._n
         if not n.is_main_thread():
-            raise _RouteUnavailable('GPU cleanup route requires the main thread')
+            raise _RouteNotReady('GPU cleanup route requires the main thread')
         windows = n.live_windows()
         if self._window not in windows or (not self._allow_other_windows and len(windows) != 1):
-            raise _RouteUnavailable('owner window is not available for the qualified route')
+            raise _RouteNotReady('owner window is not available for the qualified route')
         if self._allow_other_windows and n.current_window() != self._window:
-            raise _RouteUnavailable('current window is not the captured owner')
+            raise _RouteNotReady('current window is not the captured owner')
         prior = n.active_context()
         if not prior or prior != n.window_context(self._window) or prior == self._drw_ctx or n.drw_enabled():
-            raise _RouteUnavailable('unclassified or nested GPU context')
+            raise _RouteNotReady('unclassified or nested GPU context')
         n.drw_enable()
         pending: BaseException | None = None  # only an error raised inside this scope
         try:

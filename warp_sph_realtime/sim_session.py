@@ -339,7 +339,8 @@ class SimSession:
                         raise FatalTransportError(self.restart_required)
                     raise RuntimeError(
                         f"new size cannot use {_BACKEND_NAMES[backend]} interop ({session.reason}); kept the current size")
-                self.interop_unavailable = session.reason  # fall back once; no interop retries
+                if not getattr(session, 'retryable', False):
+                    self.interop_unavailable = session.reason  # permanent failure: no interop retries
             # Commit point: output and solver switch together, before the old session is retired.
             self.session = session
             self.solver, self.active_demo = solver, demo_type
@@ -373,7 +374,7 @@ class SimSession:
             self._output_pending = False
             return True
         session = self.session
-        if session is None or session.count != count:
+        if session is None or session.count != count or getattr(session, 'retryable', False):
             return False
         if getattr(session, 'is_shared_sdk', False) and not session.try_bind_solver(solver):
             return False

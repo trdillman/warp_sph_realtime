@@ -268,6 +268,26 @@ def cuda_names(native):
     return [c[0] for c in native.calls if c[0] in names]
 
 
+@pytest.mark.parametrize('attribute,value', [
+    ('main_thread', False), ('windows', {2}), ('window', 2), ('active', 999),
+])
+def test_route_preconditions_are_retryable_before_gpu_work(attribute, value):
+    native = FakeNative()
+    transport = object.__new__(tv.VulkanInteropTransport)
+    transport._n, transport._window, transport._drw_ctx = native, WINDOW, DRW_CTX
+    transport._allow_other_windows = True
+    setattr(native, attribute, value)
+    with pytest.raises(tv._RouteNotReady) as error:
+        with transport._scope():
+            pytest.fail('unready scope entered')
+    assert error.value.retryable
+    assert native.calls == [] and native.live() == 0
+    native.main_thread, native.windows, native.window, native.active = True, {WINDOW}, WINDOW, WINDOW_CTX
+    with transport._scope():
+        assert native.enabled
+    assert not native.enabled and native.active == WINDOW_CTX
+
+
 # -- dimensions -----------------------------------------------------------------------------
 @pytest.mark.parametrize('count,expected', [(0, (0, 0)), (1, (4096, 1)), (4096, (4096, 1)), (4097, (4096, 2)),
                                             (tr.MAX_COUNT, (4096, 1024))])

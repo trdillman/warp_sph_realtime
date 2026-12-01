@@ -506,6 +506,19 @@ def recoverable_interop_falls_back_once(ctx):
     assert RT.session.label == ts.READBACK_LABEL and FACTORY.resolves == 1  # sticky until restart
 
 @case
+def transient_route_retries_on_public_reset(ctx):
+    class RouteNotReady(RecoverableTransportError):
+        retryable = True
+    FACTORY.vulkan_error = RouteNotReady('owner window not ready')
+    assert start(ctx)[1] == {'RUNNING_MODAL'}
+    fallback = RT.session
+    assert fallback.label == ts.READBACK_LABEL and fallback.retryable and not RT.interop_unavailable
+    FACTORY.vulkan_error = None
+    assert addon.WM_OT_warp_sph_reset().execute(ctx) == {'FINISHED'}
+    assert RT.session.label == ts.VULKAN_LABEL and FACTORY.resolves == 2
+    assert fallback.transport.closes == 1 and not RT.interop_unavailable
+
+@case
 def fatal_tick_stops_without_cleanup(ctx):
     op, _ = start(ctx)
     session = RT.session

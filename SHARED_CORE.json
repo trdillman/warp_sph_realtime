@@ -1,8 +1,12 @@
 {
   "schema_version": 1,
   "description": "Files that the public add-on (trdillman/warp_sph_realtime) and the private SDK (trdillman/blender-vulkan-interop) keep identical. Edit them in both repositories in the same change, then run check_shared_core.py --update --bump. This file is identical in both repositories.",
-  "version": "1.1",
+  "version": "1.2",
   "history": [
+    {
+      "version": "1.2",
+      "change": "Route-not-ready scope preconditions are retryable and no longer latch interop_unavailable"
+    },
     {
       "version": "1.1",
       "change": "Expose optional device-bound capacity and owner-window coexistence while preserving add-on defaults"
@@ -17,7 +21,7 @@
       "name": "transport_vulkan",
       "addon": "warp_sph_realtime/render/transport_vulkan.py",
       "sdk": "src/blender_vulkan_interop/_impl/transport_vulkan.py",
-      "sha256": "a7d70870d3a2c9ccac6cadfaf7de28dc689b1fb4330588ed5ec36bee2ba6720e"
+      "sha256": "f2854991bb7e3c0000b3961b138135ef7f86ddc7e70d6c0a367441e4f565fbe3"
     },
     {
       "name": "transport",
