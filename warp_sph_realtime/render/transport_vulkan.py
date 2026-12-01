@@ -100,6 +100,12 @@ class _RouteUnavailable(RecoverableTransportError):
     """The qualified window-context -> DRW cleanup route is not available here."""
 
 
+class CapacityUnavailable(RecoverableTransportError):
+    """The count exceeds the current texture or free-memory allowance."""
+
+    retryable = True
+
+
 class _Slot:
     __slots__ = ('array', 'event', 'ext', 'fence', 'frame', 'pb', 'ptr', 'size', 'started', 'state', 'texels')
     pb: int | None
@@ -118,10 +124,12 @@ class _Slot:
 class VulkanInteropTransport:
     """Two pixel buffers, two fences, one texture. Construct from the window context."""
 
-    def __init__(self, native, ops, count: int, *, window: int, clock=time.monotonic, sleep=time.sleep):
+    def __init__(self, native, ops, count: int, *, window: int, max_count=MAX_COUNT,
+                 allow_other_windows=False, clock=time.monotonic, sleep=time.sleep):
         global _generation
         self.count = count
-        self.width, self.height = dimensions(count)  # ValueError before any native call
+        self.width, self.height = dimensions(count, max_count)  # ValueError before any native call
+        self._max_count, self._allow_other_windows = max_count, allow_other_windows
         self._n, self._ops, self._window = native, ops, window
         self._clock, self._sleep = clock, sleep
         self._slots: list[_Slot] = []
@@ -213,7 +221,7 @@ class VulkanInteropTransport:
 
     def capabilities(self) -> Capabilities:
         reason = self._fatal or (f'closed: {self._closed}' if self._closed else '')
-        return Capabilities('VULKAN_INTEROP', True, MAX_COUNT, not reason, reason)
+        return Capabilities('VULKAN_INTEROP', True, self._max_count, not reason, reason)
 
     def close(self) -> str:
         """Idempotent. completed = all released; quarantined = CUDA released, Blender objects
@@ -241,7 +249,7 @@ class VulkanInteropTransport:
             raise RecoverableTransportError('running GPU backend is not the profiled Vulkan backend')
         limit = n.max_texture_size()
         if max(self.width, self.height) > limit:
-            raise RecoverableTransportError(f'{self.width}x{self.height} exceeds texture limit {limit}')
+            raise CapacityUnavailable(f'{self.width}x{self.height} exceeds texture limit {limit}')
         blender_uuid = n.blender_uuid()
         code, cuda_uuid = n.cuda_uuid()
         self._check('cuDeviceGetUuid', code, setup=True)
@@ -251,7 +259,7 @@ class VulkanInteropTransport:
         self._check('cuMemGetInfo', code, setup=True)
         need = 3 * TEXEL_BYTES * self.width * self.height + max(VRAM_RESERVE, total // 10)
         if free < need:
-            raise RecoverableTransportError(f'needs {need >> 20} MiB free VRAM, {free >> 20} MiB available')
+            raise CapacityUnavailable(f'needs {need >> 20} MiB free VRAM, {free >> 20} MiB available')
         with self._scope():
             try:
                 self._self_test()
@@ -487,8 +495,11 @@ class VulkanInteropTransport:
         n = self._n
         if not n.is_main_thread():
             raise _RouteUnavailable('GPU cleanup route requires the main thread')
-        if n.live_windows() != {self._window}:
-            raise _RouteUnavailable('owner window is not the single live window')
+        windows = n.live_windows()
+        if self._window not in windows or (not self._allow_other_windows and len(windows) != 1):
+            raise _RouteUnavailable('owner window is not available for the qualified route')
+        if self._allow_other_windows and n.current_window() != self._window:
+            raise _RouteUnavailable('current window is not the captured owner')
         prior = n.active_context()
         if not prior or prior != n.window_context(self._window) or prior == self._drw_ctx or n.drw_enabled():
             raise _RouteUnavailable('unclassified or nested GPU context')
@@ -814,9 +825,12 @@ class WarpOps:
         wp.launch(_known, dim=dst.shape[0], inputs=[dst, count], device=self.device)
 
 
-def create(resolved, count: int, *, window: int, device: str = 'cuda:0') -> VulkanInteropTransport:
+def create(resolved, count: int, *, window: int, device: str = 'cuda:0',
+           max_count=MAX_COUNT, allow_other_windows=False) -> VulkanInteropTransport:
     """Bind the resolved profile and activate; raises Recoverable/FatalTransportError."""
-    return VulkanInteropTransport(BlenderVulkanNative(resolved, device), WarpOps(device), count, window=window)
+    return VulkanInteropTransport(BlenderVulkanNative(resolved, device), WarpOps(device), count,
+                                  window=window, max_count=max_count,
+                                  allow_other_windows=allow_other_windows)
 
 
 __all__ = ['BlenderVulkanNative', 'VulkanInteropTransport', 'WarpOps', 'create', 'known_answer']
