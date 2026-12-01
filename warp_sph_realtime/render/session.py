@@ -22,13 +22,15 @@ READBACK_LABEL = 'Readback (CPU copy)'
 
 
 class TransportSession:
-    def __init__(self, transport, positions, renderer, backend: str, reason: str = '', count: int | None = None):
+    def __init__(self, transport, positions, renderer, backend: str, reason: str = '', count: int | None = None,
+                 retryable: bool = False):
         self.transport = transport
         self.count = count  # particles per frame; a solver of the same size can reuse the session
         self.positions = positions
         self.renderer = renderer
         self.backend = backend
         self.reason = reason
+        self.retryable = retryable
         self.waits = 0
         self.close_result = ''
         self._redrawn = -1
@@ -106,7 +108,7 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
     if renderer_factory is None:
         from .gpu_ssfr import ViewportRenderer as renderer_factory
 
-    transport, reason = None, ''
+    transport, reason, retryable = None, '', False
     if backend == 'VULKAN' and interop_unavailable:
         reason = interop_unavailable
     elif backend == 'VULKAN':
@@ -116,6 +118,7 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
                 transport = create_vulkan(resolution.resolved, count, window=window)
             except RecoverableTransportError as exc:
                 reason = f'Vulkan interop unavailable: {exc}'
+                retryable = bool(getattr(exc, 'retryable', False))
         else:
             reason = f'Vulkan interop unavailable: {resolution.reason}' + \
                 (f' ({resolution.detail})' if resolution.detail else '')
@@ -131,7 +134,7 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
     if transport is None:
         transport = create_readback(count, reason=reason)
     try:
-        return TransportSession(transport, alloc(count), renderer_factory(), backend, reason, count)
+        return TransportSession(transport, alloc(count), renderer_factory(), backend, reason, count, retryable)
     except BaseException:
         transport.close()
         raise
