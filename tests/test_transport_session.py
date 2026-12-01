@@ -507,8 +507,9 @@ def recoverable_interop_falls_back_once(ctx):
 
 @case
 def transient_route_retries_on_public_reset(ctx):
-    from warp_sph_realtime.render.transport_vulkan import _RouteNotReady
-    FACTORY.vulkan_error = _RouteNotReady('owner window not ready')
+    class RouteNotReady(RecoverableTransportError):
+        retryable = True
+    FACTORY.vulkan_error = RouteNotReady('owner window not ready')
     assert start(ctx)[1] == {'RUNNING_MODAL'}
     fallback = RT.session
     assert fallback.label == ts.READBACK_LABEL and fallback.retryable and not RT.interop_unavailable
