@@ -18,7 +18,7 @@ from ..render.transport import process_state
 _QUARANTINE = process_state().quarantine
 _GRID_DIMS = (128, 128, 128)
 _FIELDS = frozenset({
-    '_emitters', '_exhaustion_unreported', '_key_frames', '_key_p', '_key_q',
+    '_cache_initial_provenance', '_emitters', '_exhaustion_unreported', '_key_frames', '_key_p', '_key_q',
     '_motion_collider', '_motions', '_next_id', '_viscosity_cap_reported',
     'active', 'active_count', 'boundary_fingerprint', 'cfl_factor', 'collider_ang',
     'collider_lin', 'collider_radius', 'collider_xform', 'colliders', 'cuda_graph',
@@ -45,6 +45,21 @@ def _seconds(value, name):
     return float(value)
 
 
+def _validate_scene_provenance(value):
+    """Admit only the host-only record produced by cache.provenance v1.
+
+    SimSession adds it to custom-scene solvers. The existing clone loop deep
+    copies it; no scene objects, GPU resources or future motion are carried here.
+    """
+    if (type(value) is not dict or set(value) != {'version', 'algorithm', 'digest'}
+            or type(value['version']) is not int or value['version'] != 1
+            or type(value['algorithm']) is not str or value['algorithm'] != 'sha256'
+            or type(value['digest']) is not str
+            or len(value['digest']) != 64
+            or any(character not in '0123456789abcdef' for character in value['digest'])):
+        raise ValueError('unreviewed initial scene provenance record')
+
+
 def _admit(wp, source, expected_type, max_clone_bytes):
     if threading.current_thread() is not threading.main_thread():
         raise RuntimeError('solver replay creation requires the Blender main thread')
@@ -56,6 +71,8 @@ def _admit(wp, source, expected_type, max_clone_bytes):
     unknown, missing = set(state) - _FIELDS, _REQUIRED - set(state)
     if unknown or missing:
         raise ValueError(f'unreviewed solver state field set: extra={sorted(unknown)}, missing={sorted(missing)}')
+    if '_cache_initial_provenance' in state:
+        _validate_scene_provenance(state['_cache_initial_provenance'])
     if source._motions:
         raise ValueError('animated collider replay needs independently recorded future motion; not frozen poses')
     n = _integer(source.num_particles, 'particle capacity', 1)

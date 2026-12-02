@@ -228,3 +228,68 @@ def test_failed_completion_retains_replay_not_destroying_inflight_arrays():
     c._stream.fail = True
     assert c.close() == 'quarantined' and c.solver is solver and (c in m._QUARANTINE)
     assert c.close() == 'quarantined'
+
+
+def test_custom_scene_provenance_is_copied_without_aliasing_live_solver():
+    from warp_sph_realtime.cache.provenance import scene_provenance
+
+    # Same plain host record assigned by SimSession's custom-scene constructor.
+    desc = SimpleNamespace(
+        domain_min=(-1.0, -1.0, -1.0), domain_max=(1.0, 1.0, 1.0),
+        gravity=(0.0, 0.0, -9.81), unit_scale=1.0, start_frame=1.0,
+        fps=24.0, particle_budget=4, fluid_volumes=(), colliders=(),
+        emitters=(), collider_motion=(),
+    )
+    record = scene_provenance(desc, spacing=0.02)
+    live = Solver()
+    live._cache_initial_provenance = record
+    before = state(live)
+    replay = api().SolverReplay.clone_current(
+        Warp(), live, expected_type=Solver, max_clone_bytes=128 << 20,
+    )
+    try:
+        assert replay.solver._cache_initial_provenance == record
+        assert replay.solver._cache_initial_provenance is not record
+        replay.solver._cache_initial_provenance['digest'] = '0' * 64
+        assert live._cache_initial_provenance == scene_provenance(desc, spacing=0.02)
+        replay.advance_steps(2, max_steps=2)
+        assert state(live) == before
+    finally:
+        assert replay.close() == 'completed'
+
+
+@pytest.mark.parametrize('record', [
+    None,
+    [],
+    {'version': 1, 'algorithm': 'sha256'},
+    {'version': True, 'algorithm': 'sha256', 'digest': 'a' * 64},
+    {'version': 2, 'algorithm': 'sha256', 'digest': 'a' * 64},
+    {'version': 1, 'algorithm': 'sha1', 'digest': 'a' * 64},
+    {'version': 1, 'algorithm': 'sha256', 'digest': 'z' * 64},
+    {'version': 1, 'algorithm': 'sha256', 'digest': 'a' * 63},
+    {'version': 1, 'algorithm': 'sha256', 'digest': object()},
+    {'version': 1, 'algorithm': 'sha256', 'digest': 'a' * 64, 'owner': object()},
+])
+def test_unreviewed_scene_provenance_rejects_before_gpu_allocations(record):
+    wp = Warp()
+    live = Solver()
+    live._cache_initial_provenance = record
+    with pytest.raises(ValueError, match='scene provenance'):
+        api().SolverReplay.clone_current(
+            wp, live, expected_type=Solver, max_clone_bytes=128 << 20,
+        )
+    assert not wp.operations
+
+
+def test_provenance_admission_does_not_admit_other_unknown_solver_fields():
+    wp = Warp()
+    live = Solver()
+    live._cache_initial_provenance = {
+        'version': 1, 'algorithm': 'sha256', 'digest': 'a' * 64,
+    }
+    live.new_unknown_owner = object()
+    with pytest.raises(ValueError, match='new_unknown_owner'):
+        api().SolverReplay.clone_current(
+            wp, live, expected_type=Solver, max_clone_bytes=128 << 20,
+        )
+    assert not wp.operations
