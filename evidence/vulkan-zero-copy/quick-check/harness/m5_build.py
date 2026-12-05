@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -76,11 +77,12 @@ def main():
     # The candidate is the product build: scripts/build_extension.py (validate + build + bundled pinned SDK).
     build_env = profile_env(OUT / 'build-profile')
     command = [sys.executable, str(ROOT / 'scripts/build_extension.py'), '--blender', EXE]
+    started = time.time() - 2
     result = subprocess.run(command, capture_output=True, text=True, env=build_env, timeout=900, cwd=ROOT)
     (logs / 'build_extension.log').write_text(result.stdout + '\n' + result.stderr, encoding='utf-8')
     rows = [{'name': 'build_extension', 'command': command, 'exit_code': result.returncode}]
     assert result.returncode == 0, rows
-    built = list((ROOT / 'dist').glob('warp_sph_realtime-*.zip'))
+    built = [z for z in (ROOT / 'dist').glob('warp_sph_realtime-*.zip') if z.stat().st_mtime >= started]  # not older leftovers
     assert len(built) == 1, built
     archive = artifact / built[0].name
     shutil.copy2(built[0], archive)

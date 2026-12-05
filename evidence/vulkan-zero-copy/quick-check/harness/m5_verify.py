@@ -149,6 +149,8 @@ def main():
                          and all(v > 0 for v in nonblank.values())}
     verdict['cycles'] = envelope(load('vulkan', 'cycles.json'))
     faults = load('vulkan', 'faults.json')
+    if isinstance(faults, list):  # the probe stopped mid-matrix: partial evidence is a failed gate
+        faults = {'all_pass': False, 'cases': faults, 'checks': None}
     verdict['faults'] = {'pass': bool(faults and faults.get('all_pass')),
                          'failed_cases': [c['case'] for c in (faults or {}).get('cases', []) if not c['pass']],
                          'checks': (faults or {}).get('checks')}
@@ -177,6 +179,18 @@ def main():
                         for g in gates}
     verdict['m5_pass'] = all(verdict['gates'].values())
     if QUICK:
+        probe = verdict['lanes']['vulkan']['probe'] or {}
+        sup_rec = verdict['lanes']['vulkan']['supervisor'] or {}
+        verdict['run_finished'] = {'pass': probe.get('status') == 'DONE' and sup_rec.get('reason') == 'natural_exit'
+                                   and sup_rec.get('exit_code') == 0,
+                                   'probe_status': probe.get('status'), 'reason': sup_rec.get('reason'),
+                                   'exit_code': sup_rec.get('exit_code')}
+        report = load('vulkan', 'bgate-report.json') or {}
+        verdict['lease'] = {'pass': report.get('cls') == 'exclusive' and report.get('verdict') == 'clean',
+                            'cls': report.get('cls'), 'verdict': report.get('verdict')}  # contaminated or missing: rerun
+        verdict['gates']['run_finished'] = verdict['run_finished']['pass']
+        verdict['gates']['lease_clean_exclusive'] = verdict['lease']['pass']
+        verdict['m5_pass'] = all(verdict['gates'].values())
         verdict['note'] = ('QUICK CHECK: Vulkan lane only, 4M interop benchmark only; the OpenGL lane, cross-backend '
                            'images, Readback baselines and small-count benchmarks were not run. Not a requalification.')
         (OUT / 'm5-quick-verdict.json').write_text(json.dumps(verdict, indent=1, default=str), encoding='utf-8')

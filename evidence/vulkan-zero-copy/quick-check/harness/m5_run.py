@@ -31,12 +31,14 @@ QUEUE = 7200  # blender-gate exclusive queue allowance before the probe's first 
 
 
 def main(lane: str, smoke: bool = False, quick: bool = False):
+    if quick and smoke:
+        sys.exit('--quick and --smoke cannot be combined')
     if quick and lane != 'vulkan':
         sys.exit('--quick runs the vulkan lane only')
     package = json.loads((OUT / 'package.json').read_text())
     run_dir = OUT / ('smoke' if smoke else 'quick' if quick else 'runs') / lane
     run_dir.mkdir(parents=True, exist_ok=False)
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if k not in ('M5_SMOKE', 'M5_QUICK')}  # only this run's mode applies
     env.update(package['lanes'][lane]['env'])
     env.update(M5_LANE=lane, M5_OUT=str(run_dir), M5_EVIDENCE=str(OUT))
     # blender.exe is intercepted by blender-gate: exclusive timing lease on this PC, verdict in bgate-report.json.

@@ -12,7 +12,12 @@ and the 4M zero-copy latency gate (completed-transport p95 <= 16.67 ms, 3000 sam
 The OpenGL lane and cross-backend images, the Readback (CPU copy) baselines, and the 0.5M / 1M / 2M benchmark sizes
 (so the informational 2 ms figure at <= 1M is not produced). Measured on Tyler's PC: 7.7 minutes from build to verdict, against about 45 for the full run.
 
-## How to run (Windows GPU PC, blender-gate lease, PC otherwise idle)
+## Prerequisites (paths are Tyler's PC; edit them in `m5_build.py` and `m5_probe.py` for another machine)
+Windows GPU PC with blender-gate; the exact Blender 5.2.0 `fbe6228777e7` build and its `.pdb` at the `EXE` path in
+`m5_build.py` (the build refuses any other build); the locked Warp 1.17.0 wheel at the `WHEEL` path in `m5_probe.py`;
+Python with NumPy for `m5_verify.py`; the PC otherwise idle.
+
+## How to run
     python harness/m5_build.py
     python harness/m5_run.py vulkan --quick
     python harness/m5_verify.py --quick

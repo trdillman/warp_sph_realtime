@@ -713,8 +713,10 @@ def bench_case(kind, n):
     finally:
         DRAW['fn'] = None
         stop.set()
+    observer_alive = False
     if kind == 'interop':
         thread.join(5)
+        observer_alive = thread.is_alive()  # still waiting after the join: the case is reported incomplete
         pack_ms = [wp.get_event_elapsed_time(a, b) for a, b in pack_events]
     else:
         pack_ms = []
@@ -724,13 +726,14 @@ def bench_case(kind, n):
     def lat(table):
         return [(table[f][0] if isinstance(table[f], tuple) else table[f]) - pub[f] if f in table else None
                 for f in frames]
-    completed = lat(rec['complete_ns'])
+    completions = dict(rec['complete_ns'])  # one snapshot, so the summary and the raw export agree
+    completed = lat({f: v for f, v in completions.items() if v[1] == 0})  # only VK_SUCCESS waits count as completed
     missing = sum(v is None for v in completed) if kind == 'interop' else None
     never_shown = sum(f not in rec['shown_ns'] for f in pub if f < published)
     samples = len([f for f in frames if f in rec['shown_ns']])
     result = {
         'kind': kind, 'count': n, 'backend': gpu.platform.backend_type_get(), 'close': close,
-        'status': 'COMPLETE' if samples >= SAMPLES else 'INCOMPLETE_SAMPLES', 'samples': samples,
+        'status': 'COMPLETE' if samples >= SAMPLES and not observer_alive else 'INCOMPLETE_SAMPLES', 'samples': samples,
         'warmup': WARMUP, 'elapsed_s': round(time.monotonic() - start, 2), 'published': published + 1,
         'cadence': 'one publish attempt per timer tick after the previous frame was drawn',
         'slot_waits': rec['waits'], 'publish_false': rec['publish_false'],
@@ -745,14 +748,14 @@ def bench_case(kind, n):
         'completed_latency_ms': stats([None if v is None else v / 1e6 for v in completed])
         if kind == 'interop' else 'NOT MEASURED (Readback has no completion fence)',
         'completed_missing': missing,
-        'completion_codes': dict(Counter(v[1] for v in rec['complete_ns'].values())),
+        'completion_codes': dict(Counter(v[1] for v in completions.values())),
         'poll_observed_free_ms': stats([None if v is None else v / 1e6 for v in lat(rec['poll_free_ns'])])
         if kind == 'interop' else None,
     }
     np.savez_compressed(OUT / f'bench-{kind}-{n}.npz',
                         frames=np.asarray(frames), publish=np.asarray([pub[f] for f in frames]),
                         shown=np.asarray([rec['shown_ns'].get(f, -1) for f in frames]),
-                        complete=np.asarray([rec['complete_ns'].get(f, (-1, 0))[0] for f in frames]),
+                        complete=np.asarray([completions.get(f, (-1, 0))[0] for f in frames]),
                         submit=np.asarray(rec['submit_ns']), ptex=np.asarray(rec['ptex_ns']),
                         draw=np.asarray(rec['draw_ns']), pack_ms=np.asarray(pack_ms))
     renderer.free()
