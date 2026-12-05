@@ -8,8 +8,11 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import m5_quickdir  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[4]
-OUT = Path(__file__).resolve().parents[1]
+OUT = None  # set in main(): a fresh quick-check/runs/<timestamp>/ per check
 SRC = ROOT / 'warp_sph_realtime'
 SDK = ROOT / 'vendor/blender-vulkan-interop/src/blender_vulkan_interop'
 # Byte-identical 5.2.0 fbe6228777e7 build with no bundled Warp (the Program Files copy ships Warp 1.18.0 in its own
@@ -57,6 +60,8 @@ def source_sha(member: str) -> str | None:
     return sha(path) if path.is_file() else None
 
 def main():
+    global OUT
+    OUT = m5_quickdir.run_dir(create=True)
     identity = json.loads(PROFILE.read_text())['identity']
     exe = Path(EXE)
     assert sha(exe) == identity['exe_sha256'], 'blender.exe is not the qualified exact-build profile'
@@ -64,7 +69,7 @@ def main():
     artifact = OUT / 'artifact'
     profiles = OUT / 'profiles'
     for stale in (artifact, profiles):
-        assert not stale.exists(), f'{stale} exists: build runs once per freeze'
+        assert not stale.exists(), f'{stale} exists'
     artifact.mkdir()
     logs = OUT / 'logs'
     logs.mkdir(exist_ok=True)

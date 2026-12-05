@@ -2,7 +2,7 @@
 
 Usage: python m5_run.py vulkan|opengl [--smoke] [--quick].
 --quick is the everyday gate-only check (Vulkan lane only, interop 4M benchmark only, no Readback baselines);
-it writes quick/vulkan/ and is never a requalification (see M5_PROTOCOL.md, "Quick check"). --smoke (pre-freeze only, never counted) writes smoke/<lane>/,
+it writes quick/vulkan/ and is never a requalification (see ../README.md). --smoke (pre-freeze only, never counted) writes smoke/<lane>/,
 runs the probe at reduced counts (M5_SMOKE=1) under a shared lease. The probe writes progress.json and lane JSON
 results under runs/<lane>/; this supervisor only contains, times and records the process.
 """
@@ -16,7 +16,10 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent
+sys.path.insert(0, str(HERE))
+import m5_quickdir  # noqa: E402
+
+OUT = m5_quickdir.run_dir()  # the run folder m5_build.py just created (latest.txt)
 ROOT = HERE.parents[3]
 spec = importlib.util.spec_from_file_location('m0_supervisor', HERE / 'm0_supervisor.py')
 sup = importlib.util.module_from_spec(spec)
@@ -40,7 +43,8 @@ def main(lane: str, smoke: bool = False, quick: bool = False):
     env.update(BGATE_CLASS='exclusive', BGATE_OFFLOAD='off', BGATE_MAX_SECONDS=str(DEADLINE[lane] + 300),
                BGATE_REPORT=str(run_dir / 'bgate-report.json'), BGATE_LABEL=f'm5-requal-{lane}', BGATE_BLENDER=package['blender'])
     if quick:
-        env.update(M5_QUICK='1', BGATE_LABEL=f'm5-quick-{lane}')
+        # BGATE_SPEED=1: windows on the visible desktop. The default hidden desktop made frames several times slower.
+        env.update(M5_QUICK='1', BGATE_LABEL=f'm5-quick-{lane}', BGATE_SPEED='1')
     if smoke:
         env.update(M5_SMOKE='1', BGATE_CLASS='shared', BGATE_LABEL=f'm5-requal-smoke-{lane}')
     c.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x2 | 0x1)  # keep displays on (attempt-1 lesson)

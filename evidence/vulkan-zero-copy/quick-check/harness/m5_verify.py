@@ -12,7 +12,10 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent
+sys.path.insert(0, str(HERE))
+import m5_quickdir  # noqa: E402
+
+OUT = m5_quickdir.run_dir()  # the run folder of the latest quick check (latest.txt)
 ROOT = HERE.parents[3]
 QUICK = '--quick' in sys.argv[1:]  # everyday gate-only check of quick/vulkan; not a requalification
 RUNS = OUT / ('quick' if QUICK else 'runs')
