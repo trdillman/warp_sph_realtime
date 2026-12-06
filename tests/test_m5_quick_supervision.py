@@ -42,7 +42,7 @@ def test_m5_assignment_failure_kills_and_reaps_uncontained_child(tmp_path, monke
 def test_quick_build_rejects_pinned_run_without_changing_latest(tmp_path, monkeypatch):
     harness = Path(__file__).resolve().parents[1] / "evidence/vulkan-zero-copy/quick-check/harness"
     monkeypatch.syspath_prepend(str(harness))
-    import m5_quickdir
+    import m5_quickdir  # pyright: ignore[reportMissingImports]
 
     monkeypatch.setattr(m5_quickdir, "BASE", tmp_path)
     latest = tmp_path / "latest.txt"
@@ -58,7 +58,7 @@ def test_quick_build_rejects_pinned_run_without_changing_latest(tmp_path, monkey
 def test_full_verifier_points_to_nested_run_evidence(tmp_path, monkeypatch):
     harness = Path(__file__).resolve().parents[1] / "evidence/vulkan-zero-copy/quick-check/harness"
     monkeypatch.syspath_prepend(str(harness))
-    import m5_quickdir
+    import m5_quickdir  # pyright: ignore[reportMissingImports]
 
     rel = Path("evidence/vulkan-zero-copy/quick-check/runs/20261205-224400")
     out = tmp_path / rel
