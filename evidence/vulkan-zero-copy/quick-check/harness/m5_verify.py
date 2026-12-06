@@ -201,7 +201,7 @@ def main():
     stem = BENCH / f'vulkan-zero-copy-m5-{OUT.name}'
     stem.with_suffix('.json').write_text(json.dumps(bench, indent=1), encoding='utf-8')
     stem.with_suffix('.md').write_text(
-        f'# Vulkan zero-copy M5 benchmarks ({OUT.name})\n\nSource: evidence/vulkan-zero-copy/{OUT.name}/runs/.'
+        f'# Vulkan zero-copy M5 benchmarks ({OUT.name})\n\nSource: `{RUNS.relative_to(ROOT).as_posix()}/`.'
         ' Readback is a CPU copy, never zero-copy. Upload GPU time and Readback completion latency are'
         ' unmeasured (no instrumentation); see M5_PROTOCOL.md.\n\n' + bench_table(bench) + '\n', encoding='utf-8')
     print(json.dumps(verdict['gates'], indent=1), 'M5 PASS' if verdict['m5_pass'] else 'M5 FAIL')
