@@ -22,7 +22,8 @@ Python with NumPy for `m5_verify.py`; the PC otherwise idle.
     python harness/m5_run.py vulkan --quick
     python harness/m5_verify.py --quick
 
-Every check gets its own folder, `runs/<timestamp>/` (named in `latest.txt`), so repeating the three commands never collides and earlier evidence is kept. To re-verify an older one, set `M5_QUICK_RUN=<timestamp>`. Output is in `runs/<timestamp>/quick/vulkan/`; the verdict is `runs/<timestamp>/m5-quick-verdict.json` with a note saying it is a quick check.
+Every check gets its own folder, `runs/<timestamp>/` (named in `latest.txt`), so repeating the three commands never collides and earlier evidence is kept. To re-verify an older one, set `M5_QUICK_RUN=<timestamp>`. A contaminated lease (other programs briefly used the GPU) with every other gate passing prints `QUICK PASS, TIMING UNVERIFIED` and sets `timing_unverified` in the verdict; rerun if the timing matters. A missing or non-exclusive lease report, or any other failed gate, is `QUICK FAIL`. The full release requalification stays strict.
+Output is in `runs/<timestamp>/quick/vulkan/`; the verdict is `runs/<timestamp>/m5-quick-verdict.json` with a note saying it is a quick check.
 `m5_run.py --quick` sets `BGATE_SPEED=1` itself, so the Blender window is on the visible desktop. Do not cover or touch it while it runs: a covered window collects no timing samples.
 Counts, sample sizes and thresholds are the same as the full protocol; the harness files are copies of the frozen
 ones with only the `--quick` switches added (`M5_QUICK` in `m5_probe.py`, `--quick` in `m5_run.py` and `m5_verify.py`).
