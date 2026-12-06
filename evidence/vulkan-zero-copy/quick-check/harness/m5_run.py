@@ -19,7 +19,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import m5_quickdir  # noqa: E402
 
-OUT = m5_quickdir.run_dir()  # the run folder m5_build.py just created (latest.txt)
 ROOT = HERE.parents[3]
 spec = importlib.util.spec_from_file_location('m0_supervisor', HERE / 'm0_supervisor.py')
 sup = importlib.util.module_from_spec(spec)
@@ -35,12 +34,13 @@ def main(lane: str, smoke: bool = False, quick: bool = False):
         sys.exit('--quick and --smoke cannot be combined')
     if quick and lane != 'vulkan':
         sys.exit('--quick runs the vulkan lane only')
-    package = json.loads((OUT / 'package.json').read_text())
-    run_dir = OUT / ('smoke' if smoke else 'quick' if quick else 'runs') / lane
+    out = m5_quickdir.run_dir()
+    package = json.loads((out / 'package.json').read_text())
+    run_dir = out / ('smoke' if smoke else 'quick' if quick else 'runs') / lane
     run_dir.mkdir(parents=True, exist_ok=False)
     env = {k: v for k, v in os.environ.items() if k not in ('M5_SMOKE', 'M5_QUICK')}  # only this run's mode applies
     env.update(package['lanes'][lane]['env'])
-    env.update(M5_LANE=lane, M5_OUT=str(run_dir), M5_EVIDENCE=str(OUT))
+    env.update(M5_LANE=lane, M5_OUT=str(run_dir), M5_EVIDENCE=str(out))
     # blender.exe is intercepted by blender-gate: exclusive timing lease on this PC, verdict in bgate-report.json.
     env.update(BGATE_CLASS='exclusive', BGATE_OFFLOAD='off', BGATE_MAX_SECONDS=str(DEADLINE[lane] + 300),
                BGATE_REPORT=str(run_dir / 'bgate-report.json'), BGATE_LABEL=f'm5-requal-{lane}', BGATE_BLENDER=package['blender'])
@@ -55,21 +55,25 @@ def main(lane: str, smoke: bool = False, quick: bool = False):
                '1600', '900', '--python', str(HERE / 'm5_probe.py')]
     record = {'lane': lane, 'smoke': smoke, 'quick': quick, 'command': command, 'deadline_seconds': DEADLINE[lane], 'started': time.time()}
     stdout = (run_dir / 'blender-stdout.log').open('w', encoding='utf-8', errors='replace')
-    proc = subprocess.Popen(command, env=env, stdout=stdout, stderr=subprocess.STDOUT)
-    h = sup.open_process(0x100000 | 0x1000 | 0x100 | 1, False, proc.pid)
-    sup.ck(h)
-    job = sup.create_job(None, None)
-    sup.ck(job)
-    limits = sup.Extended()
-    limits.basic.flags = 0x2000  # KILL_ON_JOB_CLOSE
-    sup.ck(sup.set_info(job, 9, c.byref(limits), c.sizeof(limits)))
-    sup.ck(sup.assign(job, h))
-    record.update(pid=proc.pid, job_member=True)
-    progress = run_dir / 'progress.json'
-    last_change, last_mtime = time.monotonic(), None
-    start = time.monotonic()
-    probe_start = None  # deadline and stall count from the probe's first progress, not from the gate queue
+    proc = None
+    h = job = None
+    assigned = False
     try:
+        proc = subprocess.Popen(command, env=env, stdout=stdout, stderr=subprocess.STDOUT)
+        h = sup.open_process(0x100000 | 0x1000 | 0x100 | 1, False, proc.pid)
+        sup.ck(h)
+        job = sup.create_job(None, None)
+        sup.ck(job)
+        limits = sup.Extended()
+        limits.basic.flags = 0x2000  # KILL_ON_JOB_CLOSE
+        sup.ck(sup.set_info(job, 9, c.byref(limits), c.sizeof(limits)))
+        sup.ck(sup.assign(job, h))
+        assigned = True
+        record.update(pid=proc.pid, job_member=True)
+        progress = run_dir / 'progress.json'
+        last_change, last_mtime = time.monotonic(), None
+        start = time.monotonic()
+        probe_start = None  # deadline and stall count from the probe's first progress, not from the gate queue
         while True:
             if sup.wait(h, 1000) == 0:
                 record['reason'] = 'natural_exit'
@@ -97,9 +101,17 @@ def main(lane: str, smoke: bool = False, quick: bool = False):
         record.update(exit_code=code.value, elapsed_s=round(time.monotonic() - start, 1),
                       queued_s=round((probe_start or time.monotonic()) - start, 1))
     finally:
-        sup.close(h)
-        sup.close(job)
-        stdout.close()
+        try:
+            if proc is not None and not assigned:
+                if proc.poll() is None:
+                    proc.kill()
+                proc.wait(timeout=10)
+        finally:
+            if h:
+                sup.close(h)
+            if job:
+                sup.close(job)
+            stdout.close()
     sup.save(run_dir / 'supervisor.json', record)
     print(json.dumps(record, indent=2))
 
