@@ -313,6 +313,23 @@ class ManagedWarpTest(unittest.TestCase):
         ):
             yield path, wheel
 
+    def test_real_lock_lets_an_existing_1_17_0_install_upgrade(self):
+        """The shipped lock must carry the 1.17.0 receipts, or a 1.17.0 install could be neither used nor upgraded."""
+        lock = json.loads(Path(installer.__file__).with_name("warp_wheels.lock.json").read_text("utf8"))
+        previous = lock["previous_managed"]["1.17.0"]
+        self.assertEqual(set(previous), {"windows-x64", "linux-x64"})
+        for platform, digest in previous.items():
+            self.owned.mkdir(parents=True, exist_ok=True)
+            (self.owned / "warp").mkdir(exist_ok=True)
+            (self.owned / "warp" / "__init__.py").write_text("old", "utf8")
+            (self.owned / "warp_lang-1.17.0.dist-info").mkdir(exist_ok=True)
+            installer._receipt_path(self.owned).write_text(
+                json.dumps({"version": "1.17.0", "platform": platform, "sha256": digest}), "utf8")
+            info = installer.WheelInfo("w.whl", "0" * 64, 1, "https://github.com/x", platform)
+            with mock.patch.object(installer, "get_wheel_info_for_platform", return_value=info), \
+                    mock.patch.object(installer, "_load_wheel_lock", return_value=lock):
+                self.assertTrue(installer._is_previously_managed(self.owned, "1.17.0"), platform)
+
     def test_upgrade_replaces_only_a_verified_prior_install(self):
         self.install()
         with self._successor_release() as (path, _wheel):

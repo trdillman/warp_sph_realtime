@@ -17,5 +17,11 @@
       "source": "github-release",
       "url": "https://github.com/NVIDIA/warp/releases/download/v1.19.0/warp_lang-1.19.0%2Bcu12-py3-none-win_amd64.whl"
     }
+  },
+  "previous_managed": {
+    "1.17.0": {
+      "windows-x64": "ca35c82242a7553046f09023bbe56750b5c3d9af72625bd1a905a56d3189771d",
+      "linux-x64": "47cd93636828dd16e55eeb4e77a0e3547b5fb0f383000a3d228629df68f28fd8"
+    }
   }
 }
