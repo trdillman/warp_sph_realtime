@@ -160,14 +160,18 @@ def main():
     target = next((r for r in bench if r['lane'] == 'vulkan' and r['kind'] == 'interop' and r['count'] == 4194304),
                   None)
     comp = target and target.get('completed_latency_ms')
+    samples = target and target.get('samples')
+    enough_quick_samples = not QUICK or (type(samples) is int and samples >= 3000)
     verdict['latency_gate'] = {
-        'criterion': f'interop completed transport latency p95 <= {GATE_P95_MS} ms at 4194304, zero drops, COMPLETE samples',
+        'criterion': (f'interop completed transport latency p95 <= {GATE_P95_MS} ms at 4194304, zero drops, '
+                      f'COMPLETE samples{" (at least 3000 in quick mode)" if QUICK else ""}'),
         'p95_ms': comp['p95'] if isinstance(comp, dict) else None,
         'drops': target and target['drops'], 'status': target and target['status'],
         'missing_completions': target and target.get('completed_missing'),
         'uploads': target and target.get('uploads'), 'timer_uploads': target and target.get('timer_uploads'),
         'pass': bool(isinstance(comp, dict) and comp['p95'] <= GATE_P95_MS and target['drops'] == 0
-                     and target['status'] == 'COMPLETE' and target.get('completed_missing') == 0)}
+                     and target['status'] == 'COMPLETE' and target.get('completed_missing') == 0
+                     and enough_quick_samples)}
     verdict['informational_2ms'] = {
         'criterion': f'interop completed p95 <= {INFO_P95_MS} ms at <= {INFO_MAX_COUNT} particles (not a gate)',
         'rows': [{'count': r['count'], 'p95_ms': r['completed_latency_ms']['p95'],
@@ -179,6 +183,7 @@ def main():
                         for g in gates}
     verdict['m5_pass'] = all(verdict['gates'].values())
     if QUICK:
+        verdict['latency_gate']['samples'] = samples
         probe = verdict['lanes']['vulkan']['probe'] or {}
         sup_rec = verdict['lanes']['vulkan']['supervisor'] or {}
         verdict['run_finished'] = {'pass': probe.get('status') == 'DONE' and sup_rec.get('reason') == 'natural_exit'
