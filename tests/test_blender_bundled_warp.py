@@ -115,6 +115,23 @@ class BundledWarpTest(unittest.TestCase):
         self.assertFalse(source.bundled)
         self.assertEqual(source.folder, chosen)
 
+    def test_chosen_folder_is_refused_when_blenders_warp_is_loaded_first(self):
+        self.bundle("1.18.0")
+        chosen = make_folder(Path(self.temp.name) / "chosen2", version="1.19.0")
+        with mock.patch.object(installer, "_read_source_preference",
+                               lambda: installer.WarpSource(installer.SOURCE_FOLDER, chosen)):
+            blocked = installer.foreign_warp_block_reason()
+            self.assertIn("not the Warp folder you chose", blocked)
+            with self.assertRaisesRegex(RuntimeError, "not the Warp folder you chose"):
+                warp_runtime.require_cuda_runtime()
+
+    def test_install_reports_success_only_when_no_foreign_warp_would_win(self):
+        self.bundle("1.18.0")
+        with mock.patch.object(installer, "foreign_warp_block_reason", lambda: "a user-site Warp wins"):
+            result = installer.install_warp()
+        self.assertFalse(result.success)
+        self.assertIn("user-site", result.message)
+
     def test_wheel_source_does_not_switch_to_bundled(self):
         self.bundle("1.18.0")
         with mock.patch.object(installer, "_read_source_preference",

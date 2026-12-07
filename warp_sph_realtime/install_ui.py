@@ -250,7 +250,7 @@ class WARPSPH_Preferences(bpy.types.AddonPreferences):
     )
     warp_allow_uncertified: BoolProperty(
         name="Allow uncertified version (unsupported)",
-        description="Use a Warp that is not 1.19.x or 1.20.x. Unsupported: the solver may fail or give wrong results",
+        description="Use a Warp that is not 1.18.x, 1.19.x or 1.20.x. Unsupported: the solver may fail or give wrong results",
         default=False,
     )
 

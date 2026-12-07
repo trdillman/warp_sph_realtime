@@ -264,6 +264,25 @@ class ManagedWarpTest(unittest.TestCase):
         self.assertTrue(result.success, result.message)
         self.assertTrue(installer._pending_repair_path(self.owned).exists())
 
+    def test_stale_repair_from_an_earlier_release_is_dropped_but_unknown_files_still_fail(self):
+        self.install()
+        old_wheel = b"wheel of an earlier release"
+        old_digest = hashlib.sha256(old_wheel).hexdigest()
+        history = {"previous_managed": {"1.17.0": {self.wheel.platform: old_digest}}}
+        pending = installer._pending_repair_path(self.owned)
+        marker = installer._pending_repair_pid_path(self.owned)
+        pending.write_bytes(old_wheel)
+        marker.write_text("0", encoding="ascii")
+        with mock.patch.object(installer, "_load_wheel_lock", return_value=history):
+            self.assertFalse(installer._apply_pending_repair(self.owned))
+        self.assertFalse(pending.exists() or marker.exists())
+        pending.write_bytes(b"something unverified")
+        marker.write_text("0", encoding="ascii")
+        with mock.patch.object(installer, "_load_wheel_lock", return_value=history):
+            with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                installer._apply_pending_repair(self.owned)
+        self.assertTrue(pending.exists())
+
     def test_zip_traversal_symlink_and_unexpected_roots(self):
         samples = ["../escaped.txt", "/abs.txt", "warp/../../escape", "other/evil"]
         for name in samples:

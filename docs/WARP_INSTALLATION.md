@@ -9,7 +9,8 @@ Platform wheel hashes and sizes are immutable in warp_wheels.lock.json.
 | Version | CUDA | Classification |
 | --- | --- | --- |
 | 1.19.0+cu12 (GitHub release) | 12.9 | Locked, downloaded by the installer; hardware solver and Blender GUI proof separate |
-| 1.19.x / 1.20.x folder | 12.x | Certified through "Use existing Warp folder" (1.20 needs Python 3.11+; Blender 5.2 has 3.13) |
+| 1.19.x / 1.20.x folder, `+cu12` build | 12.9 | Certified through "Use existing Warp folder" (1.20 needs Python 3.11+; Blender 5.2 has 3.13); works with older drivers |
+| 1.19.x / 1.20.x folder, PyPI build | 13.x | Accepted, but a CUDA 13 build: needs NVIDIA driver R580 or newer. Pick the `+cu12` wheel from NVIDIA's GitHub release for older drivers |
 | 1.20.0+cu12 (GitHub release) | 12.9 | Supported through a folder; not downloaded by the installer |
 | 1.18.x (Blender's own, or a folder) | 13.x | Supported: stock Blender 5.2 ships 1.18.0 and the add-on uses it as is; driver >=580 |
 | 1.17.x, 1.16.x | 12.9 | Uncertified; refuse automatic loading |
@@ -30,9 +31,9 @@ Warp source (Preferences): Download, Install from local wheel file, or Use
 existing Warp folder. The first two end in the owned, receipted install; a
 local wheel must match the same SHA-256 lock and is extracted from a private
 verified copy. An existing folder is read only (never modified or deleted),
-accepts Warp 1.19.x or 1.20.x unless "Allow uncertified version (unsupported)" is ticked,
+accepts Warp 1.18.x, 1.19.x or 1.20.x unless "Allow uncertified version (unsupported)" is ticked,
 and is checked again at Start (driver and known-answer kernel). Only the
-chosen folder passes the foreign-Warp guard. Only Download needs network access.
+chosen folder passes the foreign-Warp guard (if Blender's own Warp is earlier on its path, a different chosen folder is refused with a message naming the loaded Warp). With the Download source, a supported Warp that ships in Blender is preferred over the owned install; a local wheel always uses the owned install. Only Download needs network access.
 
 Safety policy: explicit user download; respect Blender offline mode; wheel
 SHA-256, size, metadata and archive member verification; no global pip,

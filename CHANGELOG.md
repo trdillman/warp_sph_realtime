@@ -10,12 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   The add-on now uses that copy as is (read-only, nothing to download or install) when it is a supported version
   (1.18.x, 1.19.x or 1.20.x) and lives inside the Blender install or in the wheels Blender itself manages for
   extensions (`<user extensions>/.local/lib/python3.x/site-packages`); any other Warp in Blender, such as one in the user
-  site-packages or an unsupported version, is still refused. The Warp source stays "Download" for this; a Warp folder or
-  wheel you choose still wins. The shared SDK and replay checks accept Warp 1.18.0 too.
+  site-packages or an unsupported version, is still refused. This applies when the Warp source is "Download". If you
+  choose a Warp folder or a local wheel while Blender's own Warp is earlier on its path, the add-on refuses and says
+  which Warp is loaded (it never swaps one Warp for another). The shared SDK and replay checks accept Warp 1.18.0 too.
 - **Warp 1.19 certified, 1.20 supported.** The installer now downloads Warp 1.19.0+cu12 (the CUDA 12 build; PyPI wheels
   have been CUDA 13 since Warp 1.18) from NVIDIA's GitHub release, still locked by size and SHA-256. "Use existing Warp
-  folder" accepts 1.19.x and 1.20.x; 1.17 and 1.18 are now uncertified. The shared SDK and snapshot/replay checks accept
-  Warp 1.19.0 and 1.20.0. The SDK submodule moves to `da1ef8d` (its only change: allow Warp 1.20.0). No shared-core
+  folder" accepts 1.18.x, 1.19.x and 1.20.x; 1.17 is now uncertified. The shared SDK and snapshot/replay checks accept
+  Warp 1.18.0, 1.19.0 and 1.20.0. The SDK submodule moves to `da1ef8d` (its only change: allow Warp 1.20.0). No shared-core
   file changed. Warp 1.20 needs Python 3.11+.
 - **Shared core 1.0 with the private SDK.** The Vulkan transport files (`render/transport_vulkan.py`,
   `transport.py`, `blender_symbols.py`, `blender_symbols_helper.py` and the Blender 5.2 profile) are now the same

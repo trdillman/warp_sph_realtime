@@ -876,6 +876,16 @@ def _stage_pending_repair(wheel: Path, destination: Path, wheel_info: WheelInfo)
         pid_partial.unlink(missing_ok=True)
 
 
+def _is_superseded_repair(pending: Path, info: WheelInfo) -> bool:
+    """Is the staged file exactly a wheel of an earlier release this add-on shipped (see ``previous_managed``)?"""
+    try:
+        previous = _load_wheel_lock().get("previous_managed", {})
+        digests = {versions.get(info.platform) for versions in previous.values() if isinstance(versions, dict)}
+        return pending.is_file() and _sha256_path(pending) in digests
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
 def _apply_pending_repair(destination: Path) -> bool:
     pending = _pending_repair_path(destination)
     if not pending.is_file():
@@ -887,6 +897,11 @@ def _apply_pending_repair(destination: Path) -> bool:
     if pid == os.getpid() or _owned_warp_is_loaded(destination):
         raise RuntimeError("Warp repair staged: restart Blender before using the solver")
     info = get_wheel_info_for_platform()
+    if info is not None and not _wheel_matches_lock(pending, info) and _is_superseded_repair(pending, info):
+        # Staged by an earlier release, before an update moved the certified wheel: drop it; Install upgrades instead
+        pending.unlink()
+        _pending_repair_pid_path(destination).unlink(missing_ok=True)
+        return False
     if info is None or not _wheel_matches_lock(pending, info):
         raise RuntimeError("Pending Warp repair failed SHA-256 or size verification")
     _promote_verified_wheel(pending, destination, info)
@@ -1148,6 +1163,9 @@ def plan_install(
         return InstallResult(success=False, message="A Warp install is already running; wait for it to finish.")
     source = active_source()
     if source.bundled:
+        blocked = foreign_warp_block_reason()  # for example a user-site Warp that would be imported instead
+        if blocked:
+            return InstallResult(success=False, message=blocked)
         check = check_existing_folder(source.folder)
         return InstallResult(
             success=True,
