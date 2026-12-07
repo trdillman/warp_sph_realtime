@@ -73,3 +73,61 @@ def test_full_verifier_points_to_nested_run_evidence(tmp_path, monkeypatch):
     assert verifier.main() == 1  # no lane evidence was supplied
     report = next(verifier.BENCH.glob("*.md")).read_text(encoding="utf-8")
     assert f"Source: `{rel.as_posix()}/runs/`." in report
+
+
+@pytest.mark.parametrize(
+    ("samples", "lease", "exit_code", "timing_unverified"),
+    [
+        (3000, ("exclusive", "clean"), 0, False),
+        (3000, ("exclusive", "contaminated"), 0, True),
+        (2999, ("exclusive", "clean"), 1, False),
+        (2999, ("exclusive", "contaminated"), 1, False),
+        (None, ("exclusive", "clean"), 1, False),
+        (3000, ("shared", "clean"), 1, False),
+        (3000, None, 1, False),
+    ],
+)
+def test_quick_verdict_requires_complete_sample_count(
+    tmp_path, monkeypatch, capsys, samples, lease, exit_code, timing_unverified
+):
+    harness = Path(__file__).resolve().parents[1] / "evidence/vulkan-zero-copy/quick-check/harness"
+    monkeypatch.syspath_prepend(str(harness))
+    import m5_quickdir  # pyright: ignore[reportMissingImports]
+
+    monkeypatch.setattr(m5_quickdir, "run_dir", lambda: tmp_path)
+    monkeypatch.setattr(sys, "argv", ["m5_verify.py", "--quick"])
+    spec = importlib.util.spec_from_file_location("m5_quick_verify_test", harness / "m5_verify.py")
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+
+    lane = tmp_path / "quick/vulkan"
+    lane.mkdir(parents=True)
+    timing = {
+        "kind": "interop", "count": 4194304, "status": "COMPLETE", "drops": 0,
+        "completed_missing": 0, "completed_latency_ms": {"p95": 10.0},
+    }
+    if samples is not None:
+        timing["samples"] = samples
+    receipts = {
+        "bench.json": [timing],
+        "probe.json": {"status": "DONE"},
+        "supervisor.json": {"reason": "natural_exit", "exit_code": 0},
+        "parity.json": [{"kind": "interop", "exact": True, "padding_zero": True, "close": "completed"}],
+        "faults.json": {"all_pass": True},
+        "fatal.json": {"pass": True},
+    }
+    if lease:
+        receipts["bgate-report.json"] = dict(zip(("cls", "verdict"), lease, strict=True))
+    for name, receipt in receipts.items():
+        (lane / name).write_text(json.dumps(receipt), encoding="utf-8")
+    monkeypatch.setattr(verifier, "images", lambda: ([{"pass": True}], {"vulkan": 1}))
+    monkeypatch.setattr(verifier, "envelope", lambda _: {"pass": True})
+
+    assert verifier.main() == exit_code
+    output = capsys.readouterr().out
+    assert ("QUICK FAIL" if exit_code else "QUICK PASS") in output
+    assert ("TIMING UNVERIFIED" in output) is timing_unverified
+    verdict = json.loads((tmp_path / "m5-quick-verdict.json").read_text(encoding="utf-8"))
+    assert verdict["m5_pass"] is (exit_code == 0)
+    assert verdict["timing_unverified"] is timing_unverified
+    assert verdict["gates"]["latency_gate"] is (samples == 3000)

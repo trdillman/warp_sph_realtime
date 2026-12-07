@@ -160,14 +160,18 @@ def main():
     target = next((r for r in bench if r['lane'] == 'vulkan' and r['kind'] == 'interop' and r['count'] == 4194304),
                   None)
     comp = target and target.get('completed_latency_ms')
+    samples = target and target.get('samples')
+    enough_quick_samples = not QUICK or (type(samples) is int and samples >= 3000)
     verdict['latency_gate'] = {
-        'criterion': f'interop completed transport latency p95 <= {GATE_P95_MS} ms at 4194304, zero drops, COMPLETE samples',
+        'criterion': (f'interop completed transport latency p95 <= {GATE_P95_MS} ms at 4194304, zero drops, '
+                      f'COMPLETE samples{" (at least 3000 in quick mode)" if QUICK else ""}'),
         'p95_ms': comp['p95'] if isinstance(comp, dict) else None,
         'drops': target and target['drops'], 'status': target and target['status'],
         'missing_completions': target and target.get('completed_missing'),
         'uploads': target and target.get('uploads'), 'timer_uploads': target and target.get('timer_uploads'),
         'pass': bool(isinstance(comp, dict) and comp['p95'] <= GATE_P95_MS and target['drops'] == 0
-                     and target['status'] == 'COMPLETE' and target.get('completed_missing') == 0)}
+                     and target['status'] == 'COMPLETE' and target.get('completed_missing') == 0
+                     and enough_quick_samples)}
     verdict['informational_2ms'] = {
         'criterion': f'interop completed p95 <= {INFO_P95_MS} ms at <= {INFO_MAX_COUNT} particles (not a gate)',
         'rows': [{'count': r['count'], 'p95_ms': r['completed_latency_ms']['p95'],
@@ -179,6 +183,7 @@ def main():
                         for g in gates}
     verdict['m5_pass'] = all(verdict['gates'].values())
     if QUICK:
+        verdict['latency_gate']['samples'] = samples
         probe = verdict['lanes']['vulkan']['probe'] or {}
         sup_rec = verdict['lanes']['vulkan']['supervisor'] or {}
         verdict['run_finished'] = {'pass': probe.get('status') == 'DONE' and sup_rec.get('reason') == 'natural_exit'
@@ -190,11 +195,22 @@ def main():
                             'cls': report.get('cls'), 'verdict': report.get('verdict')}  # contaminated or missing: rerun
         verdict['gates']['run_finished'] = verdict['run_finished']['pass']
         verdict['gates']['lease_clean_exclusive'] = verdict['lease']['pass']
-        verdict['m5_pass'] = all(verdict['gates'].values())
+        # Every gate except the lease passed and the lease was exclusive but contaminated (brief GPU use by other
+        # programs): the check passes, but its timing is reported as unverified. A missing or non-exclusive
+        # lease report still fails. Full requalification (m5_verify.py without --quick) stays strict.
+        others = all(ok for name, ok in verdict['gates'].items() if name != 'lease_clean_exclusive')
+        unverified = (others and not verdict['lease']['pass'] and report.get('cls') == 'exclusive'
+                      and report.get('verdict') == 'contaminated')
+        verdict['timing_unverified'] = unverified
+        verdict['m5_pass'] = others and (verdict['lease']['pass'] or unverified)
         verdict['note'] = ('QUICK CHECK: Vulkan lane only, 4M interop benchmark only; the OpenGL lane, cross-backend '
                            'images, Readback baselines and small-count benchmarks were not run. Not a requalification.')
         (OUT / 'm5-quick-verdict.json').write_text(json.dumps(verdict, indent=1, default=str), encoding='utf-8')
-        print(json.dumps(verdict['gates'], indent=1), 'QUICK PASS' if verdict['m5_pass'] else 'QUICK FAIL')
+        label = 'QUICK FAIL'
+        if verdict['m5_pass']:
+            label = ('QUICK PASS, TIMING UNVERIFIED (GPU lease contaminated: rerun if the timing matters)'
+                     if unverified else 'QUICK PASS')
+        print(json.dumps(verdict['gates'], indent=1), label)
         return 0 if verdict['m5_pass'] else 1
     (OUT / 'm5-verdict.json').write_text(json.dumps(verdict, indent=1, default=str), encoding='utf-8')
     BENCH.mkdir(parents=True, exist_ok=True)
