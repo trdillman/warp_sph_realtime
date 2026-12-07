@@ -23,7 +23,7 @@ def full_data():
 def fake_wp():
     device = SimpleNamespace(name="NVIDIA Test GPU", arch=89, total_memory=8 * 2**30)
     return SimpleNamespace(
-        __version__="1.17.0",
+        __version__="1.19.0",
         __file__=HOME + r"\ext\warp\__init__.py",
         get_cuda_driver_version=lambda: (12, 9),
         get_device=lambda name: device,
@@ -56,7 +56,7 @@ class ReportTest(unittest.TestCase):
 
     def test_warp_probes_with_module(self):
         report = diagnostics.build_report({**full_data(), **diagnostics.warp_probes(fake_wp())}, homes=(HOME,))
-        for expected in ("Warp version: 1.17.0", "CUDA driver version: 12.9", "CUDA runtime (cudart): 12.9",
+        for expected in ("Warp version: 1.19.0", "CUDA driver version: 12.9", "CUDA runtime (cudart): 12.9",
                          "GPU: NVIDIA Test GPU", "Compute capability: 8.9 (sm_89)", "GPU memory: 8192 MB",
                          "Warp location: ~\\ext\\warp"):
             self.assertIn(expected, report)

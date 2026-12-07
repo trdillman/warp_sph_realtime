@@ -163,7 +163,7 @@ class WARPSPH_SceneSettings(bpy.types.PropertyGroup):
         default=True,
     )
     use_cuda_graph: BoolProperty(
-        name="Warp 1.17 CUDA Graph Capture",
+        name="Warp CUDA Graph Capture",
         description="Execute Coalesced Density + WCSPH Force + Copy-back via captured CUDA Graph",
         default=True,
     )

@@ -37,13 +37,13 @@ def launch(kernel, dim, inputs, device): inputs[0].v[:] = [i * 2 + 1 {wrong} for
 def wheel_bytes() -> bytes:
     blob = io.BytesIO()
     with zipfile.ZipFile(blob, "w") as z:
-        z.writestr("warp/__init__.py", '__version__ = "1.17.0"\n')
-        z.writestr("warp_lang-1.17.0.dist-info/METADATA", "Name: warp-lang\nVersion: 1.17.0\n")
-        z.writestr("warp_lang-1.17.0.dist-info/WHEEL", "Wheel-Version: 1.0\nTag: py3-none-win_amd64\n")
+        z.writestr("warp/__init__.py", '__version__ = "1.19.0"\n')
+        z.writestr("warp_lang-1.19.0.dist-info/METADATA", "Name: warp-lang\nVersion: 1.19.0\n")
+        z.writestr("warp_lang-1.19.0.dist-info/WHEEL", "Wheel-Version: 1.0\nTag: py3-none-win_amd64\n")
     return blob.getvalue()
 
 
-def make_folder(root: Path, *, version="1.17.0", dist_info=True, wrong="", driver="(12, 9)", init=None) -> Path:
+def make_folder(root: Path, *, version="1.19.0", dist_info=True, wrong="", driver="(12, 9)", init=None) -> Path:
     """A site-packages-like folder holding a fake but importable ``warp`` package."""
     (root / "warp").mkdir(parents=True)
     (root / "warp" / "__init__.py").write_text(
@@ -77,7 +77,7 @@ class SourceTestBase(unittest.TestCase):
         self.owned = self.base / "user-extension" / ".local"
         self.data = wheel_bytes()
         self.info = installer.WheelInfo(
-            filename="warp_lang-1.17.0-py3-none-win_amd64.whl", sha256=hashlib.sha256(self.data).hexdigest(),
+            filename="warp_lang-1.19.0-py3-none-win_amd64.whl", sha256=hashlib.sha256(self.data).hexdigest(),
             size=len(self.data), url="https://files.pythonhosted.org/packages/test.whl", platform="windows-x64")
         self.source = installer.WarpSource()
         # Isolate sys.modules/sys.path/self-test state: the folder tests import a fake warp.
@@ -113,7 +113,7 @@ class SourceTestBase(unittest.TestCase):
     def use_folder(self, folder: Path, allow=False):
         self.source = installer.WarpSource(installer.SOURCE_FOLDER, folder, allow)
 
-    def write_wheel(self, data: bytes | None = None, name="warp_lang-1.17.0-py3-none-win_amd64.whl") -> Path:
+    def write_wheel(self, data: bytes | None = None, name="warp_lang-1.19.0-py3-none-win_amd64.whl") -> Path:
         path = self.base / name
         path.write_bytes(self.data if data is None else data)
         return path
@@ -172,7 +172,7 @@ class LocalWheelTest(SourceTestBase):
         with mock.patch.object(installer, "_promote_verified_wheel", swap_then_promote):
             result = installer.run_plan(plan)
         self.assertTrue(result.success, result.message)
-        self.assertEqual((self.owned / "warp" / "__init__.py").read_text("utf8"), '__version__ = "1.17.0"\n')
+        self.assertEqual((self.owned / "warp" / "__init__.py").read_text("utf8"), '__version__ = "1.19.0"\n')
 
     def test_wheel_install_is_idempotent(self):
         wheel = self.write_wheel()
@@ -198,16 +198,16 @@ class ExistingFolderTest(SourceTestBase):
         self.use_folder(make_folder(self.base / "site"))
         state = warp_runtime.status()
         self.assertTrue(state.available, state.message)
-        self.assertEqual(state.version, "1.17.0")
+        self.assertEqual(state.version, "1.19.0")
         self.assertNotIn("warp", sys.modules)
 
     def test_any_1_17_x_is_accepted(self):
-        folder = make_folder(self.base / "site", version="1.17.3")
+        folder = make_folder(self.base / "site", version="1.19.3")
         self.assertTrue(installer.check_existing_folder(folder).ok)
 
     def test_version_falls_back_to_config_py(self):
         folder = make_folder(self.base / "site", dist_info=False)
-        self.assertEqual(installer.check_existing_folder(folder).version, "1.17.0")
+        self.assertEqual(installer.check_existing_folder(folder).version, "1.19.0")
 
     def test_no_folder_chosen(self):
         self.use_folder(None)  # type: ignore[arg-type]
@@ -269,7 +269,7 @@ class ExistingFolderTest(SourceTestBase):
     def test_failing_known_answer_self_test_has_specific_message(self):
         folder = make_folder(self.base / "site", wrong="+ 1")
         self.use_folder(folder)
-        with self.assertRaisesRegex(RuntimeError, r"Existing Warp folder .*site.*\(Warp 1\.17\.0\) failed the startup "
+        with self.assertRaisesRegex(RuntimeError, r"Existing Warp folder .*site.*\(Warp 1\.19\.0\) failed the startup "
                                                   r"self-test: .*self-test returned"):
             warp_runtime.require_cuda_runtime()
         self.assertFalse(warp_runtime._self_test_passed)
@@ -387,7 +387,7 @@ class ExistingFolderTest(SourceTestBase):
         text = installer.describe_source()
         self.assertIn("Use existing Warp folder", text)
         self.assertIn(str(folder), text)
-        self.assertIn("Warp 1.17.0", text)
+        self.assertIn("Warp 1.19.0", text)
         self.use_folder(self.base / "missing")
         self.assertIn("not found", installer.describe_source())
 
@@ -418,8 +418,14 @@ class SourcePreferenceTest(unittest.TestCase):
         self.assertEqual(self.read(SimpleNamespace(warp_source="FOLDER", warp_folder_path="")).folder, None)
 
     def test_folder_policy(self):
-        self.assertEqual(warp_runtime.folder_version_support("1.17.0+cu12")[0], "certified")
+        self.assertEqual(warp_runtime.folder_version_support("1.19.0+cu12")[0], "certified")
+        self.assertEqual(warp_runtime.folder_version_support("1.19.3")[0], "certified")
+        self.assertEqual(warp_runtime.folder_version_support("1.20.0")[0], "certified")
+        self.assertEqual(warp_runtime.folder_version_support("1.20.2+cu12")[0], "certified")
         self.assertEqual(warp_runtime.folder_version_support("1.170.0")[0], "unsupported")
+        self.assertEqual(warp_runtime.folder_version_support("1.21.0")[0], "unsupported")
+        self.assertEqual(warp_runtime.folder_version_support("1.17.0")[0], "unsupported")
+        self.assertEqual(warp_runtime.folder_version_support("1.18.0")[0], "unsupported")
         self.assertEqual(warp_runtime.folder_version_support("1.18.0", True)[0], "uncertified")
         self.assertEqual(warp_runtime.folder_version_support("", True)[0], "unsupported")
 

@@ -19,7 +19,7 @@
     "adapters/_validation.py": "001b8f6f4d3245454b1dd19ef0af8c972f2ca9223938b38254c448e9965e671a",
     "adapters/scene_snapshot.py": "4e4fd669a420424ce8d2affa263ccfea8dea97b21aaf99fb00a635e776a524ef",
     "adapters/scene_updates.py": "5a640683460cb3a5757219fd4774ae3428f73fe01bbe9e315fa458791600e625",
-    "api.py": "7811d144f3772f40f49e6632be823754c95c01257cf400900fbad6fa652e80f8",
+    "api.py": "1d5613a107fbf2b53492f154cb8cbcb140bd1904559eb6986333272b97999e8a",
     "frame_api.py": "67876a470cef92f02c4374dad5dc9acb02e7a4f5083b28a2ded910ea4e32cf16",
     "frames.py": "c45e01fea218ba03f498e73917adddabd6766cc40d54d0cd2c85ef56cc1ae679",
     "geometry/__init__.py": "c046f192b7f97344195930ab7f7d694fe826458bd950158c8faf57a74a730638",
@@ -41,6 +41,6 @@
   "pin_note": "Shared core 1.2 candidate. The bundled payload is pinned to the SDK source. No standalone wheel is pinned.",
   "schema_version": 1,
   "scope": "explicit paused native output only; not public v2/live transport activation",
-  "sdk_source_commit": "216262424bf7c7163bc4619bde37e3f475dfed86",
+  "sdk_source_commit": "da1ef8d2571997d57e023d1dacddc55d04dd8c7a",
   "wheel_sha256": null
 }

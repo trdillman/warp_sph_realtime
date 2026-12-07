@@ -48,7 +48,7 @@ res=installer.install_warp()
 assert res.success,res
 assert addon.warp_runtime.status().available
 wp=addon.warp_runtime.require_cuda_runtime()
-assert wp.__version__=="1.17.0" and wp.is_cuda_available()
+assert wp.__version__ in ("1.19.0", "1.20.0") and wp.is_cuda_available()
 assert gpu.platform.backend_type_get()=="OPENGL"
 bridge=importlib.import_module(name+".render.interop_bridge")
 assert bridge._GLInterop.cudart is None  # test fresh bridge

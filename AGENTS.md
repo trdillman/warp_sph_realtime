@@ -57,7 +57,7 @@ This file provides strict architectural invariants, build/test commands, and har
 * **Blender Target:** Blender `5.2.0 LTS+` (Extension system using `blender_manifest.toml`, schema `1.0.0`, bundled Python `3.13`).
   * **NEVER** use deprecated `bgl` module calls (removed in Blender 4.0+).
   * **NEVER** rely on legacy `bl_info` dictionaries in `warp_sph_realtime/__init__.py`; metadata belongs exclusively in `warp_sph_realtime/blender_manifest.toml`.
-* **Compute Target:** `warp-lang == 1.17.0` (pinned PyPI CUDA 12.9 wheel) on `cuda:0`.
+* **Compute Target:** `warp-lang == 1.19.0+cu12` (pinned CUDA 12.9 wheel from NVIDIA's GitHub release; 1.20.x also supported) on `cuda:0`.
 * **Viewport Graphics API:** the existing native path targets OpenGL 4.5+ Core Profile. Planned Vulkan/Readback support follows `docs/VULKAN_ZERO_COPY_PLAN.md`; this guidance change does not certify or implement it. Detect the running backend with `gpu.platform.backend_type_get()`.
   * Raw GL calls are permitted only on `OPENGL`. Raw `glDrawArrays` calls **must** bind a valid OpenGL Vertex Array Object (`VAO`) and explicitly upload `ModelViewProjectionMatrix` to `gpu.shader.from_builtin('UNIFORM_COLOR')`.
   * Vulkan native interop requires an approved exact-build ABI profile, independently verified callable addresses, matching Vulkan/CUDA device UUIDs before import, and a proven synchronous cleanup route. Unknown prerequisites mean unavailable, not a speculative native self-test.
@@ -74,7 +74,7 @@ This file provides strict architectural invariants, build/test commands, and har
 2. **Structure of Arrays (SoA) & Coalesced Sorting:**
    * Solver per-particle GPU buffers remain flat 1D SoA arrays (`wp.vec3` or `float`). The rendering transport may pack a separate flat `wp.vec4` buffer into an RGBA32F texture; this does not change solver layout. Initialize padded texels and draw exactly the logical particle count.
    * Never remove `k_reorder_soa` before the density and force passes (`step()` launches `k_reorder_soa_id`, the same reorder that also carries the particle id; `k_reorder_soa` remains for the experimental callers); unsorted neighbor queries thrash the GPU L2 cache by up to 88% once the fluid becomes turbulent.
-3. **Warp 1.17 CUDA Graph Compatibility:**
+3. **Warp 1.19/1.20 CUDA Graph Compatibility:**
    * Any kernel added inside `RealtimeWCSPHSolver.rebuild_cuda_graph()` (`wp.ScopedCapture`) **must not** perform dynamic memory allocation (`wp.zeros`, `wp.empty`), host synchronization (`wp.synchronize_device`), or CPU print statements.
    * Note that `wp.HashGrid.build()` uses internal radix sort / prefix scan state and must remain **outside** `wp.ScopedCapture` unless using fixed-allocation graph-safe hash grid APIs.
 

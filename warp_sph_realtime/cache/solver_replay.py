@@ -13,6 +13,7 @@ import math
 import threading
 
 from ..render.transport import process_state
+from ..warp_runtime import SHARED_SDK_WARP_VERSIONS
 
 # The producer's existing fatal ownership registry survives module reload.
 _QUARANTINE = process_state().quarantine
@@ -50,8 +51,8 @@ def _admit(wp, source, expected_type, max_clone_bytes):
         raise RuntimeError('solver replay creation requires the Blender main thread')
     if type(source) is not expected_type:
         raise TypeError('source is not the qualified runtime solver type')
-    if getattr(wp, '__version__', '') != '1.17.0' or str(source.device) != 'cuda:0':
-        raise ValueError('solver replay requires Warp1.17.0 on cuda:0')
+    if getattr(wp, '__version__', '') not in SHARED_SDK_WARP_VERSIONS or str(source.device) != 'cuda:0':
+        raise ValueError('solver replay requires Warp 1.19.0 or 1.20.0 on cuda:0')
     state = vars(source)
     unknown, missing = set(state) - _FIELDS, _REQUIRED - set(state)
     if unknown or missing:

@@ -1,14 +1,21 @@
 # Managed Warp installation and compatibility
 
-Chosen install target: NVIDIA Warp 1.17.0 PyPI, CUDA Toolkit 12.9.
+Chosen install target: NVIDIA Warp 1.19.0+cu12 (the CUDA 12 build from NVIDIA's GitHub release), CUDA Toolkit 12.9.
+Since Warp 1.18 the PyPI wheels are CUDA 13 builds (NVIDIA driver 580 or newer); the CUDA 12 builds are only on the
+GitHub release page. The installer therefore downloads from github.com/NVIDIA/warp (the file is served from GitHub's
+release-asset host); the locked size and SHA-256 are what make the file trusted.
 Platform wheel hashes and sizes are immutable in warp_wheels.lock.json.
 
 | Version | CUDA | Classification |
 | --- | --- | --- |
-| 1.17.0 PyPI | 12.9 | Locked candidate; hardware solver and Blender GUI proof separate |
-| 1.16.x | unspecified | Uncertified; refuse automatic loading |
-| 1.17.0+cu13 | 13.0 | Uncertified; refuse automatic loading |
-| 1.18.0 PyPI | 13.4 | Uncertified; NVIDIA driver >=580 required |
+| 1.19.0+cu12 (GitHub release) | 12.9 | Locked, downloaded by the installer; hardware solver and Blender GUI proof separate |
+| 1.19.x / 1.20.x folder | 12.x | Certified through "Use existing Warp folder" (1.20 needs Python 3.11+; Blender 5.2 has 3.13) |
+| 1.20.0+cu12 (GitHub release) | 12.9 | Supported through a folder; not downloaded by the installer |
+| 1.17.x, 1.18.x | 12.9 / 13.4 | Uncertified; refuse automatic loading |
+| any PyPI wheel from 1.18 on | 13.x | Uncertified; NVIDIA driver >=580 required |
+
+Warp 1.20 fixes wrong results on the first launch of a captured CUDA graph on CUDA 12 drivers older than R580
+(Warp issue 2096). Warp 1.19.0+cu12 can show this on such drivers; use driver R580 or newer, or a 1.20 folder.
 
 Runtime gate loads only this extension's ownership-receipted Warp files.
 CUDA 12.9 dynamic runtime DLL/so is separately required for OpenGL buffer
@@ -18,7 +25,7 @@ Warp source (Preferences): Download, Install from local wheel file, or Use
 existing Warp folder. The first two end in the owned, receipted install; a
 local wheel must match the same SHA-256 lock and is extracted from a private
 verified copy. An existing folder is read only (never modified or deleted),
-accepts Warp 1.17.x unless "Allow uncertified version (unsupported)" is ticked,
+accepts Warp 1.19.x or 1.20.x unless "Allow uncertified version (unsupported)" is ticked,
 and is checked again at Start (driver and known-answer kernel). Only the
 chosen folder passes the foreign-Warp guard. Only Download needs network access.
 
@@ -29,8 +36,9 @@ replace loaded native binaries; repair staged and reverified on fresh startup;
 rollback prior managed content on filesystem promotion failure.
 
 References:
-https://nvidia.github.io/warp/v1.17/user_guide/installation.html
-https://nvidia.github.io/warp/v1.17/user_guide/runtime.html
+https://nvidia.github.io/warp/v1.19/user_guide/installation.html
+https://nvidia.github.io/warp/v1.19/user_guide/runtime.html
+https://github.com/NVIDIA/warp/releases/tag/v1.19.0
 https://docs.nvidia.com/cuda/cuda-runtime-api/cuda_runtime_api/group__CUDART__OPENGL.html
 https://github.com/trdillman/liquid_warp_blender51_port/pull/19
 

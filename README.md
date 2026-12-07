@@ -1,6 +1,6 @@
 # WarpSPH Realtime (`warp_sph_realtime`)
 
-**Real-time viewport WCSPH fluid solver for Blender 5.2 LTS+ powered by NVIDIA Warp 1.17, CUDA Graph capture, and GPU-resident OpenGL / Vulkan CUDA interop (no per-frame CPU readback).**
+**Real-time viewport WCSPH fluid solver for Blender 5.2 LTS+ powered by NVIDIA Warp 1.19, CUDA Graph capture, and GPU-resident OpenGL / Vulkan CUDA interop (no per-frame CPU readback).**
 
 ---
 
@@ -10,7 +10,7 @@
   * **OpenGL Points (`render/transport_gl.py`):** the GLInterop texture adapter, chosen when Start is pressed with Points mode: GPU copy into an RGBA32F `GPUTexture` via `cudaGraphicsGLRegisterImage`, no CPU readback, drawn by `render/gpu_points.py`. If it cannot start it falls back once to a labelled **Readback**; later runs in that Blender session use the legacy VBO interop.
   * **Vulkan (`render/transport_vulkan.py`):** GPU copy, no CPU readback ("zero host-copy"). Available only on the exact certified Blender 5.2.0 build; any other Vulkan build runs a labelled **Readback** fallback. Draws points, spheres and SSFR liquid through Blender's `gpu` module (`render/gpu_points.py`, `render/gpu_ssfr.py`).
 * **Coalesced SoA Memory + $O(n)$ Spatial Hash:** Uses 12-byte `float3` Structure of Arrays (SoA) buffers with cell-sorted reordering (`k_reorder_soa`) to eliminate GPU L2 cache thrashing during turbulent 27-cell neighbor queries.
-* **Warp 1.17 CUDA Graph Execution:** Captures density summation, WCSPH symmetric pressure/viscosity forces, SDF obstacle collisions, and copy-back into a single CUDA Graph (`wp.ScopedCapture`).
+* **Warp CUDA Graph Execution:** Captures density summation, WCSPH symmetric pressure/viscosity forces, SDF obstacle collisions, and copy-back into a single CUDA Graph (`wp.ScopedCapture`).
 * **One-Click Interactive Demo Scenes:**
   * **Demo 1 (`DOUBLE_DAM_PILLARS`):** Opposing double dam-break crashing into a central sphere and 4 vertical cylindrical pillars.
   * **Demo 2 (`BLOCK_FLOP_SPLASH`):** Heavy suspended fluid cube dropping into a resting shallow puddle basin.
@@ -22,8 +22,8 @@
 ## System Requirements
 
 * Blender 5.2.0 or newer. OpenGL supports all draw modes including SSFR; Vulkan draws all modes including SSFR; Vulkan GPU interop requires the exact certified Blender 5.2.0 build, and other Vulkan builds use the labelled Readback fallback.
-* NVIDIA CUDA GPU. Certified Warp 1.17 PyPI uses CUDA Toolkit 12.9 and requires driver 525 or newer. OpenGL interop separately requires dynamic CUDA 12.9 runtime (cudart64_12.dll on Windows or libcudart.so.12 on Linux).
-* Certified candidate: warp-lang 1.17.0, exact SHA-256-locked CUDA 12 PyPI wheel. Versions 1.16 and 1.18 / CUDA 13 are not automatically accepted.
+* NVIDIA CUDA GPU. Certified Warp 1.19 (CUDA 12 build from NVIDIA's GitHub release) uses CUDA Toolkit 12.9 and requires driver 525 or newer. OpenGL interop separately requires dynamic CUDA 12.9 runtime (cudart64_12.dll on Windows or libcudart.so.12 on Linux).
+* Certified candidate: warp-lang 1.19.0+cu12, exact SHA-256-locked CUDA 12 wheel from NVIDIA's GitHub release (PyPI wheels are CUDA 13 since Warp 1.18). Warp 1.20.x is also accepted from an existing Warp folder. Versions 1.17, 1.18 and CUDA 13 builds are not automatically accepted.
 * OpenGL and Warp cuda:0 must refer to the same NVIDIA GPU.
 
 ## Installation
@@ -31,8 +31,8 @@
 1. Build the zip with `python scripts/build_extension.py` (writes `dist/warp_sph_realtime-<version>.zip`) and install it via `Edit > Preferences > Get Extensions > Install from Disk...`, **or** point a Local Extension Repository at the inner `warp_sph_realtime/` package folder. It registers even without NVIDIA Warp.
 2. In Add-on Preferences (Edit > Preferences > Add-ons > WarpSPH), check the **Hardware Check** box (GPU, driver, CUDA support, VRAM, graphics backend; it works before Warp is installed), then pick a **Warp source**:
    * **Download** (default): click Download and Install. Enable Blender Online Access first. The ~150 MB download runs in the background with a progress bar and a Cancel button; Cancel leaves nothing behind.
-   * **Install from local wheel file**: choose the certified `warp_lang-1.17.0` `.whl` for your platform and click Install. No network access is used. A file that does not match the SHA-256 lock is refused.
-   * **Use existing Warp folder**: choose the folder that contains the `warp` package (for example a studio-managed site-packages). WarpSPH only reads it, never modifies or deletes it, and checks the version, the NVIDIA driver and a known-answer GPU kernel when you press Start. Only Warp 1.17.x is accepted unless you tick "Allow uncertified version (unsupported)", which keeps a warning visible. Switching back to Download or a local wheel uses the install WarpSPH already owns.
+   * **Install from local wheel file**: choose the certified `warp_lang-1.19.0+cu12` `.whl` for your platform and click Install. No network access is used. A file that does not match the SHA-256 lock is refused.
+   * **Use existing Warp folder**: choose the folder that contains the `warp` package (for example a studio-managed site-packages). WarpSPH only reads it, never modifies or deletes it, and checks the version, the NVIDIA driver and a known-answer GPU kernel when you press Start. Only Warp 1.19.x and 1.20.x are accepted unless you tick "Allow uncertified version (unsupported)", which keeps a warning visible. Switching back to Download or a local wheel uses the install WarpSPH already owns.
 3. The download and local-wheel paths verify the exact wheel size, SHA-256, metadata and file paths, and place it only in the extension's private user storage. No pip or Blender bundled Python modification is required.
 4. For repairs involving a loaded native runtime, click Repair Warp and restart Blender to safely apply the staged wheel. Changing the Warp source after Warp has loaded needs a Blender restart.
 5. Start the simulation after the panel reports an installed runtime. Start checks CUDA and graphics-device compatibility and shows the active transport mode.
@@ -48,7 +48,7 @@ See [`docs/WARP_INSTALLATION.md`](./docs/WARP_INSTALLATION.md) and [`docs/INSTAL
 2. In the **Scene** box (source **Demo**), click either:
    * **Demo 1: Double Dam + Pillars**
    * **Demo 2: Block Flop Crown Splash**
-3. Drag the **Particles** slider (`100,000` – `4,000,000`) or toggle **Warp 1.17 CUDA Graph Capture** to benchmark real-time viewport throughput.
+3. Drag the **Particles** slider (`100,000` – `4,000,000`) or toggle **Warp CUDA Graph Capture** to benchmark real-time viewport throughput.
 4. Click **Pause** to freeze the physics (display settings stay live on the frozen frame), **Step** to advance one frame, and **Resume** to continue.
 5. Press `ESC` or click **Stop** to release GPU buffers.
 
@@ -162,7 +162,7 @@ The add-on's Vulkan transport files are kept identical to the SDK's under one la
 them in both repositories.
 
 ```bash
-pip install numpy "warp-lang==1.17.0" "fake-bpy-module==20251003" "pytest==9.0.1" "ruff==0.14.11" "pyright==1.1.408"
+pip install numpy "warp-lang==1.19.0" "fake-bpy-module==20251003" "pytest==9.0.1" "ruff==0.14.11" "pyright==1.1.408"
 pytest                      # CPU-only by default
 ruff check .
 pyright

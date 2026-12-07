@@ -15,7 +15,7 @@ The only directory it creates is the one Blender assigns to this extension
 via ``bpy.utils.extension_path_user`` (see the 5.2 manual, "Add-ons"):
 ``<extensions>/.user/<repository>/<extension id>/.local``. The wheel
 is extracted into that directory the same way Blender extracts a wheel,
-without pip. A second press when that owned copy is already Warp 1.17.0
+without pip. A second press when that owned copy is already Warp 1.19.0
 reports success and does not download or write.
 
 Install steps that read Blender (``plan_install``) run on the main thread; the
@@ -175,6 +175,12 @@ def _sha256_path(path: Path) -> str:
     return digest.hexdigest()
 
 
+# The CUDA 12 build of Warp is published on NVIDIA's GitHub releases (PyPI wheels are CUDA 13 since Warp 1.18).
+# GitHub serves the file from its release-asset host; the locked size and SHA-256 are the real check.
+_DOWNLOAD_HOSTS = frozenset({"github.com", "files.pythonhosted.org"})
+_DOWNLOAD_REDIRECT_HOSTS = frozenset({"release-assets.githubusercontent.com", "objects.githubusercontent.com"})
+
+
 def _download_wheel(
     url: str,
     destination: Path,
@@ -186,8 +192,8 @@ def _download_wheel(
 ) -> None:
     """Download one locked wheel and reject it unless the checksum matches."""
     url_parts = urlparse(url)
-    if url_parts.scheme != "https" or url_parts.hostname != "files.pythonhosted.org":
-        raise RuntimeError("Refusing untrusted Warp download URL; expected HTTPS files.pythonhosted.org")
+    if url_parts.scheme != "https" or url_parts.hostname not in _DOWNLOAD_HOSTS:
+        raise RuntimeError("Refusing untrusted Warp download URL; expected HTTPS github.com (NVIDIA Warp releases)")
 
     temp = destination.with_name(destination.name + ".part")
     digest = hashlib.sha256()
@@ -196,7 +202,7 @@ def _download_wheel(
         _check_cancel(cancel)
         with urlopen(url, timeout=_DOWNLOAD_TIMEOUT) as response:
             final = urlparse(response.geturl())
-            if final.scheme != "https" or final.hostname != "files.pythonhosted.org":
+            if final.scheme != "https" or final.hostname not in _DOWNLOAD_HOSTS | _DOWNLOAD_REDIRECT_HOSTS:
                 raise RuntimeError("Refusing redirect to an untrusted Warp download host")
             with temp.open("wb") as handle:
                 while chunk := response.read(_DOWNLOAD_CHUNK_SIZE):
@@ -971,7 +977,9 @@ def _extract_wheel(
     progress: Callable[[int, int], None] | None = None,
 ) -> None:
     """Only expected wheel roots: no symlink, traversal or duplicate archive names."""
-    allowed = {"warp", "warp.libs", f"warp_lang-{CERTIFIED_WARP_VERSION}.dist-info"}
+    # The CUDA 12 build names its metadata folder warp_lang-<version>+cu12.dist-info
+    dist_infos = (f"warp_lang-{CERTIFIED_WARP_VERSION}.dist-info", f"warp_lang-{CERTIFIED_WARP_VERSION}+cu12.dist-info")
+    allowed = {"warp", "warp.libs", *dist_infos}
     with zipfile.ZipFile(wheel) as archive:
         seen = set()
         for entry in archive.infolist():
@@ -986,11 +994,12 @@ def _extract_wheel(
             seen.add(name)
             if stat.S_IFMT(entry.external_attr >> 16) == stat.S_IFLNK:
                 raise RuntimeError(f"Symlink wheel member forbidden: {name}")
-        meta = f"warp_lang-{CERTIFIED_WARP_VERSION}.dist-info/METADATA"
-        if meta not in seen or "warp/__init__.py" not in seen:
+        metas = [f"{folder}/METADATA" for folder in dist_infos if f"{folder}/METADATA" in seen]
+        if len(metas) != 1 or "warp/__init__.py" not in seen:
             raise RuntimeError("Wheel missing Warp package or distribution metadata")
-        content = archive.read(meta).decode("utf-8", "replace")
-        if f"Version: {CERTIFIED_WARP_VERSION}" not in content or "Name: warp-lang" not in content:
+        content = archive.read(metas[0]).decode("utf-8", "replace")
+        versions = {f"Version: {CERTIFIED_WARP_VERSION}", f"Version: {CERTIFIED_WARP_VERSION}+cu12"}
+        if not any(line.strip() in versions for line in content.splitlines()) or "Name: warp-lang" not in content:
             raise RuntimeError("Wheel metadata version/name mismatch")
         destination = _filesystem_path(destination)
         destination.mkdir(parents=True, exist_ok=True)

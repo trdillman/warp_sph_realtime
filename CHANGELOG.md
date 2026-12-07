@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- **Warp 1.19 certified, 1.20 supported.** The installer now downloads Warp 1.19.0+cu12 (the CUDA 12 build; PyPI wheels
+  have been CUDA 13 since Warp 1.18) from NVIDIA's GitHub release, still locked by size and SHA-256. "Use existing Warp
+  folder" accepts 1.19.x and 1.20.x; 1.17 and 1.18 are now uncertified. The shared SDK and snapshot/replay checks accept
+  Warp 1.19.0 and 1.20.0. The SDK submodule moves to `da1ef8d` (its only change: allow Warp 1.20.0). No shared-core
+  file changed. Warp 1.20 needs Python 3.11+.
 - **Shared core 1.0 with the private SDK.** The Vulkan transport files (`render/transport_vulkan.py`,
   `transport.py`, `blender_symbols.py`, `blender_symbols_helper.py` and the Blender 5.2 profile) are now the same
   as the SDK's, recorded in `SHARED_CORE.json` and enforced by `scripts/check_shared_core.py` (public CI runs it;

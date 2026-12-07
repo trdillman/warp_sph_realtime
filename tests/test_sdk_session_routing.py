@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     (folder / 'warp').mkdir()
     (folder / 'warp' / '__init__.py').write_text('')
-    (folder / 'warp' / 'config.py').write_text('version = "1.17.0"')
+    (folder / 'warp' / 'config.py').write_text('version = "1.19.0"')
     sdk = folder / 'blender_vulkan_interop'
     sdk.mkdir()
     payload = b'VALUE = 1\n'

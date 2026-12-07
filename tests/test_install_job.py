@@ -23,8 +23,8 @@ URL = "https://files.pythonhosted.org/packages/test.whl"
 def wheel_bytes() -> bytes:
     blob = io.BytesIO()
     with zipfile.ZipFile(blob, "w") as z:
-        z.writestr("warp/__init__.py", '__version__ = "1.17.0"\n')
-        z.writestr("warp_lang-1.17.0.dist-info/METADATA", "Name: warp-lang\nVersion: 1.17.0\n")
+        z.writestr("warp/__init__.py", '__version__ = "1.19.0"\n')
+        z.writestr("warp_lang-1.19.0.dist-info/METADATA", "Name: warp-lang\nVersion: 1.19.0\n")
     return blob.getvalue()
 
 
@@ -171,7 +171,7 @@ class RealPlanJobTest(JobTestBase):
         # The worker is parked inside the download; the caller (UI) can still poll instantly.
         snap = job.snapshot()
         self.assertFalse(snap.finished)
-        self.assertIn("Downloading Warp 1.17.0", snap.message)
+        self.assertIn("Downloading Warp 1.19.0", snap.message)
         self.assertFalse(self.owned.exists())
         release.set()
         job.join(20)
@@ -301,7 +301,7 @@ class HardwareCheckTest(unittest.TestCase):
 
     def test_active_warp_values_win_over_nvidia_smi(self):
         device = SimpleNamespace(name="Warp GPU", arch=89, total_memory=8 * 2**30)
-        wp = SimpleNamespace(__version__="1.17.0", __file__="x", get_cuda_driver_version=lambda: (12, 9),
+        wp = SimpleNamespace(__version__="1.19.0", __file__="x", get_cuda_driver_version=lambda: (12, 9),
                              get_device=lambda _n: device)
         summary = diagnostics.hardware_summary({"gpu_name": "smi GPU", "gpu_memory": "1 MB"}, "Vulkan", wp)
         rows = dict(summary.rows)

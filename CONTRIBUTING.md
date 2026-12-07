@@ -1,6 +1,6 @@
 # Contributing to WarpSPH Realtime (`CONTRIBUTING.md`)
 
-Thank you for contributing to **WarpSPH Realtime**! Because this extension bridges **Blender 5.2's OpenGL Core Profile** and **NVIDIA Warp 1.17 CUDA Graphs**, please follow the setup and verification guidelines below.
+Thank you for contributing to **WarpSPH Realtime**! Because this extension bridges **Blender 5.2's OpenGL Core Profile** and **NVIDIA Warp 1.19 CUDA Graphs**, please follow the setup and verification guidelines below.
 
 ---
 
@@ -30,7 +30,7 @@ Thank you for contributing to **WarpSPH Realtime**! Because this extension bridg
 
 3. **Install Dependencies:**
    ```bash
-   pip install "warp-lang==1.17.0" "fake-bpy-module==20251003" numpy pytest ruff "pyright==1.1.408"
+   pip install "warp-lang==1.19.0" "fake-bpy-module==20251003" numpy pytest ruff "pyright==1.1.408"
    ```
    (The same list is declared as the `dev` dependency group in `pyproject.toml`.)
 

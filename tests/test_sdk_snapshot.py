@@ -52,7 +52,7 @@ def setup():
     solver.pid = Array(np.array([4, 1, 3, -7, -7], dtype=np.int32), 'int32', reads)
     solver.density_sorted = Array(np.array([1000, 1001, 1002, np.nan, np.nan], dtype=np.float32), 'float32', reads)
     session = NS(scene=scene, scene_uid=44, solver=solver, running=True, paused=True, bake=None, step_once=False, step_count=12, token=2, restart_required='', _output_pending=False)
-    wp = NS(__version__='1.17.0', array=Array, vec3='vec3', int32='int32', float32='float32', get_device=lambda name: name, synchronize_device=lambda name: reads.append('sync'))
+    wp = NS(__version__='1.19.0', array=Array, vec3='vec3', int32='int32', float32='float32', get_device=lambda name: name, synchronize_device=lambda name: reads.append('sync'))
     return (scene, session, wp, reads)
 
 @pytest.mark.private_sdk

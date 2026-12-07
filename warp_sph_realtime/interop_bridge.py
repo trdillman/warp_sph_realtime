@@ -12,6 +12,7 @@ import time
 import uuid
 
 from .render.transport import COMPLETED, FAILED, Capabilities, FatalTransportError, Frame, process_state
+from .warp_runtime import SHARED_SDK_WARP_VERSIONS
 
 
 def _drain_pinned_native(native, *, budget, clock=time.monotonic, sleep=time.sleep):
@@ -277,8 +278,8 @@ class _SDKBindings:
         import bpy
         import warp as wp
 
-        if wp.__version__ != "1.17.0" or bpy.context.window.as_pointer() != window:
-            raise RuntimeError("shared SDK requires Warp1.17 and the current owner window")
+        if wp.__version__ not in SHARED_SDK_WARP_VERSIONS or bpy.context.window.as_pointer() != window:
+            raise RuntimeError("shared SDK requires Warp 1.19.0 or 1.20.0 and the current owner window")
         self.wp = wp
         self.scene, self.window = scene, window
         self.consumer = None

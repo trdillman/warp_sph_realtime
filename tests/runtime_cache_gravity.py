@@ -19,7 +19,7 @@ from warp_sph_realtime.sim.sim_core import RealtimeWCSPHSolver  # noqa: E402
 
 extension.register()
 wp.init()
-assert wp.__version__ == "1.17.0"
+assert wp.__version__ in ("1.19.0", "1.20.0")
 assert wp.get_device("cuda:0").is_cuda
 sim_session.runtime.wp = wp
 sim_session.runtime.RealtimeWCSPHSolver = RealtimeWCSPHSolver
