@@ -20,8 +20,9 @@ Warp 1.20 fixes wrong results on the first launch of a captured CUDA graph on CU
 Runtime gate loads only this extension's ownership-receipted Warp files, the one Warp folder the user chose, or
 Blender's own Warp: a Warp inside the Blender install folder (stock Blender 5.2 ships 1.18.0 in
 `5.2/python/lib/site-packages`) whose version is supported is used as is when the source is Download. It is never
-modified, nothing is downloaded, and it is not added to or removed from sys.path. A Warp in the user site-packages,
-outside the Blender install, or of an unsupported version is still refused.
+modified, nothing is downloaded, and it is not added to or removed from sys.path. The wheels Blender itself manages
+for extensions (`<user extensions>/.local/lib/python3.x/site-packages`) count as Blender's own too. A Warp in the user
+site-packages, anywhere else, or of an unsupported version is still refused.
 CUDA 12.9 dynamic runtime DLL/so is separately required for OpenGL buffer
 registration. NVIDIA Warp's built-in CUDA libraries alone do not prove GL interop.
 

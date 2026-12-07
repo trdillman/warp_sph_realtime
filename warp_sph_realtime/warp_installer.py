@@ -411,6 +411,23 @@ def _read_source_preference() -> WarpSource:
         return WarpSource()
 
 
+def _blender_own_roots() -> list[Path]:
+    """Folders whose Warp counts as Blender's own: Blender's install, and the wheels Blender manages for extensions.
+
+    Blender keeps wheels that extensions declare in ``<user extensions>/.local/lib/python3.x/site-packages`` and puts
+    that folder on ``sys.path``. A Warp there is Blender's, not WarpSPH's (WarpSPH's own copy is under
+    ``.user/<repository>/<extension id>/.local``, which is not inside this folder).
+    """
+    roots = []
+    install = _blender_install_dir()
+    if install is not None:
+        roots.append(install)
+    extensions = _blender_extensions_dir()
+    if extensions is not None:
+        roots.append(extensions / ".local" / "lib")
+    return roots
+
+
 def _blender_install_dir() -> Path | None:
     """The folder holding blender.exe, whose ``<version>/python`` tree is Blender's own Python."""
     try:
@@ -423,7 +440,7 @@ def _blender_install_dir() -> Path | None:
 
 
 def _blender_bundled_warp_folder() -> Path | None:
-    """Site-packages folder holding a Warp that ships inside Blender's own install, else ``None``.
+    """Site-packages folder holding a Warp that is Blender's own (see ``_blender_own_roots``), else ``None``.
 
     Only the copy Python would import from Blender's own prefix counts: never WarpSPH's owned install and never
     the user site-packages. Nothing is imported or executed.
@@ -436,8 +453,7 @@ def _blender_bundled_warp_folder() -> Path | None:
     user_site = _user_site_warp_path()
     if user_site is not None and _same_path(user_site, loaded):
         return None
-    install = _blender_install_dir()
-    if install is None or not _is_relative_to(loaded, install):
+    if not any(_is_relative_to(loaded, root) for root in _blender_own_roots()):
         return None
     return loaded.parent.parent
 

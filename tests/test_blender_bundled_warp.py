@@ -89,6 +89,23 @@ class BundledWarpTest(unittest.TestCase):
         self.assertFalse(installer.active_source().bundled)
         self.assertIn("does not own", installer.foreign_warp_block_reason())
 
+    def test_warp_in_blenders_managed_extension_wheels_counts_as_blenders_own(self):
+        extensions = Path(self.temp.name) / "user" / "extensions"
+        managed = make_folder(extensions / ".local" / "lib" / "python3.13" / "site-packages", version="1.18.0")
+        sys.path.insert(0, str(managed))
+        with mock.patch.object(installer, "_blender_extensions_dir", lambda: extensions):
+            source = installer.active_source()
+            self.assertTrue(source.bundled)
+            self.assertEqual(source.folder.resolve(), managed.resolve())
+            self.assertIsNone(installer.foreign_warp_block_reason())
+
+    def test_warp_in_the_addons_own_extension_directory_is_not_blenders_own(self):
+        extensions = Path(self.temp.name) / "user" / "extensions"
+        elsewhere = make_folder(extensions / ".user" / "repo" / "id" / ".local", version="1.18.0")
+        sys.path.insert(0, str(elsewhere))
+        with mock.patch.object(installer, "_blender_extensions_dir", lambda: extensions):
+            self.assertFalse(installer.active_source().bundled)
+
     def test_chosen_folder_wins_over_bundled(self):
         self.bundle("1.18.0")
         chosen = make_folder(Path(self.temp.name) / "chosen", version="1.19.0")

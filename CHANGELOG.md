@@ -8,7 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - **Works with the Warp that ships inside Blender.** Stock Blender 5.2 includes Warp 1.18.0 in its own site-packages.
   The add-on now uses that copy as is (read-only, nothing to download or install) when it is a supported version
-  (1.18.x, 1.19.x or 1.20.x) and lives inside the Blender install; any other Warp in Blender, such as one in the user
+  (1.18.x, 1.19.x or 1.20.x) and lives inside the Blender install or in the wheels Blender itself manages for
+  extensions (`<user extensions>/.local/lib/python3.x/site-packages`); any other Warp in Blender, such as one in the user
   site-packages or an unsupported version, is still refused. The Warp source stays "Download" for this; a Warp folder or
   wheel you choose still wins. The shared SDK and replay checks accept Warp 1.18.0 too.
 - **Warp 1.19 certified, 1.20 supported.** The installer now downloads Warp 1.19.0+cu12 (the CUDA 12 build; PyPI wheels
