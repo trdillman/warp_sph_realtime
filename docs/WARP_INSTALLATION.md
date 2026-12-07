@@ -11,13 +11,17 @@ Platform wheel hashes and sizes are immutable in warp_wheels.lock.json.
 | 1.19.0+cu12 (GitHub release) | 12.9 | Locked, downloaded by the installer; hardware solver and Blender GUI proof separate |
 | 1.19.x / 1.20.x folder | 12.x | Certified through "Use existing Warp folder" (1.20 needs Python 3.11+; Blender 5.2 has 3.13) |
 | 1.20.0+cu12 (GitHub release) | 12.9 | Supported through a folder; not downloaded by the installer |
-| 1.17.x, 1.18.x | 12.9 / 13.4 | Uncertified; refuse automatic loading |
-| any PyPI wheel from 1.18 on | 13.x | Uncertified; NVIDIA driver >=580 required |
+| 1.18.x (Blender's own, or a folder) | 13.x | Supported: stock Blender 5.2 ships 1.18.0 and the add-on uses it as is; driver >=580 |
+| 1.17.x, 1.16.x | 12.9 | Uncertified; refuse automatic loading |
 
 Warp 1.20 fixes wrong results on the first launch of a captured CUDA graph on CUDA 12 drivers older than R580
 (Warp issue 2096). Warp 1.19.0+cu12 can show this on such drivers; use driver R580 or newer, or a 1.20 folder.
 
-Runtime gate loads only this extension's ownership-receipted Warp files.
+Runtime gate loads only this extension's ownership-receipted Warp files, the one Warp folder the user chose, or
+Blender's own Warp: a Warp inside the Blender install folder (stock Blender 5.2 ships 1.18.0 in
+`5.2/python/lib/site-packages`) whose version is supported is used as is when the source is Download. It is never
+modified, nothing is downloaded, and it is not added to or removed from sys.path. A Warp in the user site-packages,
+outside the Blender install, or of an unsupported version is still refused.
 CUDA 12.9 dynamic runtime DLL/so is separately required for OpenGL buffer
 registration. NVIDIA Warp's built-in CUDA libraries alone do not prove GL interop.
 

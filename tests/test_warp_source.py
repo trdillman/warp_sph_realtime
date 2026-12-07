@@ -240,7 +240,7 @@ class ExistingFolderTest(SourceTestBase):
         self.assertIn("Cannot determine the Warp version", check.message)
 
     def test_wrong_version_refused_by_default_and_names_the_checkbox(self):
-        for version in ("1.18.0", "1.16.2", "2.0.0"):
+        for version in ("1.17.0", "1.16.2", "2.0.0"):
             with self.subTest(version=version):
                 folder = make_folder(self.base / f"site-{version}", version=version)
                 check = installer.check_existing_folder(folder)
@@ -254,7 +254,7 @@ class ExistingFolderTest(SourceTestBase):
                 self.assertNotIn("warp", sys.modules)
 
     def test_uncertified_version_allowed_with_checkbox_and_flagged(self):
-        folder = make_folder(self.base / "site", version="1.18.0")
+        folder = make_folder(self.base / "site", version="1.17.0")
         self.use_folder(folder, allow=True)
         check = installer.check_existing_folder(folder, True)
         self.assertTrue(check.ok)
@@ -264,7 +264,7 @@ class ExistingFolderTest(SourceTestBase):
         self.assertIn("UNCERTIFIED", state.message)
         self.assertIn("UNCERTIFIED", installer.describe_source())
         wp = warp_runtime.require_cuda_runtime()
-        self.assertEqual(wp.__version__, "1.18.0")
+        self.assertEqual(wp.__version__, "1.17.0")
 
     def test_failing_known_answer_self_test_has_specific_message(self):
         folder = make_folder(self.base / "site", wrong="+ 1")
@@ -425,8 +425,8 @@ class SourcePreferenceTest(unittest.TestCase):
         self.assertEqual(warp_runtime.folder_version_support("1.170.0")[0], "unsupported")
         self.assertEqual(warp_runtime.folder_version_support("1.21.0")[0], "unsupported")
         self.assertEqual(warp_runtime.folder_version_support("1.17.0")[0], "unsupported")
-        self.assertEqual(warp_runtime.folder_version_support("1.18.0")[0], "unsupported")
-        self.assertEqual(warp_runtime.folder_version_support("1.18.0", True)[0], "uncertified")
+        self.assertEqual(warp_runtime.folder_version_support("1.18.0")[0], "certified")  # Blender 5.2 ships 1.18.0
+        self.assertEqual(warp_runtime.folder_version_support("1.17.5", True)[0], "uncertified")
         self.assertEqual(warp_runtime.folder_version_support("", True)[0], "unsupported")
 
 

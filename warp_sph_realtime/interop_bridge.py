@@ -279,7 +279,7 @@ class _SDKBindings:
         import warp as wp
 
         if wp.__version__ not in SHARED_SDK_WARP_VERSIONS or bpy.context.window.as_pointer() != window:
-            raise RuntimeError("shared SDK requires Warp 1.19.0 or 1.20.0 and the current owner window")
+            raise RuntimeError("shared SDK requires Warp 1.18.0, 1.19.0 or 1.20.0 and the current owner window")
         self.wp = wp
         self.scene, self.window = scene, window
         self.consumer = None

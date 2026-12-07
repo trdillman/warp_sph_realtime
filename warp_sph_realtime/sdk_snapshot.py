@@ -140,7 +140,7 @@ def capture_paused(session, scene, *, wp_module, max_readback_bytes=DEFAULT_CAPT
         raise ValueError('snapshot radius/colour must be finite')
     wp = wp_module
     if wp is None or wp.__version__ not in SHARED_SDK_WARP_VERSIONS or str(solver.device) != 'cuda:0':
-        raise RuntimeError('Snapshot capture requires the qualified Warp 1.19.0 or 1.20.0 solver on cuda:0')
+        raise RuntimeError('Snapshot capture requires the qualified Warp 1.18.0, 1.19.0 or 1.20.0 solver on cuda:0')
     pairs = [('position', solver.pos_sim, wp.vec3, 3),
              ('velocity', solver.vel, wp.vec3, 3),
              ('id', solver.pid, wp.int32, 1)]

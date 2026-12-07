@@ -23,7 +23,7 @@
 
 * Blender 5.2.0 or newer. OpenGL supports all draw modes including SSFR; Vulkan draws all modes including SSFR; Vulkan GPU interop requires the exact certified Blender 5.2.0 build, and other Vulkan builds use the labelled Readback fallback.
 * NVIDIA CUDA GPU. Certified Warp 1.19 (CUDA 12 build from NVIDIA's GitHub release) uses CUDA Toolkit 12.9 and requires driver 525 or newer. OpenGL interop separately requires dynamic CUDA 12.9 runtime (cudart64_12.dll on Windows or libcudart.so.12 on Linux).
-* Certified candidate: warp-lang 1.19.0+cu12, exact SHA-256-locked CUDA 12 wheel from NVIDIA's GitHub release (PyPI wheels are CUDA 13 since Warp 1.18). Warp 1.20.x is also accepted from an existing Warp folder. Versions 1.17, 1.18 and CUDA 13 builds are not automatically accepted.
+* Certified candidate: warp-lang 1.19.0+cu12, exact SHA-256-locked CUDA 12 wheel from NVIDIA's GitHub release (PyPI wheels are CUDA 13 since Warp 1.18). Warp 1.20.x and Warp 1.18.x or 1.19.x are also accepted from an existing Warp folder, and from the Warp that ships inside Blender itself (Blender 5.2 includes Warp 1.18.0, which the add-on uses as is, read-only, instead of downloading its own). Version 1.17 and unsupported builds are not automatically accepted.
 * OpenGL and Warp cuda:0 must refer to the same NVIDIA GPU.
 
 ## Installation

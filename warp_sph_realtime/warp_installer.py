@@ -375,10 +375,12 @@ class WarpSource:
     kind: str = SOURCE_DOWNLOAD
     folder: Path | None = None
     allow_uncertified: bool = False
+    bundled: bool = False  # Blender's own Warp (found in Blender's install), used read-only; nothing to install
 
     @property
     def is_folder(self) -> bool:
-        return self.kind == SOURCE_FOLDER
+        """Warp comes from an existing folder that WarpSPH only reads (a chosen folder or Blender's own)."""
+        return self.kind == SOURCE_FOLDER or self.bundled
 
 
 @dataclass(frozen=True)
@@ -409,8 +411,49 @@ def _read_source_preference() -> WarpSource:
         return WarpSource()
 
 
+def _blender_install_dir() -> Path | None:
+    """The folder holding blender.exe, whose ``<version>/python`` tree is Blender's own Python."""
+    try:
+        import bpy
+
+        binary = getattr(bpy.app, "binary_path", "")
+        return Path(binary).resolve().parent if isinstance(binary, str) and binary else None
+    except Exception:  # noqa: BLE001 - no Blender (plain Python, tests)
+        return None
+
+
+def _blender_bundled_warp_folder() -> Path | None:
+    """Site-packages folder holding a Warp that ships inside Blender's own install, else ``None``.
+
+    Only the copy Python would import from Blender's own prefix counts: never WarpSPH's owned install and never
+    the user site-packages. Nothing is imported or executed.
+    """
+    loaded = _importable_warp_file()
+    if loaded is None or loaded.name != "__init__.py" or loaded.parent.name != "warp":
+        return None
+    if any(_is_relative_to(loaded, owned) for owned in _owned_candidates()):
+        return None
+    user_site = _user_site_warp_path()
+    if user_site is not None and _same_path(user_site, loaded):
+        return None
+    install = _blender_install_dir()
+    if install is None or not _is_relative_to(loaded, install):
+        return None
+    return loaded.parent.parent
+
+
 def active_source() -> WarpSource:
-    return _read_source_preference()
+    """The chosen source, except that Blender's own supported Warp is used as is when Download is selected.
+
+    Blender 5.2 builds can ship Warp in their own site-packages. WarpSPH works with that copy (read-only, the
+    same version policy as an existing folder) instead of refusing it; any other Warp in Blender is still refused.
+    """
+    source = _read_source_preference()
+    if source.kind == SOURCE_DOWNLOAD:
+        folder = _blender_bundled_warp_folder()
+        if folder is not None and check_existing_folder(folder).ok:
+            return WarpSource(SOURCE_DOWNLOAD, folder, False, bundled=True)
+    return source
 
 
 def _folder_config_version(folder: Path) -> str | None:
@@ -468,7 +511,7 @@ def runtime_root() -> Path:
 def describe_source() -> str:
     """One line for diagnostics: which source is in use and in what state."""
     source = active_source()
-    label = SOURCE_LABELS[source.kind]
+    label = "Blender's own Warp" if source.bundled else SOURCE_LABELS[source.kind]
     if source.is_folder:
         check = check_existing_folder(source.folder, source.allow_uncertified)
         if not check.ok:
@@ -507,6 +550,8 @@ def _drop_unselected_paths(source: WarpSource) -> None:
 def _select_import_path(source: WarpSource) -> None:
     """Make sys.path match the chosen source (before Warp is imported)."""
     _drop_unselected_paths(source)
+    if source.bundled:
+        return  # already importable from Blender's own site-packages; never added to or removed from sys.path
     if source.is_folder and source.folder is not None:
         value = str(source.folder)
         if value not in sys.path:
@@ -1086,6 +1131,14 @@ def plan_install(
     if install_running():  # its journal is live; recovery below would roll it back
         return InstallResult(success=False, message="A Warp install is already running; wait for it to finish.")
     source = active_source()
+    if source.bundled:
+        check = check_existing_folder(source.folder)
+        return InstallResult(
+            success=True,
+            message=f"Blender's own Warp {check.version} is supported and in use; there is nothing to install.",
+            version=check.version,
+            already_installed=True,
+        )
     if source.is_folder:
         return InstallResult(
             success=False,

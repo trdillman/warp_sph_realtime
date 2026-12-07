@@ -52,7 +52,7 @@ def _admit(wp, source, expected_type, max_clone_bytes):
     if type(source) is not expected_type:
         raise TypeError('source is not the qualified runtime solver type')
     if getattr(wp, '__version__', '') not in SHARED_SDK_WARP_VERSIONS or str(source.device) != 'cuda:0':
-        raise ValueError('solver replay requires Warp 1.19.0 or 1.20.0 on cuda:0')
+        raise ValueError('solver replay requires Warp 1.18.0, 1.19.0 or 1.20.0 on cuda:0')
     state = vars(source)
     unknown, missing = set(state) - _FIELDS, _REQUIRED - set(state)
     if unknown or missing:

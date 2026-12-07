@@ -14,9 +14,10 @@ from pathlib import Path
 CERTIFIED_WARP_VERSION = "1.19.0"  # the wheel the installer downloads (the CUDA 12 "+cu12" build)
 CERTIFIED_WARP_SERIES = "1.19"
 # An existing Warp folder may hold any 1.19.x or 1.20.x (the CUDA 12 build). 1.20 needs Python 3.11+.
-SUPPORTED_WARP_SERIES = ("1.19", "1.20")
-# The shared Vulkan SDK activates on these exact Warp releases only (the SDK allows 1.17-1.20; this add-on's lane is 1.19/1.20).
-SHARED_SDK_WARP_VERSIONS = ("1.19.0", "1.20.0")
+# 1.18 is accepted because Blender 5.2 ships Warp 1.18.0 in its own site-packages (a CUDA 13 build, driver R580+).
+SUPPORTED_WARP_SERIES = ("1.18", "1.19", "1.20")
+# The shared Vulkan SDK activates on these exact Warp releases only (the SDK itself allows 1.17-1.20).
+SHARED_SDK_WARP_VERSIONS = ("1.18.0", "1.19.0", "1.20.0")
 CERTIFIED_CUDA_MAJOR = 12
 
 
@@ -62,6 +63,11 @@ def _folder_status(installer, source) -> RuntimeStatus:
     if not check.ok:
         return RuntimeStatus(False, check.message, version=check.version)
     flag = "UNCERTIFIED, unsupported " if check.uncertified else ""
+    if source.bundled:
+        return RuntimeStatus(
+            True, f"Warp {check.version} (Blender's own copy, not modified); CUDA/OpenGL checked on Start",
+            version=check.version,
+        )
     return RuntimeStatus(
         True,
         f"Warp {check.version} ({flag}existing folder, not modified); CUDA/OpenGL checked on Start",
@@ -191,7 +197,10 @@ def require_cuda_runtime():
         raise RuntimeError(state.message)
     source = installer.active_source()
     folder_mode = source.is_folder
-    where = f"Existing Warp folder {source.folder}" if folder_mode else "Warp"
+    where = (
+        "Blender's own Warp" if source.bundled
+        else f"Existing Warp folder {source.folder}" if folder_mode else "Warp"
+    )
     try:
         wp = _import_warp(folder_mode)
     except Exception as exc:

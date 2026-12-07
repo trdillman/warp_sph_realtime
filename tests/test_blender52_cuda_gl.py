@@ -1,7 +1,8 @@
 """Opt-in Blender 5.2 CUDA and OpenGL interoperability release qualification.
 
 Set WARPSPH_BLENDER_EXE and WARPSPH_CERTIFIED_WHEEL to run. The wheel
-must be the exact locked SHA-256/size. No user profile or global site is
+must be the exact locked SHA-256/size (it is only used when the Blender build has no Warp of its own;
+a build that ships a supported Warp, like stock Blender 5.2, is tested with that Warp). No user profile or global site is
 changed. This is independent of the normal fast, network-free unit suite.
 """
 from __future__ import annotations
@@ -28,7 +29,9 @@ import shutil
 import sys
 from pathlib import Path
 
+import importlib.util
 gpu.init()
+BUNDLED=importlib.util.find_spec("warp") is not None  # a Blender build that ships its own Warp (stock Blender 5.2)
 name="bl_ext.user_default.warp_sph_realtime"
 addon=importlib.import_module(name)
 bpy.ops.preferences.addon_enable(module=name)
@@ -36,19 +39,27 @@ installer=addon.warp_installer
 wheel=Path(__WHEEL_REPR__)
 info=installer.get_wheel_info_for_platform()
 assert "warp" not in sys.modules
-assert installer._sha256_path(wheel)==info.sha256
-assert wheel.stat().st_size==info.size
-installer._online_access_block_reason=lambda:None
-def transfer(url,destination,**kwargs):
-    assert url==info.url
-    assert kwargs["expected_sha256"]==info.sha256
-    shutil.copyfile(wheel,destination)
-installer._download_wheel=transfer
-res=installer.install_warp()
-assert res.success,res
+if BUNDLED:
+    # Blender's own Warp is used as is: nothing is downloaded or installed
+    assert installer.active_source().bundled, installer.active_source()
+    res=installer.install_warp()
+    assert res.success and res.already_installed,res
+    assert "Blender's own" in addon.warp_runtime.status().message
+else:
+    assert installer._sha256_path(wheel)==info.sha256
+    assert wheel.stat().st_size==info.size
+    installer._online_access_block_reason=lambda:None
+    def transfer(url,destination,**kwargs):
+        assert url==info.url
+        assert kwargs["expected_sha256"]==info.sha256
+        shutil.copyfile(wheel,destination)
+    installer._download_wheel=transfer
+    res=installer.install_warp()
+    assert res.success,res
 assert addon.warp_runtime.status().available
 wp=addon.warp_runtime.require_cuda_runtime()
-assert wp.__version__ in ("1.19.0", "1.20.0") and wp.is_cuda_available()
+assert wp.__version__ in ("1.18.0", "1.19.0", "1.20.0") and wp.is_cuda_available()
+print("WARP_SOURCE", "blender-bundled" if BUNDLED else "installed", wp.__version__, wp.__file__)
 assert gpu.platform.backend_type_get()=="OPENGL"
 bridge=importlib.import_module(name+".render.interop_bridge")
 assert bridge._GLInterop.cudart is None  # test fresh bridge
