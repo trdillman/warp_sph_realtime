@@ -283,6 +283,24 @@ class ManagedWarpTest(unittest.TestCase):
                 installer._apply_pending_repair(self.owned)
         self.assertTrue(pending.exists())
 
+    def test_superseded_repair_without_distribution_metadata_preserves_recovery_files(self):
+        self.install()
+        before = (self.owned / "warp" / "__init__.py").read_bytes()
+        (self.owned / "warp_lang-1.19.0.dist-info").rename(self.owned / "metadata-unavailable")
+        self.assertIsNone(installer._owned_distribution_version(self.owned))
+        old_wheel = b"wheel of an earlier release"
+        history = {"previous_managed": {"1.17.0": {self.wheel.platform: hashlib.sha256(old_wheel).hexdigest()}}}
+        pending = installer._pending_repair_path(self.owned)
+        marker = installer._pending_repair_pid_path(self.owned)
+        pending.write_bytes(old_wheel)
+        marker.write_text("0", encoding="ascii")
+        with mock.patch.object(installer, "_load_wheel_lock", return_value=history):
+            with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                installer._apply_pending_repair(self.owned)
+        self.assertEqual(pending.read_bytes(), old_wheel)
+        self.assertEqual(marker.read_text(encoding="ascii"), "0")
+        self.assertEqual((self.owned / "warp" / "__init__.py").read_bytes(), before)
+
     def test_zip_traversal_symlink_and_unexpected_roots(self):
         samples = ["../escaped.txt", "/abs.txt", "warp/../../escape", "other/evil"]
         for name in samples:

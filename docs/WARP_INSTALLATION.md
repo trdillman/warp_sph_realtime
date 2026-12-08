@@ -33,7 +33,7 @@ local wheel must match the same SHA-256 lock and is extracted from a private
 verified copy. An existing folder is read only (never modified or deleted),
 accepts Warp 1.18.x, 1.19.x or 1.20.x unless "Allow uncertified version (unsupported)" is ticked,
 and is checked again at Start (driver and known-answer kernel). Only the
-chosen folder passes the foreign-Warp guard (if Blender's own Warp is earlier on its path, a different chosen folder is refused with a message naming the loaded Warp). With the Download source, a supported Warp that ships in Blender is preferred over the owned install; a local wheel always uses the owned install. Only Download needs network access.
+chosen folder passes the foreign-Warp guard (if Blender's own Warp is earlier on its path, a different chosen folder is refused with a message naming the loaded Warp). With the Download source, a supported Warp that ships in Blender is preferred over the owned install. A local wheel targets the owned install, subject to the same foreign-Warp guard: if Blender's Warp is first on `sys.path`, installation is refused before checking the wheel, without importing Warp. Only Download needs network access.
 
 Safety policy: explicit user download; respect Blender offline mode; wheel
 SHA-256, size, metadata and archive member verification; no global pip,

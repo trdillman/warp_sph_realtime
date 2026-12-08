@@ -897,8 +897,9 @@ def _apply_pending_repair(destination: Path) -> bool:
     if pid == os.getpid() or _owned_warp_is_loaded(destination):
         raise RuntimeError("Warp repair staged: restart Blender before using the solver")
     info = get_wheel_info_for_platform()
-    if info is not None and not _wheel_matches_lock(pending, info) and _is_superseded_repair(pending, info):
-        # Staged by an earlier release, before an update moved the certified wheel: drop it; Install upgrades instead
+    if (info is not None and not _wheel_matches_lock(pending, info)
+            and _owned_distribution_version(destination) is not None and _is_superseded_repair(pending, info)):
+        # Keep the only recovery wheel if metadata is missing; otherwise Install can upgrade the known old release.
         pending.unlink()
         _pending_repair_pid_path(destination).unlink(missing_ok=True)
         return False
