@@ -23,12 +23,13 @@ _original_user_site_path = installer._user_site_warp_path
 _original_download = installer._download_wheel
 
 
-def valid_wheel(version="1.17.0"):
+def valid_wheel(version="1.19.0", local=""):
+    """``local="+cu12"`` builds the shape of NVIDIA's CUDA 12 release wheel (metadata folder warp_lang-<v>+cu12)."""
     blob = io.BytesIO()
     with zipfile.ZipFile(blob, "w") as z:
         z.writestr("warp/__init__.py", f'__version__ = "{version}"\n')
-        z.writestr(f"warp_lang-{version}.dist-info/METADATA", f"Name: warp-lang\nVersion: {version}\n")
-        z.writestr(f"warp_lang-{version}.dist-info/WHEEL", "Wheel-Version: 1.0\nTag: py3-none-win_amd64\n")
+        z.writestr(f"warp_lang-{version}{local}.dist-info/METADATA", f"Name: warp-lang\nVersion: {version}{local}\n")
+        z.writestr(f"warp_lang-{version}{local}.dist-info/WHEEL", "Wheel-Version: 1.0\nTag: py3-none-win_amd64\n")
     return blob.getvalue()
 
 
@@ -73,8 +74,11 @@ class ManagedWarpTest(unittest.TestCase):
 
     def test_lock_is_pinned_and_platform_specific(self):
         lock = json.loads(Path(installer.__file__).with_name("warp_wheels.lock.json").read_text("utf8"))
-        self.assertEqual(lock["warp_version"], "1.17.0")
-        self.assertEqual(lock["distribution_version"], "1.17.0+cu12")
+        self.assertEqual(lock["warp_version"], "1.19.0")
+        self.assertEqual(lock["distribution_version"], "1.19.0+cu12")
+        for name, entry in lock["files"].items():
+            self.assertIn("+cu12", name)
+            self.assertTrue(entry["url"].startswith("https://github.com/NVIDIA/warp/releases/download/v1.19.0/warp_lang-1.19.0%2Bcu12-"))
         self.assertEqual(set(e["platform"] for e in lock["files"].values()), {"windows-x64", "linux-x64"})
         self.assertTrue(all(len(v["sha256"]) == 64 and v["url"].startswith("https://") for v in lock["files"].values()))
 
@@ -106,6 +110,42 @@ class ManagedWarpTest(unittest.TestCase):
                     expected_sha256=self.wheel.sha256,expected_size=self.wheel.size
                 )
         self.assertFalse(destination.exists())
+
+    def test_download_accepts_github_release_and_its_asset_host_only(self):
+        destination = Path(self.temp.name) / "gh.whl"
+        data = self.data
+        github = "https://github.com/NVIDIA/warp/releases/download/v1.19.0/warp_lang-1.19.0%2Bcu12-py3-none-win_amd64.whl"
+
+        def response(final):
+            class Response:
+                position = 0
+                def __enter__(self): return self
+                def __exit__(self, *_args): return False
+                def geturl(self): return final
+                def read(self, size):
+                    chunk = data[self.position:self.position + size]
+                    self.position += len(chunk)
+                    return chunk
+            return Response()
+        asset = "https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sig=x"
+        with mock.patch.object(installer, "urlopen", return_value=response(asset)):
+            _original_download(github, destination, expected_sha256=self.wheel.sha256, expected_size=self.wheel.size)
+        self.assertEqual(destination.read_bytes(), data)
+        destination.unlink()
+        with mock.patch.object(installer, "urlopen", return_value=response("https://evil.example.com/x.whl")):
+            with self.assertRaisesRegex(RuntimeError, "redirect"):
+                _original_download(github, destination, expected_sha256=self.wheel.sha256, expected_size=self.wheel.size)
+        self.assertFalse(destination.exists())
+
+    def test_cuda12_release_wheel_metadata_folder_installs(self):
+        self.data = valid_wheel(local="+cu12")
+        self.wheel = installer.WheelInfo(
+            filename="warp_lang-1.19.0+cu12-py3-none-win_amd64.whl", sha256=hashlib.sha256(self.data).hexdigest(),
+            size=len(self.data), url=self.wheel.url, platform="windows-x64")
+        result = self.install()
+        self.assertTrue(result.success)
+        self.assertEqual(installer._owned_distribution_version(self.owned), "1.19.0")
+        self.assertTrue(warp_runtime.warp_version_support("1.19.0")[0] == "certified")
 
     def test_download_aborts_oversized_response(self):
         destination=Path(self.temp.name)/"download.whl"
@@ -218,11 +258,48 @@ class ManagedWarpTest(unittest.TestCase):
 
     def test_repair_not_modify_native_after_metadata_deleted(self):
         self.install()
-        (self.owned / "warp_lang-1.17.0.dist-info" / "METADATA").unlink()
+        (self.owned / "warp_lang-1.19.0.dist-info" / "METADATA").unlink()
         sys.modules["warp"] = SimpleNamespace(__file__=str(self.owned / "warp" / "__init__.py"))
         result = installer.install_warp(force_reinstall=True)
         self.assertTrue(result.success, result.message)
         self.assertTrue(installer._pending_repair_path(self.owned).exists())
+
+    def test_stale_repair_from_an_earlier_release_is_dropped_but_unknown_files_still_fail(self):
+        self.install()
+        old_wheel = b"wheel of an earlier release"
+        old_digest = hashlib.sha256(old_wheel).hexdigest()
+        history = {"previous_managed": {"1.17.0": {self.wheel.platform: old_digest}}}
+        pending = installer._pending_repair_path(self.owned)
+        marker = installer._pending_repair_pid_path(self.owned)
+        pending.write_bytes(old_wheel)
+        marker.write_text("0", encoding="ascii")
+        with mock.patch.object(installer, "_load_wheel_lock", return_value=history):
+            self.assertFalse(installer._apply_pending_repair(self.owned))
+        self.assertFalse(pending.exists() or marker.exists())
+        pending.write_bytes(b"something unverified")
+        marker.write_text("0", encoding="ascii")
+        with mock.patch.object(installer, "_load_wheel_lock", return_value=history):
+            with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                installer._apply_pending_repair(self.owned)
+        self.assertTrue(pending.exists())
+
+    def test_superseded_repair_without_distribution_metadata_preserves_recovery_files(self):
+        self.install()
+        before = (self.owned / "warp" / "__init__.py").read_bytes()
+        (self.owned / "warp_lang-1.19.0.dist-info").rename(self.owned / "metadata-unavailable")
+        self.assertIsNone(installer._owned_distribution_version(self.owned))
+        old_wheel = b"wheel of an earlier release"
+        history = {"previous_managed": {"1.17.0": {self.wheel.platform: hashlib.sha256(old_wheel).hexdigest()}}}
+        pending = installer._pending_repair_path(self.owned)
+        marker = installer._pending_repair_pid_path(self.owned)
+        pending.write_bytes(old_wheel)
+        marker.write_text("0", encoding="ascii")
+        with mock.patch.object(installer, "_load_wheel_lock", return_value=history):
+            with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                installer._apply_pending_repair(self.owned)
+        self.assertEqual(pending.read_bytes(), old_wheel)
+        self.assertEqual(marker.read_text(encoding="ascii"), "0")
+        self.assertEqual((self.owned / "warp" / "__init__.py").read_bytes(), before)
 
     def test_zip_traversal_symlink_and_unexpected_roots(self):
         samples = ["../escaped.txt", "/abs.txt", "warp/../../escape", "other/evil"]
@@ -255,7 +332,7 @@ class ManagedWarpTest(unittest.TestCase):
 
     @contextlib.contextmanager
     def _successor_release(self, previous_digest=None):
-        version = "1.19.0"
+        version = "1.20.0"  # a later release than the certified 1.19.0, to exercise upgrades
         old_wheel = self.wheel
         data = valid_wheel(version)
         wheel = installer.WheelInfo(
@@ -264,7 +341,7 @@ class ManagedWarpTest(unittest.TestCase):
         )
         path = Path(self.temp.name) / wheel.filename
         path.write_bytes(data)
-        history = {"1.17.0": {old_wheel.platform: previous_digest or old_wheel.sha256}}
+        history = {"1.19.0": {old_wheel.platform: previous_digest or old_wheel.sha256}}
         with (
             mock.patch.object(installer, "get_wheel_info_for_platform", return_value=wheel),
             mock.patch.object(installer, "_load_wheel_lock", return_value={"previous_managed": history}),
@@ -273,18 +350,35 @@ class ManagedWarpTest(unittest.TestCase):
         ):
             yield path, wheel
 
+    def test_real_lock_lets_an_existing_1_17_0_install_upgrade(self):
+        """The shipped lock must carry the 1.17.0 receipts, or a 1.17.0 install could be neither used nor upgraded."""
+        lock = json.loads(Path(installer.__file__).with_name("warp_wheels.lock.json").read_text("utf8"))
+        previous = lock["previous_managed"]["1.17.0"]
+        self.assertEqual(set(previous), {"windows-x64", "linux-x64"})
+        for platform, digest in previous.items():
+            self.owned.mkdir(parents=True, exist_ok=True)
+            (self.owned / "warp").mkdir(exist_ok=True)
+            (self.owned / "warp" / "__init__.py").write_text("old", "utf8")
+            (self.owned / "warp_lang-1.17.0.dist-info").mkdir(exist_ok=True)
+            installer._receipt_path(self.owned).write_text(
+                json.dumps({"version": "1.17.0", "platform": platform, "sha256": digest}), "utf8")
+            info = installer.WheelInfo("w.whl", "0" * 64, 1, "https://github.com/x", platform)
+            with mock.patch.object(installer, "get_wheel_info_for_platform", return_value=info), \
+                    mock.patch.object(installer, "_load_wheel_lock", return_value=lock):
+                self.assertTrue(installer._is_previously_managed(self.owned, "1.17.0"), platform)
+
     def test_upgrade_replaces_only_a_verified_prior_install(self):
         self.install()
         with self._successor_release() as (path, _wheel):
             before = warp_runtime.status()
             self.assertFalse(before.available)
-            self.assertIn("Use Install Warp to upgrade to 1.19.0", before.message)
+            self.assertIn("Use Install Warp to upgrade to 1.20.0", before.message)
             result = installer.install_warp(local_wheel=path)
             self.assertTrue(result.success, result.message)
             self.assertTrue(warp_runtime.status().available)
-            self.assertEqual(installer._owned_distribution_version(self.owned), "1.19.0")
+            self.assertEqual(installer._owned_distribution_version(self.owned), "1.20.0")
             self.assertTrue(installer._is_managed(self.owned))
-            self.assertFalse((self.owned / "warp_lang-1.17.0.dist-info").exists())
+            self.assertFalse((self.owned / "warp_lang-1.19.0.dist-info").exists())
 
     def test_upgrade_refuses_wrong_digest_or_mixed_distribution(self):
         self.install()
@@ -318,11 +412,11 @@ class ManagedWarpTest(unittest.TestCase):
             result = installer.install_warp(local_wheel=path)
             self.assertTrue(result.success, result.message)
             self.assertTrue(installer._pending_repair_path(self.owned).is_file())
-            self.assertEqual(installer._owned_distribution_version(self.owned), "1.17.0")
+            self.assertEqual(installer._owned_distribution_version(self.owned), "1.19.0")
             sys.modules.pop("warp")
             installer._pending_repair_pid_path(self.owned).write_text("0", encoding="ascii")
             self.assertTrue(installer._apply_pending_repair(self.owned))
-            self.assertEqual(installer._owned_distribution_version(self.owned), "1.19.0")
+            self.assertEqual(installer._owned_distribution_version(self.owned), "1.20.0")
             self.assertTrue(installer._is_managed(self.owned))
 
     def _install_marked(self):
@@ -485,23 +579,24 @@ class ManagedWarpTest(unittest.TestCase):
         deep=Path(self.temp.name)/("warpsph-deep-"*17)/".local"
         wheel=Path(self.temp.name)/"long.whl"
         with zipfile.ZipFile(wheel,"w") as z:
-            z.writestr("warp/__init__.py",'__version__="1.17.0"')
-            z.writestr("warp_lang-1.17.0.dist-info/METADATA","Name: warp-lang\nVersion: 1.17.0\n")
-            z.writestr("warp_lang-1.17.0.dist-info/licenses/"+
+            z.writestr("warp/__init__.py",'__version__="1.19.0"')
+            z.writestr("warp_lang-1.19.0.dist-info/METADATA","Name: warp-lang\nVersion: 1.19.0\n")
+            z.writestr("warp_lang-1.19.0.dist-info/licenses/"+
                        ("very-long-license-folder-"*3)+"/LICENSE.txt","MIT license")
-        self.assertGreater(len(str(deep/"warp_lang-1.17.0.dist-info"/"licenses"/("very-long-license-folder-"*3)/"LICENSE.txt")),260)
+        self.assertGreater(len(str(deep/"warp_lang-1.19.0.dist-info"/"licenses"/("very-long-license-folder-"*3)/"LICENSE.txt")),260)
         installer._extract_wheel(wheel,deep)
         self.assertTrue((installer._filesystem_path(deep)/"warp"/"__init__.py").is_file())
-        license_path=installer._filesystem_path(deep)/"warp_lang-1.17.0.dist-info"/"licenses"/("very-long-license-folder-"*3)/"LICENSE.txt"
+        license_path=installer._filesystem_path(deep)/"warp_lang-1.19.0.dist-info"/"licenses"/("very-long-license-folder-"*3)/"LICENSE.txt"
         self.assertEqual(license_path.read_text("utf8"),"MIT license")
 
     def test_runtime_status_refuses_unmanaged(self):
         self.owned.mkdir(parents=True, exist_ok=True)
         (self.owned / "warp").mkdir()
         (self.owned / "warp" / "__init__.py").write_text("not managed")
-        (self.owned / "warp_lang-1.17.0.dist-info").mkdir()
+        (self.owned / "warp_lang-1.19.0.dist-info").mkdir()
         self.assertFalse(warp_runtime.status().available)
         self.assertEqual(warp_runtime.warp_version_support("1.18.0")[0], "unsupported")
+        self.assertEqual(warp_runtime.warp_version_support("1.20.0")[0], "unsupported")  # installer ships 1.19.0
         self.assertEqual(warp_runtime.warp_version_support("1.16.0")[0], "unsupported")
 
 

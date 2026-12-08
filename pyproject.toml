@@ -4,7 +4,7 @@
 [dependency-groups]
 dev = [
     "numpy",
-    "warp-lang==1.17.0",
+    "warp-lang==1.19.0",
     "fake-bpy-module==20251003",  # bpy/gpu type stubs for pyright
     "pytest==9.0.1",
     "ruff==0.14.11",

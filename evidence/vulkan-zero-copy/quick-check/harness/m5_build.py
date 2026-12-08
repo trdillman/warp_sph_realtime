@@ -16,9 +16,10 @@ ROOT = Path(__file__).resolve().parents[4]
 OUT = None  # set in main(): a fresh quick-check/runs/<timestamp>/ per check
 SRC = ROOT / 'warp_sph_realtime'
 SDK = ROOT / 'vendor/blender-vulkan-interop/src/blender_vulkan_interop'
-# Byte-identical 5.2.0 fbe6228777e7 build with no bundled Warp (the Program Files copy ships Warp 1.18.0 in its own
-# site-packages, which the product rightly refuses to replace). Launches still route through blender-gate.
-EXE = r'C:\Users\Tyler\Downloads\blender-5.2.0-windows-x64\blender-5.2.0-windows-x64\blender.exe'
+# The stock 5.2.0 fbe6228777e7 build. It ships Warp 1.18.0 in its own site-packages and the add-on uses that copy
+# as is (M5_BLENDER_EXE can point at any byte-identical build, for example one without a bundled Warp).
+# Launches still route through blender-gate.
+EXE = os.environ.get('M5_BLENDER_EXE') or r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
 PROFILE = SRC / 'render/profiles/blender-5.2.0-fbe6228777e7-windows-amd64-cp313-v1.json'
 KEYS = ('RESOURCES', 'CONFIG', 'SCRIPTS', 'DATAFILES', 'EXTENSIONS')
 

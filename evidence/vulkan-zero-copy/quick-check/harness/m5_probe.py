@@ -31,8 +31,9 @@ LANE = os.environ['M5_LANE']
 OUT = Path(os.environ['M5_OUT'])
 HERE = Path(__file__).resolve().parent
 PKG = 'bl_ext.user_default.warp_sph_realtime'
-WHEEL = Path(r'C:\Users\Tyler\Downloads\liquid_warp_blender51_port\snapshot_pre_clean_20261003'
-             r'\fluidSim_warp_blender51\wheels\warp_lang-1.17.0-py3-none-win_amd64.whl')
+# Only used when the Blender build has no Warp of its own (stock Blender 5.2 ships one and the add-on uses it as is):
+# set M5_WARP_WHEEL to the locked warp_lang-1.19.0+cu12 win_amd64 wheel.
+WHEEL = Path(os.environ.get('M5_WARP_WHEEL', 'warp_lang-1.19.0+cu12-py3-none-win_amd64.whl'))
 PARITY_COUNTS = (1, 4095, 4096, 4097, 4194304)
 BENCH_COUNTS = (500_000, 1_000_000, 2_000_000, 4_194_304)
 WARMUP, SAMPLES, CASE_SECONDS = 300, 3000, 240
@@ -248,7 +249,9 @@ def step_setup():
         addon_utils.enable(PKG, default_set=True, handle_error=None)
     installer = mod('.warp_installer')
     info = installer.get_wheel_info_for_platform()
-    assert WHEEL.stat().st_size == info.size, 'local wheel differs from lock size'
+    bundled = installer.active_source().bundled
+    if not bundled:
+        assert WHEEL.stat().st_size == info.size, 'local wheel differs from lock size (set M5_WARP_WHEEL)'
     requested = []
 
     class Response:
@@ -271,13 +274,19 @@ def step_setup():
         requested.append(url)
         return Response(url)
     installer.urlopen = fake_urlopen
-    with override():
-        result = bpy.ops.wm.warp_sph_install()
-    assert result == {'FINISHED'}, result
-    # Today's operator installs on a worker thread (v4's was synchronous): wait for it, then require the owned copy.
-    yield from wait_for(lambda: not installer.install_running(), 900, 'warp install worker')
-    owned = installer.owned_install_status()
-    assert owned, 'Warp install finished without an owned install'
+    if bundled:
+        # Blender's own supported Warp is used read-only: nothing to install, and nothing may be written
+        owned = installer.owned_install_status()
+        assert not owned, owned
+        assert mod('.warp_runtime').status().available
+    else:
+        with override():
+            result = bpy.ops.wm.warp_sph_install()
+        assert result == {'FINISHED'}, result
+        # Today's operator installs on a worker thread (v4's was synchronous): wait for it, then require the owned copy.
+        yield from wait_for(lambda: not installer.install_running(), 900, 'warp install worker')
+        owned = installer.owned_install_status()
+        assert owned, 'Warp install finished without an owned install'
     addon = mod('.addon')
     addon._activate_runtime()
     import warp as wp
@@ -297,7 +306,7 @@ def step_setup():
                 'gpu_backend': gpu.platform.backend_type_get(), 'gpu_renderer': gpu.platform.renderer_get(),
                 'gpu_version': gpu.platform.version_get(), 'python': sys.version, 'warp': wp.__version__,
                 'warp_file': wp.__file__, 'device': wp.get_device('cuda:0').name,
-                'install_message': 'FINISHED', 'owned_install': owned, 'wheel_requests': requested, 'wheel_lock': vars(info),
+                'install_message': 'bundled' if bundled else 'FINISHED', 'owned_install': owned, 'wheel_requests': requested, 'wheel_lock': vars(info),
                 'addon_file': mod('.addon').__file__, 'window': [win.width, win.height],
                 'region': [region.width, region.height]}
     save('identity.json', identity)

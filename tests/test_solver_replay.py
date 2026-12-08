@@ -117,7 +117,7 @@ class Solver:
         output.data[:] = self.pos_sim.data
 
 class Warp:
-    __version__ = '1.17.0'
+    __version__ = '1.19.0'
     array = Array
     Stream = Stream
     HashGrid = Grid

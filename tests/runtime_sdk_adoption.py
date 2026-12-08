@@ -44,7 +44,7 @@ class AdoptionProbe:
         self.output.parent.mkdir(parents=True, exist_ok=True)
         assert gpu.platform.backend_type_get() == "VULKAN" and bpy.app.build_hash.decode() == "fbe6228777e7"
         runtime = importlib.import_module(MODULE + ".warp_runtime")
-        assert wp.__version__ == runtime.CERTIFIED_WARP_VERSION
+        assert wp.__version__ in runtime.SHARED_SDK_WARP_VERSIONS  # 1.18.0 (Blender's own), 1.19.0, 1.20.0
         self.smod = importlib.import_module(MODULE + ".sim_session")
         self.steps = steps
         self.count = count

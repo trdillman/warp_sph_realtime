@@ -52,8 +52,8 @@ class PourExperiment:
             raise ValueError("steps must be an integer in [1, 512]")
         if fixture not in ("floor", "deflected", "reachable"):
             raise ValueError("fixture must be floor, deflected or reachable")
-        if wp.__version__ != "1.17.0":
-            raise RuntimeError("This experiment requires warp-lang==1.17.0")
+        if wp.__version__ not in ("1.19.0", "1.20.0"):
+            raise RuntimeError("This experiment requires warp-lang 1.19.0 or 1.20.0")
         if not wp.is_cuda_available():
             raise RuntimeError("CUDA is required; no CPU substitute")
         self.steps = steps

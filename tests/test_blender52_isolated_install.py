@@ -23,22 +23,29 @@ from pathlib import Path
 name='bl_ext.user_default.warp_sph_realtime'
 assert bpy.app.version >= (5,2,0), bpy.app.version
 mod=importlib.import_module(name)
+import importlib.util
 assert 'warp' not in sys.modules
+BUNDLED=importlib.util.find_spec('warp') is not None  # stock Blender 5.2 ships its own Warp
 bpy.ops.preferences.addon_enable(module=name)
 assert name in bpy.context.preferences.addons
 assert 'warp' not in sys.modules
 status=mod.warp_runtime.status()
-assert not status.available, status
-assert 'not installed' in status.message
 assert bpy.app.online_access is False
 result=mod.warp_installer.install_warp()
-assert not result.success and 'online access' in result.message.lower(), result
+if BUNDLED:
+    # Blender's own supported Warp is used read-only: ready, and nothing to install
+    assert status.available and "Blender's own copy" in status.message, status
+    assert result.success and result.already_installed, result
+else:
+    assert not status.available, status
+    assert 'not installed' in status.message
+    assert not result.success and 'online access' in result.message.lower(), result
 assert 'warp' not in sys.modules
 target=Path(bpy.utils.extension_path_user(name,path='.local',create=False))
 assert not (target/'warp').exists()
 bpy.ops.preferences.addon_disable(module=name)
 assert name not in bpy.context.preferences.addons
-print('ISOLATED_BLENDER52_MISSING_WARP_OFFLINE_PASS')
+print('ISOLATED_BLENDER52_MISSING_WARP_OFFLINE_PASS' if not BUNDLED else 'ISOLATED_BLENDER52_MISSING_WARP_OFFLINE_PASS bundled-warp')
 """)
 
 @unittest.skipUnless(BLENDER and Path(BLENDER).is_file(), "Set WARPSPH_BLENDER_EXE to Blender 5.2")

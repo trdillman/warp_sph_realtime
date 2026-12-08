@@ -13,6 +13,7 @@ from math import isfinite
 from pathlib import Path
 
 from . import sdk_bundle
+from .warp_runtime import SHARED_SDK_WARP_VERSIONS
 
 DEFAULT_CAPTURE_BYTES = 256 * 1024 * 1024
 _DEFAULT_LOCK = Path(__file__).with_name('sdk_snapshot.lock.json')
@@ -138,8 +139,8 @@ def capture_paused(session, scene, *, wp_module, max_readback_bytes=DEFAULT_CAPT
     if not isfinite(radius) or radius < 0 or len(color) != 4 or not all(isfinite(x) for x in color):
         raise ValueError('snapshot radius/colour must be finite')
     wp = wp_module
-    if wp is None or wp.__version__ != '1.17.0' or str(solver.device) != 'cuda:0':
-        raise RuntimeError('Snapshot capture requires the qualified Warp 1.17.0 solver on cuda:0')
+    if wp is None or wp.__version__ not in SHARED_SDK_WARP_VERSIONS or str(solver.device) != 'cuda:0':
+        raise RuntimeError('Snapshot capture requires the qualified Warp 1.18.0, 1.19.0 or 1.20.0 solver on cuda:0')
     pairs = [('position', solver.pos_sim, wp.vec3, 3),
              ('velocity', solver.vel, wp.vec3, 3),
              ('id', solver.pid, wp.int32, 1)]

@@ -110,7 +110,7 @@ info = warp_installer.WheelInfo("w.whl", "0" * 64, 10, "https://files.pythonhost
 plan = warp_installer.InstallPlan(info, Path("never-created"))
 release = threading.Event()
 def blocking_runner(plan, *, progress, cancel):
-    progress("Downloading Warp 1.17.0 (0.0 MB)...", 0.4)
+    progress("Downloading Warp 1.19.0 (0.0 MB)...", 0.4)
     while not cancel():
         release.wait(0.01)
     return warp_installer.InstallResult(False, "Install cancelled; nothing was installed.", cancelled=True)
@@ -143,7 +143,7 @@ assert any("cancelled" in text for text in labels(draw("DOWNLOAD")))
 seen = {}
 def fake_plan(**kw):
     seen.update(kw)
-    return warp_installer.InstallResult(True, "Warp 1.17.0 is already installed", already_installed=True)
+    return warp_installer.InstallResult(True, "Warp 1.19.0 is already installed", already_installed=True)
 warp_installer.plan_install = fake_plan
 op = install_ui.WM_OT_warp_sph_install()
 op.repair = False

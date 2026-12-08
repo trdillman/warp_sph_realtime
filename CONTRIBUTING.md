@@ -1,6 +1,6 @@
 # Contributing to WarpSPH Realtime (`CONTRIBUTING.md`)
 
-Thank you for contributing to **WarpSPH Realtime**! Because this extension bridges **Blender 5.2's OpenGL Core Profile** and **NVIDIA Warp 1.17 CUDA Graphs**, please follow the setup and verification guidelines below.
+Thank you for contributing to **WarpSPH Realtime**! Because this extension bridges **Blender 5.2's OpenGL Core Profile** and **NVIDIA Warp 1.19 CUDA Graphs**, please follow the setup and verification guidelines below.
 
 ---
 
@@ -30,9 +30,14 @@ Thank you for contributing to **WarpSPH Realtime**! Because this extension bridg
 
 3. **Install Dependencies:**
    ```bash
-   pip install "warp-lang==1.17.0" "fake-bpy-module==20251003" numpy pytest ruff "pyright==1.1.408"
+   pip install "warp-lang==1.19.0" "fake-bpy-module==20251003" numpy pytest ruff "pyright==1.1.408"
    ```
    (The same list is declared as the `dev` dependency group in `pyproject.toml`.)
+
+   The PyPI `warp-lang` wheels are CUDA 13 builds (NVIDIA driver R580 or newer) and are fine for the CPU-only checks and
+   CI. For CUDA tests on an older (CUDA 12.x) driver, install the CUDA 12 build instead from NVIDIA's GitHub release,
+   the same file the add-on downloads (URL, size and SHA-256 are in `warp_sph_realtime/warp_wheels.lock.json`):
+   `pip install <that wheel URL>` (`warp_lang-1.19.0+cu12-...`).
 
 4. **Symlink for Live Reloading in Blender 5.2:**
    Link the inner `warp_sph_realtime/` package folder (not the repository root) into your Blender user extensions directory so edits can be reloaded via `Blender > System > Reload Scripts`:

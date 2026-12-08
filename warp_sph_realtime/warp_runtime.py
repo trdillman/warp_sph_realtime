@@ -11,8 +11,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-CERTIFIED_WARP_VERSION = "1.17.0"
-CERTIFIED_WARP_SERIES = "1.17"  # an existing Warp folder may hold any 1.17.x
+CERTIFIED_WARP_VERSION = "1.19.0"  # the wheel the installer downloads (the CUDA 12 "+cu12" build)
+CERTIFIED_WARP_SERIES = "1.19"
+# An existing Warp folder may hold any 1.19.x or 1.20.x (the CUDA 12 build). 1.20 needs Python 3.11+.
+# 1.18 is accepted because Blender 5.2 ships Warp 1.18.0 in its own site-packages (a CUDA 13 build, driver R580+).
+SUPPORTED_WARP_SERIES = ("1.18", "1.19", "1.20")
+# The shared Vulkan SDK activates on these exact Warp releases only (the SDK itself allows 1.17-1.20).
+SHARED_SDK_WARP_VERSIONS = ("1.18.0", "1.19.0", "1.20.0")
 CERTIFIED_CUDA_MAJOR = 12
 
 
@@ -35,17 +40,16 @@ def warp_version_support(version: str) -> tuple[str, str]:
 
 
 def folder_version_support(version: str, allow_uncertified: bool = False) -> tuple[str, str]:
-    """Policy for a user-supplied Warp folder: 1.17.x is certified, anything else needs the opt-in."""
+    """Policy for a user-supplied Warp folder: 1.19.x and 1.20.x are certified, anything else needs the opt-in."""
     base = str(version).split("+", 1)[0]
-    if re.fullmatch(rf"{re.escape(CERTIFIED_WARP_SERIES)}\.\d+", base):
+    if any(re.fullmatch(rf"{re.escape(series)}\.\d+", base) for series in SUPPORTED_WARP_SERIES):
         return "certified", ""
+    supported = " or ".join(f"{series}.x" for series in SUPPORTED_WARP_SERIES)
     if allow_uncertified and base:
-        return "uncertified", (
-            f"Warp {version} is uncertified and unsupported (WarpSPH is qualified on {CERTIFIED_WARP_SERIES}.x)"
-        )
+        return "uncertified", f"Warp {version} is uncertified and unsupported (WarpSPH is qualified on {supported})"
     return "unsupported", (
-        f"Warp {version or 'unknown'} is not certified: WarpSPH supports Warp {CERTIFIED_WARP_SERIES}.x. "
-        "Use a 1.17.x folder, or tick 'Allow uncertified version (unsupported)' to use it at your own risk."
+        f"Warp {version or 'unknown'} is not certified: WarpSPH supports Warp {supported}. "
+        "Use one of those folders, or tick 'Allow uncertified version (unsupported)' to use it at your own risk."
     )
 
 
@@ -59,6 +63,11 @@ def _folder_status(installer, source) -> RuntimeStatus:
     if not check.ok:
         return RuntimeStatus(False, check.message, version=check.version)
     flag = "UNCERTIFIED, unsupported " if check.uncertified else ""
+    if source.bundled:
+        return RuntimeStatus(
+            True, f"Warp {check.version} (Blender's own copy, not modified); CUDA/OpenGL checked on Start",
+            version=check.version,
+        )
     return RuntimeStatus(
         True,
         f"Warp {check.version} ({flag}existing folder, not modified); CUDA/OpenGL checked on Start",
@@ -188,7 +197,10 @@ def require_cuda_runtime():
         raise RuntimeError(state.message)
     source = installer.active_source()
     folder_mode = source.is_folder
-    where = f"Existing Warp folder {source.folder}" if folder_mode else "Warp"
+    where = (
+        "Blender's own Warp" if source.bundled
+        else f"Existing Warp folder {source.folder}" if folder_mode else "Warp"
+    )
     try:
         wp = _import_warp(folder_mode)
     except Exception as exc:

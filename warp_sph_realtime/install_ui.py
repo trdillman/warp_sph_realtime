@@ -172,7 +172,7 @@ class WM_OT_warp_sph_install(bpy.types.Operator):
     bl_idname = "wm.warp_sph_install"
     bl_label = "Install NVIDIA Warp"
     bl_description = (
-        "Install the checksum-verified Warp 1.17.0 CUDA 12 wheel into this extension's isolated user directory, "
+        "Install the checksum-verified Warp 1.19.0 CUDA 12 wheel into this extension's isolated user directory, "
         "in the background"
     )
 
@@ -232,9 +232,9 @@ class WARPSPH_Preferences(bpy.types.AddonPreferences):
         description="Where WarpSPH gets NVIDIA Warp",
         items=[
             (warp_installer.SOURCE_DOWNLOAD, "Download",
-             "Download the checksum-verified Warp 1.17.0 wheel (needs Allow Online Access)"),
+             "Download the checksum-verified Warp 1.19.0 wheel (needs Allow Online Access)"),
             (warp_installer.SOURCE_WHEEL, "Install from local wheel file",
-             "Install a Warp 1.17.0 wheel you already have; works offline. It must match the certified SHA-256"),
+             "Install a Warp 1.19.0 wheel you already have; works offline. It must match the certified SHA-256"),
             (warp_installer.SOURCE_FOLDER, "Use existing Warp folder",
              "Import Warp from a folder you manage (for example a studio site-packages). Never modified"),
         ],
@@ -242,7 +242,7 @@ class WARPSPH_Preferences(bpy.types.AddonPreferences):
         update=_forget_last_result,
     )
     warp_wheel_path: StringProperty(
-        name="Wheel File", description="Path to warp_lang-1.17.0 .whl for this platform", subtype='FILE_PATH',
+        name="Wheel File", description="Path to warp_lang-1.19.0+cu12 .whl for this platform", subtype='FILE_PATH',
     )
     warp_folder_path: StringProperty(
         name="Warp Folder", description="Folder that contains the 'warp' package (not the 'warp' folder itself)",
@@ -250,7 +250,7 @@ class WARPSPH_Preferences(bpy.types.AddonPreferences):
     )
     warp_allow_uncertified: BoolProperty(
         name="Allow uncertified version (unsupported)",
-        description="Use a Warp that is not 1.17.x. Unsupported: the solver may fail or give wrong results",
+        description="Use a Warp that is not 1.18.x, 1.19.x or 1.20.x. Unsupported: the solver may fail or give wrong results",
         default=False,
     )
 
@@ -297,7 +297,7 @@ class WARPSPH_Preferences(bpy.types.AddonPreferences):
         row = box.row()
         row.enabled = not offline
         if not state.available:
-            row.operator("wm.warp_sph_install", text="Download and Install Warp 1.17.0 (~150 MB)", icon='IMPORT')
+            row.operator("wm.warp_sph_install", text="Download and Install Warp 1.19.0 (~150 MB)", icon='IMPORT')
         op = row.operator("wm.warp_sph_install", text="Repair Warp (restart required)", icon='FILE_REFRESH')
         op.repair = True
         box.label(text="Switching back here uses the install WarpSPH already owns; nothing is downloaded again.")

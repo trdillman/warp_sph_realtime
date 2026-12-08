@@ -147,8 +147,8 @@ class KeyframePour:
     bound = 0.30
 
     def __init__(self):
-        if wp.__version__ != "1.17.0" or not wp.is_cuda_available():
-            raise RuntimeError("Requires warp-lang==1.17.0 and CUDA; no fallback")
+        if wp.__version__ not in ("1.19.0", "1.20.0") or not wp.is_cuda_available():
+            raise RuntimeError("Requires warp-lang 1.19.0 or 1.20.0 and CUDA; no fallback")
         self.device = "cuda:0"
         self.solver = RealtimeWCSPHSolver(64, h=0.12, substeps=1, enable_obstacles=2)
         self.solver.set_particle_spacing(0.06)

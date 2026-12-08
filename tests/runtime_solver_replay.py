@@ -19,7 +19,7 @@ def run(output_path, consumer_name, expected_root, *, inject_after_submit=False)
     assert output.is_absolute() and not output.exists()
     assert not bpy.app.background and bpy.context.window is not None
     assert bpy.app.build_hash.decode() == "fbe6228777e7" and gpu.platform.backend_type_get() == "VULKAN"
-    assert wp.__version__ == "1.17.0"
+    assert wp.__version__ in ("1.18.0", "1.19.0", "1.20.0")
     assert ".verification-temp" in Path(bpy.utils.user_resource("CONFIG")).parts
     package = importlib.import_module(consumer_name)
     assert Path(package.__file__).resolve().parent == Path(expected_root).resolve()

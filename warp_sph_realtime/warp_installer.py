@@ -15,7 +15,7 @@ The only directory it creates is the one Blender assigns to this extension
 via ``bpy.utils.extension_path_user`` (see the 5.2 manual, "Add-ons"):
 ``<extensions>/.user/<repository>/<extension id>/.local``. The wheel
 is extracted into that directory the same way Blender extracts a wheel,
-without pip. A second press when that owned copy is already Warp 1.17.0
+without pip. A second press when that owned copy is already Warp 1.19.0
 reports success and does not download or write.
 
 Install steps that read Blender (``plan_install``) run on the main thread; the
@@ -175,6 +175,12 @@ def _sha256_path(path: Path) -> str:
     return digest.hexdigest()
 
 
+# The CUDA 12 build of Warp is published on NVIDIA's GitHub releases (PyPI wheels are CUDA 13 since Warp 1.18).
+# GitHub serves the file from its release-asset host; the locked size and SHA-256 are the real check.
+_DOWNLOAD_HOSTS = frozenset({"github.com", "files.pythonhosted.org"})
+_DOWNLOAD_REDIRECT_HOSTS = frozenset({"release-assets.githubusercontent.com", "objects.githubusercontent.com"})
+
+
 def _download_wheel(
     url: str,
     destination: Path,
@@ -186,8 +192,8 @@ def _download_wheel(
 ) -> None:
     """Download one locked wheel and reject it unless the checksum matches."""
     url_parts = urlparse(url)
-    if url_parts.scheme != "https" or url_parts.hostname != "files.pythonhosted.org":
-        raise RuntimeError("Refusing untrusted Warp download URL; expected HTTPS files.pythonhosted.org")
+    if url_parts.scheme != "https" or url_parts.hostname not in _DOWNLOAD_HOSTS:
+        raise RuntimeError("Refusing untrusted Warp download URL; expected HTTPS github.com (NVIDIA Warp releases)")
 
     temp = destination.with_name(destination.name + ".part")
     digest = hashlib.sha256()
@@ -196,7 +202,7 @@ def _download_wheel(
         _check_cancel(cancel)
         with urlopen(url, timeout=_DOWNLOAD_TIMEOUT) as response:
             final = urlparse(response.geturl())
-            if final.scheme != "https" or final.hostname != "files.pythonhosted.org":
+            if final.scheme != "https" or final.hostname not in _DOWNLOAD_HOSTS | _DOWNLOAD_REDIRECT_HOSTS:
                 raise RuntimeError("Refusing redirect to an untrusted Warp download host")
             with temp.open("wb") as handle:
                 while chunk := response.read(_DOWNLOAD_CHUNK_SIZE):
@@ -369,10 +375,12 @@ class WarpSource:
     kind: str = SOURCE_DOWNLOAD
     folder: Path | None = None
     allow_uncertified: bool = False
+    bundled: bool = False  # Blender's own Warp (found in Blender's install), used read-only; nothing to install
 
     @property
     def is_folder(self) -> bool:
-        return self.kind == SOURCE_FOLDER
+        """Warp comes from an existing folder that WarpSPH only reads (a chosen folder or Blender's own)."""
+        return self.kind == SOURCE_FOLDER or self.bundled
 
 
 @dataclass(frozen=True)
@@ -403,8 +411,65 @@ def _read_source_preference() -> WarpSource:
         return WarpSource()
 
 
+def _blender_own_roots() -> list[Path]:
+    """Folders whose Warp counts as Blender's own: Blender's install, and the wheels Blender manages for extensions.
+
+    Blender keeps wheels that extensions declare in ``<user extensions>/.local/lib/python3.x/site-packages`` and puts
+    that folder on ``sys.path``. A Warp there is Blender's, not WarpSPH's (WarpSPH's own copy is under
+    ``.user/<repository>/<extension id>/.local``, which is not inside this folder).
+    """
+    roots = []
+    install = _blender_install_dir()
+    if install is not None:
+        roots.append(install)
+    extensions = _blender_extensions_dir()
+    if extensions is not None:
+        roots.append(extensions / ".local" / "lib")
+    return roots
+
+
+def _blender_install_dir() -> Path | None:
+    """The folder holding blender.exe, whose ``<version>/python`` tree is Blender's own Python."""
+    try:
+        import bpy
+
+        binary = getattr(bpy.app, "binary_path", "")
+        return Path(binary).resolve().parent if isinstance(binary, str) and binary else None
+    except Exception:  # noqa: BLE001 - no Blender (plain Python, tests)
+        return None
+
+
+def _blender_bundled_warp_folder() -> Path | None:
+    """Site-packages folder holding a Warp that is Blender's own (see ``_blender_own_roots``), else ``None``.
+
+    Only the copy Python would import from Blender's own prefix counts: never WarpSPH's owned install and never
+    the user site-packages. Nothing is imported or executed.
+    """
+    loaded = _importable_warp_file()
+    if loaded is None or loaded.name != "__init__.py" or loaded.parent.name != "warp":
+        return None
+    if any(_is_relative_to(loaded, owned) for owned in _owned_candidates()):
+        return None
+    user_site = _user_site_warp_path()
+    if user_site is not None and _same_path(user_site, loaded):
+        return None
+    if not any(_is_relative_to(loaded, root) for root in _blender_own_roots()):
+        return None
+    return loaded.parent.parent
+
+
 def active_source() -> WarpSource:
-    return _read_source_preference()
+    """The chosen source, except that Blender's own supported Warp is used as is when Download is selected.
+
+    Blender 5.2 builds can ship Warp in their own site-packages. WarpSPH works with that copy (read-only, the
+    same version policy as an existing folder) instead of refusing it; any other Warp in Blender is still refused.
+    """
+    source = _read_source_preference()
+    if source.kind == SOURCE_DOWNLOAD:
+        folder = _blender_bundled_warp_folder()
+        if folder is not None and check_existing_folder(folder).ok:
+            return WarpSource(SOURCE_DOWNLOAD, folder, False, bundled=True)
+    return source
 
 
 def _folder_config_version(folder: Path) -> str | None:
@@ -462,7 +527,7 @@ def runtime_root() -> Path:
 def describe_source() -> str:
     """One line for diagnostics: which source is in use and in what state."""
     source = active_source()
-    label = SOURCE_LABELS[source.kind]
+    label = "Blender's own Warp" if source.bundled else SOURCE_LABELS[source.kind]
     if source.is_folder:
         check = check_existing_folder(source.folder, source.allow_uncertified)
         if not check.ok:
@@ -501,6 +566,8 @@ def _drop_unselected_paths(source: WarpSource) -> None:
 def _select_import_path(source: WarpSource) -> None:
     """Make sys.path match the chosen source (before Warp is imported)."""
     _drop_unselected_paths(source)
+    if source.bundled:
+        return  # already importable from Blender's own site-packages; never added to or removed from sys.path
     if source.is_folder and source.folder is not None:
         value = str(source.folder)
         if value not in sys.path:
@@ -809,6 +876,16 @@ def _stage_pending_repair(wheel: Path, destination: Path, wheel_info: WheelInfo)
         pid_partial.unlink(missing_ok=True)
 
 
+def _is_superseded_repair(pending: Path, info: WheelInfo) -> bool:
+    """Is the staged file exactly a wheel of an earlier release this add-on shipped (see ``previous_managed``)?"""
+    try:
+        previous = _load_wheel_lock().get("previous_managed", {})
+        digests = {versions.get(info.platform) for versions in previous.values() if isinstance(versions, dict)}
+        return pending.is_file() and _sha256_path(pending) in digests
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
 def _apply_pending_repair(destination: Path) -> bool:
     pending = _pending_repair_path(destination)
     if not pending.is_file():
@@ -820,6 +897,12 @@ def _apply_pending_repair(destination: Path) -> bool:
     if pid == os.getpid() or _owned_warp_is_loaded(destination):
         raise RuntimeError("Warp repair staged: restart Blender before using the solver")
     info = get_wheel_info_for_platform()
+    if (info is not None and not _wheel_matches_lock(pending, info)
+            and _owned_distribution_version(destination) is not None and _is_superseded_repair(pending, info)):
+        # Keep the only recovery wheel if metadata is missing; otherwise Install can upgrade the known old release.
+        pending.unlink()
+        _pending_repair_pid_path(destination).unlink(missing_ok=True)
+        return False
     if info is None or not _wheel_matches_lock(pending, info):
         raise RuntimeError("Pending Warp repair failed SHA-256 or size verification")
     _promote_verified_wheel(pending, destination, info)
@@ -971,7 +1054,9 @@ def _extract_wheel(
     progress: Callable[[int, int], None] | None = None,
 ) -> None:
     """Only expected wheel roots: no symlink, traversal or duplicate archive names."""
-    allowed = {"warp", "warp.libs", f"warp_lang-{CERTIFIED_WARP_VERSION}.dist-info"}
+    # The CUDA 12 build names its metadata folder warp_lang-<version>+cu12.dist-info
+    dist_infos = (f"warp_lang-{CERTIFIED_WARP_VERSION}.dist-info", f"warp_lang-{CERTIFIED_WARP_VERSION}+cu12.dist-info")
+    allowed = {"warp", "warp.libs", *dist_infos}
     with zipfile.ZipFile(wheel) as archive:
         seen = set()
         for entry in archive.infolist():
@@ -986,11 +1071,12 @@ def _extract_wheel(
             seen.add(name)
             if stat.S_IFMT(entry.external_attr >> 16) == stat.S_IFLNK:
                 raise RuntimeError(f"Symlink wheel member forbidden: {name}")
-        meta = f"warp_lang-{CERTIFIED_WARP_VERSION}.dist-info/METADATA"
-        if meta not in seen or "warp/__init__.py" not in seen:
+        metas = [f"{folder}/METADATA" for folder in dist_infos if f"{folder}/METADATA" in seen]
+        if len(metas) != 1 or "warp/__init__.py" not in seen:
             raise RuntimeError("Wheel missing Warp package or distribution metadata")
-        content = archive.read(meta).decode("utf-8", "replace")
-        if f"Version: {CERTIFIED_WARP_VERSION}" not in content or "Name: warp-lang" not in content:
+        content = archive.read(metas[0]).decode("utf-8", "replace")
+        versions = {f"Version: {CERTIFIED_WARP_VERSION}", f"Version: {CERTIFIED_WARP_VERSION}+cu12"}
+        if not any(line.strip() in versions for line in content.splitlines()) or "Name: warp-lang" not in content:
             raise RuntimeError("Wheel metadata version/name mismatch")
         destination = _filesystem_path(destination)
         destination.mkdir(parents=True, exist_ok=True)
@@ -1077,6 +1163,17 @@ def plan_install(
     if install_running():  # its journal is live; recovery below would roll it back
         return InstallResult(success=False, message="A Warp install is already running; wait for it to finish.")
     source = active_source()
+    if source.bundled:
+        blocked = foreign_warp_block_reason()  # for example a user-site Warp that would be imported instead
+        if blocked:
+            return InstallResult(success=False, message=blocked)
+        check = check_existing_folder(source.folder)
+        return InstallResult(
+            success=True,
+            message=f"Blender's own Warp {check.version} is supported and in use; there is nothing to install.",
+            version=check.version,
+            already_installed=True,
+        )
     if source.is_folder:
         return InstallResult(
             success=False,
