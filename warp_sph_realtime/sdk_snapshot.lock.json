@@ -3,7 +3,7 @@
     "__init__.py": "0089bc52bc664bf65f19f2731bd2f944a52ab8da01450ef8d68df402345364e1",
     "_impl/__init__.py": "9757a60e726b44742f31c51d64ba4091931db1098607fc2a4869d7c42bd7b981",
     "_impl/backends/__init__.py": "2c2c3c652af72b60b1fb732de53e8339f7df6c07851da33d31586b893543befc",
-    "_impl/backends/blender_vulkan.py": "f387fcf8d48c26f1fcb3901cb1fa3c3369a31499afa1240802cd2068da4cc785",
+    "_impl/backends/blender_vulkan.py": "7e0102653b2c33e6f4c790eff862ab255763a2bbf4d52a7e8d92377b7a19eb08",
     "_impl/backends/protocol.py": "b6382dd7490b0e21fa58960e4d923a956155dea29c4e8077cd78f939a0c7e86c",
     "_impl/blender_symbols.py": "c27343a488149c2e880360bf59153007fac3ace48234e2bf57721689e3936fd8",
     "_impl/blender_symbols_helper.py": "bdc56afbe65d77e8dd41a1a1c1daaa407172230e8cddd54e7a82e71850e7ca3b",
@@ -19,7 +19,7 @@
     "adapters/_validation.py": "001b8f6f4d3245454b1dd19ef0af8c972f2ca9223938b38254c448e9965e671a",
     "adapters/scene_snapshot.py": "4e4fd669a420424ce8d2affa263ccfea8dea97b21aaf99fb00a635e776a524ef",
     "adapters/scene_updates.py": "5a640683460cb3a5757219fd4774ae3428f73fe01bbe9e315fa458791600e625",
-    "api.py": "1d5613a107fbf2b53492f154cb8cbcb140bd1904559eb6986333272b97999e8a",
+    "api.py": "3ea27257fc2455fdc89ff4a756ce4b7534a1e37335ba2a53e5469689f7114a7c",
     "frame_api.py": "67876a470cef92f02c4374dad5dc9acb02e7a4f5083b28a2ded910ea4e32cf16",
     "frames.py": "c45e01fea218ba03f498e73917adddabd6766cc40d54d0cd2c85ef56cc1ae679",
     "geometry/__init__.py": "c046f192b7f97344195930ab7f7d694fe826458bd950158c8faf57a74a730638",
@@ -38,9 +38,9 @@
     "resource_api.py": "37bd374439fbb8e040f0818bc834fd14e54abaabbb4e805a86ed32a615115283",
     "resource_frames.py": "464781d1fb8d8abd8cbaccffca56c117ae44ab2d4ad8d5e20d8d2949c35d3fca"
   },
-  "pin_note": "Shared core 1.2 candidate. The bundled payload is pinned to the SDK source. No standalone wheel is pinned.",
+  "pin_note": "Shared core 1.2 private candidate, pinned to the SDK source with Warp 1.20 native qualification guard. No standalone wheel is pinned.",
   "schema_version": 1,
   "scope": "explicit paused native output only; not public v2/live transport activation",
-  "sdk_source_commit": "da1ef8d2571997d57e023d1dacddc55d04dd8c7a",
+  "sdk_source_commit": "54df73da3fb6670b544dad7d08234a8145ba0c96",
   "wheel_sha256": null
 }

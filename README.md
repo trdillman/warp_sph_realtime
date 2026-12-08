@@ -231,3 +231,8 @@ The `experimental/` package is excluded from the built extension via `paths_excl
 * [`AGENTS.md`](./AGENTS.md) — Instructions and invariants for AI coding agents working in this repository.
 * [`CONTRIBUTING.md`](./CONTRIBUTING.md) — Developer setup, coding standards, and pull request workflow.
 * [`CHANGELOG.md`](./CHANGELOG.md) — Notable changes by release.
+
+The optional shared SDK remains pinned to its private package generation. Warp
+1.20 is accepted for the solver and installer, but SDK native transport activation
+is blocked until full exact-candidate native qualification is available. Warp
+1.18.0 and 1.19.0 retain the existing shared SDK activation path.
