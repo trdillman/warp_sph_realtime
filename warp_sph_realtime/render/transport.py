@@ -30,6 +30,24 @@ class FatalTransportError(RuntimeError):
     """CUDA/GPU state is uncertain: stop, make no further CUDA calls, restart Blender."""
 
 
+def _require_qualified_warp(version):
+    if version not in ('1.17.0', '1.18.0', '1.19.0', '1.20.0'):
+        raise RecoverableTransportError(
+            f'requires Warp 1.17.0, 1.18.0, 1.19.0 or 1.20.0 for native activation; '
+            f'loaded {version}')
+
+
+def _require_qualified_pair(version, resolved):
+    """Version admission does not qualify every reviewed Blender build."""
+    _require_qualified_warp(version)
+    if version == '1.20.0':
+        identity = getattr(resolved, 'identity', {})
+        if identity.get('exe_sha256') != '0060916d6921eb4d46c57254609d805a2ea711917399051391a52ba14beb6327':
+            raise RecoverableTransportError(
+                'Warp 1.20.0 native qualification requires exact Blender 5.2.0 fbe6228777e7')
+
+
+
 _PROCESS_STATE = '_warp_sph_realtime_process_state'
 
 

@@ -346,3 +346,41 @@ def test_deeply_nested_helper_output_is_unavailable(candidate):
     assert not result.available
     assert result.reason == 'invalid_inputs'
     assert len(calls) == 1
+
+
+def test_digest_detects_same_size_rewrite_with_restored_mtime(tmp_path):
+    """Identity checks must hash current bytes even when file metadata is preserved."""
+    import os
+    from warp_sph_realtime.render import blender_symbols as module
+    exe = tmp_path / 'blender.exe'
+    exe.write_bytes(b'a' * 64)
+    before = exe.stat()
+    assert module._sha256(exe) == hashlib.sha256(b'a' * 64).hexdigest()
+    exe.write_bytes(b'b' * 64)
+    os.utime(exe, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert module._sha256(exe) == hashlib.sha256(b'b' * 64).hexdigest()
+
+
+def test_windows_530_profile_anchored_and_has_volk_dispatch():
+    profile_name, digest = bs._WINDOWS_PROFILES['739a8167f81fc3dbcabaa448bb5335923b04c91f9a2408fd979c778e14d3d642']
+    path = bs.PROFILE_PATH.with_name(profile_name)
+    assert path.is_file()
+    profile = bs.load_profile(path, digest)
+    assert profile['profile_id'] == 'blender-5.3.0-02f0899d78e3-windows-amd64-cp313-v1'
+    assert profile['layouts']['VKDevice']['offsets']['submission_finished_semaphore'] == 160
+    assert profile['layouts']['VKDevice']['offsets']['vk_wait_semaphores_fn'] == 21312
+    assert profile['layouts']['wmWindowRuntime']['offsets']['gpu_context'] == 72
+    assert 'volk_vkWaitSemaphores' in profile['symbols']
+    with pytest.raises(bs.PreflightError, match='reviewed code anchor'):
+        bs.load_profile(path, '0' * 64)
+
+
+def test_windows_520_profile_unchanged_and_dispatched_via_table():
+    profile_520 = bs.load_profile()
+    assert profile_520['profile_id'] == 'blender-5.2.0-fbe6228777e7-windows-amd64-cp313-v1'
+    exe_sha = profile_520['identity']['exe_sha256']
+    assert exe_sha in bs._WINDOWS_PROFILES
+    profile_name, digest = bs._WINDOWS_PROFILES[exe_sha]
+    assert profile_name == bs.PROFILE_PATH.name
+    assert digest == bs._PROFILE_SHA256
+    assert 'vkWaitSemaphores' in profile_520['symbols']

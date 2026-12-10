@@ -1,8 +1,16 @@
 {
   "schema_version": 1,
   "description": "Files that the public add-on (trdillman/warp_sph_realtime) and the private SDK (trdillman/blender-vulkan-interop) keep identical. Edit them in both repositories in the same change, then run check_shared_core.py --update --bump. This file is identical in both repositories.",
-  "version": "1.2",
+  "version": "1.4",
   "history": [
+    {
+      "version": "1.4",
+      "change": "Synchronize Windows multi-profile/Volk compatibility; share exact Warp/build admission and lock both profiles while retaining add-on Readback"
+    },
+    {
+      "version": "1.3",
+      "change": "Add Blender 5.3 multi-profile resolution and Volk per-device vkWaitSemaphores dispatch"
+    },
     {
       "version": "1.2",
       "change": "Route-not-ready scope preconditions are retryable and no longer latch interop_unavailable"
@@ -21,7 +29,7 @@
       "name": "transport_vulkan",
       "addon": "warp_sph_realtime/render/transport_vulkan.py",
       "sdk": "src/blender_vulkan_interop/_impl/transport_vulkan.py",
-      "sha256": "f2854991bb7e3c0000b3961b138135ef7f86ddc7e70d6c0a367441e4f565fbe3"
+      "sha256": "04922bb35655ba9f55e62910004d3dff87e9e0d41f11ff8bf85046dd762c582c"
     },
     {
       "name": "transport",
@@ -30,13 +38,13 @@
       "addon_only": [
         "ReadbackTransport"
       ],
-      "sha256": "16f1391b5748a10038ba0533535099f9e0d3c54edbf7a9cbc9ff3fc81a25a36e"
+      "sha256": "321766ed471cfd389a1b0e057cac3b91c91f3723ddbd52548f0e3cfb2157e26d"
     },
     {
       "name": "blender_symbols",
       "addon": "warp_sph_realtime/render/blender_symbols.py",
       "sdk": "src/blender_vulkan_interop/_impl/blender_symbols.py",
-      "sha256": "c27343a488149c2e880360bf59153007fac3ace48234e2bf57721689e3936fd8"
+      "sha256": "3e0f5d892e1c9720910635617bd33330e4a5d0b763316de7b42c35ee6cd1071f"
     },
     {
       "name": "blender_symbols_helper",
@@ -54,7 +62,13 @@
       "name": "checker",
       "addon": "scripts/check_shared_core.py",
       "sdk": "tools/check_shared_core.py",
-      "sha256": "f24c737a3780029e2ac0b4e463e6775e6b7b19f1cddc4dea2b94f3fe3a3fccae"
+      "sha256": "f176f14a19b5f2709c154bbfcb0a8a51d6b9dd697e97abb999511ccff3c081a4"
+    },
+    {
+      "name": "profile_530",
+      "addon": "warp_sph_realtime/render/profiles/blender-5.3.0-02f0899d78e3-windows-amd64-cp313-v1.json",
+      "sdk": "src/blender_vulkan_interop/_impl/profiles/blender-5.3.0-02f0899d78e3-windows-amd64-cp313-v1.json",
+      "sha256": "db7fe7dfa7c95cbfa35d4b7beca6bed4c9935f48df1e8a5805dda9d21a21f8b1"
     }
   ]
 }

@@ -47,6 +47,7 @@ from .transport import (
     FatalTransportError,
     Frame,
     RecoverableTransportError,
+    _require_qualified_pair,
     dimensions,
     process_state,
 )
@@ -579,6 +580,14 @@ class _WaitInfo(c.Structure):
     _fields_ = [('type', c.c_uint), ('next', P), ('flags', c.c_uint), ('count', c.c_uint),
                 ('semaphores', c.POINTER(U)), ('values', c.POINTER(U))]
 
+    @property
+    def s_type(self) -> int:
+        return self.type
+
+    @property
+    def semaphore_count(self) -> int:
+        return self.count
+
 
 _CUDA_SIGNATURES = {
     'cuDeviceGetUuid_v2': (P, c.c_int), 'cuCtxPushCurrent_v2': (P,), 'cuCtxPopCurrent_v2': (c.POINTER(P),),
@@ -634,7 +643,15 @@ class BlenderVulkanNative:
         self._drw_enable = bind('DRW_gpu_context_enable', None)
         self._drw_disable = bind('DRW_gpu_context_disable', None)
         self._drw_enabled = bind('DRW_gpu_context_is_enabled', c.c_bool)
-        self._wait = bind('vkWaitSemaphores', c.c_int, P, c.POINTER(_WaitInfo), U)
+        self._wait_type = c.CFUNCTYPE(c.c_int, P, c.POINTER(_WaitInfo), U)
+        if 'vkWaitSemaphores' in fn:
+            self._wait = self._wait_type(fn['vkWaitSemaphores'])
+            self._vk_wait_fn_off = None
+        elif 'vk_wait_semaphores_fn' in off.get('VKDevice', {}):
+            self._wait = None
+            self._vk_wait_fn_off = off['VKDevice']['vk_wait_semaphores_fn']
+        else:
+            raise RecoverableTransportError('profile provides no vkWaitSemaphores binding')
         self._k32 = c.WinDLL('kernel32', use_last_error=True)
         self._k32.CloseHandle.argtypes, self._k32.CloseHandle.restype = [P], c.c_int
         self._cu = c.WinDLL(str(Path(os.environ['SystemRoot']) / 'System32' / 'nvcuda.dll'))
@@ -768,7 +785,12 @@ class BlenderVulkanNative:
             raise FatalTransportError('signalled fence has no timeline value')
         info = _WaitInfo(self._enums['VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO'], None, 0, 1,
                          c.pointer(semaphore), c.pointer(value))
-        return self._wait(vk_device, c.byref(info), 0)
+        if self._wait is not None:
+            return self._wait(vk_device, c.byref(info), 0)
+        wait_ptr = P.from_address(device + self._vk_wait_fn_off).value
+        if not wait_ptr:
+            raise FatalTransportError('VKDevice vkWaitSemaphores dispatch pointer is null')
+        return self._wait_type(wait_ptr)(vk_device, c.byref(info), 0)
 
     def close_handle(self, handle: int) -> bool:
         return bool(self._k32.CloseHandle(handle))
@@ -836,6 +858,7 @@ class WarpOps:
 def create(resolved, count: int, *, window: int, device: str = 'cuda:0',
            max_count=MAX_COUNT, allow_other_windows=False) -> VulkanInteropTransport:
     """Bind the resolved profile and activate; raises Recoverable/FatalTransportError."""
+    _require_qualified_pair(wp.__version__, resolved)
     return VulkanInteropTransport(BlenderVulkanNative(resolved, device), WarpOps(device), count,
                                   window=window, max_count=max_count,
                                   allow_other_windows=allow_other_windows)
