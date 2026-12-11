@@ -1,0 +1,339 @@
+{
+  "date": "2026-12-10",
+  "sdk_runtime_commit": "d8185212e5247faae7f9886dab3f0670e429eb78",
+  "consumer_runtime_commit": "db04275bd72f571e4d7253ef7bf25b4b987dceaf",
+  "shared_core": "1.4",
+  "wheel_sha256": "320f52a8b26a652f7ec0983880383f2a65885284ba3d1916dddf48994ba82b96",
+  "runtime_files": 38,
+  "evidence_root": "C:\\Users\\Tyler\\Documents\\Codex\\Shared Compatibility 20261210",
+  "scope": "Windows exact Blender5.2 fbe6228777e7/Warp1.20 and Blender5.3 02f0899d78e3/Warp1.19; Blender5.3/Warp1.20 fallback only; no performance/release/full ADOPT-01 claim",
+  "gpu": "NVIDIA GeForce RTX 4080 SUPER, GPU-5d09f77b-a936-a6d9-054d-0324aef67adb, 621.14",
+  "cases": {
+    "compat520120-adoption-final-native": {
+      "status": "passed",
+      "native_interop_exercised": true,
+      "scope": "adoption",
+      "pid": 17580,
+      "port": 9876,
+      "lease_id": "dd4ab3978ff3",
+      "lease_state": "reclaimed",
+      "retirement": {
+        "pid": 17580,
+        "port": 9876,
+        "process_gone": true,
+        "listener": {
+          "port": 9876,
+          "observed_utc": "2026-12-11T00:05:50.3578886Z",
+          "schema_version": 1,
+          "complete": true,
+          "listeners": [],
+          "query": "Get-NetTCPConnection.Listen",
+          "socket_result": 10035
+        },
+        "stopped": true
+      },
+      "rows": null,
+      "checks": 19,
+      "receipts": {
+        "consumer-runtime-choice.json": "a4fcfc595bacdefb9c91ce5ebab8b0e542dbf4de8a64811c9c1213d129c24d34",
+        "expected-native.json": "4e0eec1dcd3d802394fd8f6542d1530e970f6df3f2afd13d4f87bf7fbf7b3c77",
+        "input.json": "bb343be9ee15ef5fb2b99fe7015bd8f533ea8983c55d86973beeb18e781408f6",
+        "launch-arguments.json": "e3d7e94851c26727043c1329f90af94ae1531a321bd0bf0fe18027be1892d6f0",
+        "launch.json": "14fb9f630969ec8d38c5373bcf1dd5496dc93093116e1dec42b70de2fb376a1a",
+        "quit.json": "4201db61185b8bd6c95913e37e3598250c8ab069aaaa60a3e35138b3507390fc",
+        "result.json": "435ca712dd3c5c702566809c50e9945b624d0d23446160b2b62f3a81615bbcfb",
+        "runtime.json": "6d6e088392017d68241fc744772457418139a2e6d85c44d52ae88c8f64aec896",
+        "scenario-start.json": "3f33e47299ef257a49da3eb406735dd1a233d71e213933b62103805411f727b9",
+        "warpsph-native-adoption.json": "187e566d59bee8b77c2b1ecdbd1df6af0336f82a9debd22d2e631dffa7134c1f"
+      }
+    },
+    "compat530119-consumer-final": {
+      "status": "passed",
+      "native_interop_exercised": true,
+      "scope": "consumer",
+      "pid": 55476,
+      "port": 9876,
+      "lease_id": "fa4f7b97725f",
+      "lease_state": "reclaimed",
+      "retirement": {
+        "pid": 55476,
+        "port": 9876,
+        "process_gone": true,
+        "listener": {
+          "port": 9876,
+          "observed_utc": "2026-12-11T00:01:22.5286273Z",
+          "schema_version": 1,
+          "complete": true,
+          "listeners": [],
+          "query": "Get-NetTCPConnection.Listen",
+          "socket_result": 10035
+        },
+        "stopped": true
+      },
+      "rows": null,
+      "checks": 0,
+      "receipts": {
+        "input.json": "d345ecd1ede56b64da75b92fd76a2ed8921490b8424e22a5291ac7bafb502148",
+        "launch-arguments.json": "0fa786d15d70bce608cfb16e404321902b15d79ccc9f9aab3f3e318860d5f55d",
+        "launch.json": "3ace2ccd928709f1992f6b1255f2068e3dc2a0697fe1b71f3190dfbf9c696095",
+        "quit.json": "14afa8127b8ec49d07affbb8d4dd60d27ca2bcd0f154ed1d26693ccf11ecd9d0",
+        "result.json": "4be44b834843e6f4e0e2c5147ba7bc14a0a92f8fd1c9f8dda4f8d101b65b0816",
+        "runtime.json": "7df2510a072d5d7659cf51a633ea5d38a853152351f05baf17cd57f5162d3c6e",
+        "scenario-start.json": "5b4bb6a0c6c831468d8be87f0772184872395f65a0498ea991821374ffb03e7b",
+        "scenario.json": "664e032f6e63ff461f64bb86b8215b556eaf4f2baf58d4cc578c9f18c5a811be"
+      }
+    },
+    "compat520120-addon-transport-final": {
+      "status": "passed",
+      "native_interop_exercised": true,
+      "scope": "addon-transport",
+      "pid": 49292,
+      "port": 9877,
+      "lease_id": "1df27b3a87b3",
+      "lease_state": "reclaimed",
+      "retirement": {
+        "pid": 49292,
+        "port": 9877,
+        "process_gone": true,
+        "listener": {
+          "port": 9877,
+          "observed_utc": "2026-12-11T00:01:13.3153716Z",
+          "schema_version": 1,
+          "complete": true,
+          "listeners": [],
+          "query": "Get-NetTCPConnection.Listen",
+          "socket_result": 10035
+        },
+        "stopped": true
+      },
+      "rows": [
+        {
+          "mode": 0,
+          "transport": "VULKAN_INTEROP",
+          "zero_copy": true,
+          "reason": "",
+          "class": "VulkanInteropTransport",
+          "draws": 3,
+          "exact_texture": true,
+          "close": "completed"
+        },
+        {
+          "mode": 1,
+          "transport": "READBACK",
+          "zero_copy": false,
+          "reason": "Vulkan interop unavailable: qualification forced recoverable fallback",
+          "class": "ReadbackTransport",
+          "draws": 3,
+          "exact_texture": true,
+          "close": "completed"
+        }
+      ],
+      "checks": 0,
+      "receipts": {
+        "input.json": "0b4b29cbb924945c1d297210639fb8ce07ab84380c103a86e6e0d258f0b85de3",
+        "launch-arguments.json": "3e967c45a75ca7d0ec82fcef580588c03c2c8800373008e56b17539c87f400d0",
+        "launch.json": "969810eef873ea668743e60bde9ec4d3eb8c17822e5c4f18233a5b5748728c75",
+        "quit.json": "6c89394eaa581b77b123ff6c5aa4e4cda1a5a32d4e358807b45d298c5813aca3",
+        "result.json": "2a8817478b45bdc83aa1b1727efce2a51f0f2c153bced46b24c2b760b73cdef3",
+        "runtime.json": "328aa88e82568de8b535d5464f9830727c32f27c7058ec87fc3e31d01970baa8",
+        "scenario-start.json": "8cb1fef35c7391916190c7ddfdda3c08f55a7eecc20421a1fb080171538542b1",
+        "scenario.json": "d6712614f3e252f17b612b4b3256e173ab76c5a04a7fd75a8dd689ede5953040"
+      }
+    },
+    "compat530119-addon-transport-final": {
+      "status": "passed",
+      "native_interop_exercised": true,
+      "scope": "addon-transport",
+      "pid": 71104,
+      "port": 9878,
+      "lease_id": "a8932285dd37",
+      "lease_state": "reclaimed",
+      "retirement": {
+        "pid": 71104,
+        "port": 9878,
+        "process_gone": true,
+        "listener": {
+          "port": 9878,
+          "observed_utc": "2026-12-11T00:01:25.4469342Z",
+          "schema_version": 1,
+          "complete": true,
+          "listeners": [],
+          "query": "Get-NetTCPConnection.Listen",
+          "socket_result": 10035
+        },
+        "stopped": true
+      },
+      "rows": [
+        {
+          "mode": 0,
+          "transport": "VULKAN_INTEROP",
+          "zero_copy": true,
+          "reason": "",
+          "class": "VulkanInteropTransport",
+          "draws": 3,
+          "exact_texture": true,
+          "close": "completed"
+        },
+        {
+          "mode": 1,
+          "transport": "READBACK",
+          "zero_copy": false,
+          "reason": "Vulkan interop unavailable: qualification forced recoverable fallback",
+          "class": "ReadbackTransport",
+          "draws": 3,
+          "exact_texture": true,
+          "close": "completed"
+        }
+      ],
+      "checks": 0,
+      "receipts": {
+        "input.json": "5dcd04068f6949ccd115cb6e4c418e2374c4fe1e8849fcf5f2f270a58c3b7d5e",
+        "launch-arguments.json": "bcd5e996baa6898112c8fba2aabb94b164f1741def644bce5eff1af124a00ae4",
+        "launch.json": "9d460f7b50389c2e1928adcd1628d8d6ee1cb615abfc9cd1d38be7b2b7754cf6",
+        "quit.json": "325cbef214e650913e82efd287b538267cda1a68e5d9e36649f3ef23b4e6ef2a",
+        "result.json": "a9cda2c855c32ca5c868fc34c42c2c943c7730b52191d7ccc80cfe56a86f00c8",
+        "runtime.json": "2deaade702cc22d3e07eae3ba708124c0a914082c54131ff47a8120f0cf47855",
+        "scenario-start.json": "86bea72949f4ef66c5a6a595d518767a58290e81e7148ef7fa2ff341f9796e8e",
+        "scenario.json": "7ceee8d8fdbf14fa13457383b540222032374ee81f901e8a2e40092003046da8"
+      }
+    },
+    "compat530120-addon-transport-final": {
+      "status": "passed",
+      "native_interop_exercised": false,
+      "scope": "actual rejected-pair CPU fallback",
+      "pid": 44208,
+      "port": 9879,
+      "lease_id": "c2c766b6e2ad",
+      "lease_state": "reclaimed",
+      "retirement": {
+        "pid": 44208,
+        "port": 9879,
+        "process_gone": true,
+        "listener": {
+          "port": 9879,
+          "observed_utc": "2026-12-11T00:01:24.5736845Z",
+          "schema_version": 1,
+          "complete": true,
+          "listeners": [],
+          "query": "Get-NetTCPConnection.Listen",
+          "socket_result": 10035
+        },
+        "stopped": true
+      },
+      "rows": [
+        {
+          "mode": 0,
+          "transport": "READBACK",
+          "zero_copy": false,
+          "reason": "Vulkan interop unavailable: Warp 1.20.0 native qualification requires exact Blender 5.2.0 fbe6228777e7",
+          "class": "ReadbackTransport",
+          "draws": 3,
+          "exact_texture": true,
+          "close": "completed"
+        },
+        {
+          "mode": 1,
+          "transport": "READBACK",
+          "zero_copy": false,
+          "reason": "Vulkan interop unavailable: qualification forced recoverable fallback",
+          "class": "ReadbackTransport",
+          "draws": 3,
+          "exact_texture": true,
+          "close": "completed"
+        }
+      ],
+      "checks": 0,
+      "receipts": {
+        "input.json": "9c793d5fb6b65797d25cdaf0ed193461dd2f75051c9cde872dc2e662d2cf1f1b",
+        "launch-arguments.json": "5a15a788aed4d47e1e17bd7a4c0010fe62edc0aa249a7c47dcf6c6c16656f459",
+        "launch.json": "98b01f9bb41cd558120331d04b24ee80b8f1d84b66008e21ce427fa2a9396fec",
+        "quit.json": "3c1fa24f94752565cec369d1897b6201c15b8ffe86c3bd52a46a4daa0119e9b1",
+        "result.json": "f55209cf9fadf70bb33e1ac9e4d1fbb8fdc3fde0878c4fab55ce08d3043a3769",
+        "runtime.json": "8d887d5609c082f4132c0caa9bbd385291969dd602842f619a199dd75baa9a25",
+        "scenario-start.json": "0c983269f2b71f27b6a364a837342447bfc32a6e83df4d3b30f3b64d048669f4",
+        "scenario.json": "36a3abcb2a4901376751cbf3bfa8589480fe9101ed9fb8b05fe77ffd46bf7e1f"
+      }
+    }
+  },
+  "runtime_payload_sha256": {
+    "__init__.py": "376e405a7f101078e498b5f3cc0d9836fa2a5af52dd84a3b6313bbb14c68e14e",
+    "_impl/__init__.py": "9757a60e726b44742f31c51d64ba4091931db1098607fc2a4869d7c42bd7b981",
+    "_impl/backends/__init__.py": "2c2c3c652af72b60b1fb732de53e8339f7df6c07851da33d31586b893543befc",
+    "_impl/backends/blender_vulkan.py": "07181bbdc1a0241233fe7a1c4ecc931cdfbb3863275cb7e0f75a904b119aa0d5",
+    "_impl/backends/protocol.py": "b6382dd7490b0e21fa58960e4d923a956155dea29c4e8077cd78f939a0c7e86c",
+    "_impl/blender_symbols.py": "3e0f5d892e1c9720910635617bd33330e4a5d0b763316de7b42c35ee6cd1071f",
+    "_impl/blender_symbols_helper.py": "bdc56afbe65d77e8dd41a1a1c1daaa407172230e8cddd54e7a82e71850e7ca3b",
+    "_impl/mesh_preview.py": "c347c56cb6cae9cb09fc0205d46e0d771ed05b9c18f205ab09fa22601fa2bd6f",
+    "_impl/particle_channels.py": "870938aea7932b6e6984131d13e176d02a68c0fd12539397e748058d010ab14e",
+    "_impl/particle_frames.py": "3d8aa92ecaccb0fda23593c82abd04f6dde35b4cc6a9895645ad2bbb73119183",
+    "_impl/particle_ids.py": "ab55b056d085033d44b13887a0ebfdec75dbaa7c205f79ec5fa18e428b1b7775",
+    "_impl/profiles/blender-5.2.0-fbe6228777e7-windows-amd64-cp313-v1.json": "0dd8152ea416340633daf2d6e18d7961ed941998e658b3d828cebac3ad4ba862",
+    "_impl/profiles/blender-5.3.0-02f0899d78e3-windows-amd64-cp313-v1.json": "db7fe7dfa7c95cbfa35d4b7beca6bed4c9935f48df1e8a5805dda9d21a21f8b1",
+    "_impl/resource_publication.py": "37312f1412cbc4b7ae179aac7e9c3126017c9dfc6c2d56045dc022c9c64d323d",
+    "_impl/transport.py": "b307db5077f22bddf306de793f2f31322be2ac49f06c53aa318ca077d9353457",
+    "_impl/transport_vulkan.py": "04922bb35655ba9f55e62910004d3dff87e9e0d41f11ff8bf85046dd762c582c",
+    "adapters/__init__.py": "8015cb4544f4facf8e2f88d121b8cddfca86904d98e2010b764487d24b6e0c04",
+    "adapters/_validation.py": "001b8f6f4d3245454b1dd19ef0af8c972f2ca9223938b38254c448e9965e671a",
+    "adapters/scene_snapshot.py": "4e4fd669a420424ce8d2affa263ccfea8dea97b21aaf99fb00a635e776a524ef",
+    "adapters/scene_updates.py": "5a640683460cb3a5757219fd4774ae3428f73fe01bbe9e315fa458791600e625",
+    "api.py": "91bb99496113467e79aa7f983d0771b46fa19603cf1f4b10212d52c67f0bed4c",
+    "frame_api.py": "b84b842f549dfae2ced50ea6ddbf495a663fbaae29187365e5a6d08db20c8799",
+    "frames.py": "6cd9758ce109a1f9130818212ba3dfd86352fc90c6808ae9add058aa26bf08b6",
+    "geometry/__init__.py": "c046f192b7f97344195930ab7f7d694fe826458bd950158c8faf57a74a730638",
+    "geometry/mesh.py": "f7fc9ec3971271552a118b1283a184dde1b390ac02e957a7d8d2dcbfcc66c6bd",
+    "image_api.py": "bed0de2362eabd741293b8db859d8dc79415f6635066eda4b27f52a137b9ea1a",
+    "lifecycle.py": "fd99dd309f123665f0300a673d477a80a2672ab3fe318f74ad8cd0a7ff47b13b",
+    "metrics.py": "7016a286b4928681c03d91f64d1fb4e7538b0f8c794c2bcb9a5596ed53a8368b",
+    "output/__init__.py": "d7d3cdbca74992341ded444af58d61452fcec210a0cbb990f5eadec6fc432eb2",
+    "output/contracts.py": "6efd40e4b5c1b0be85df058df4d577178211cbc37983a02162f140d6ddefdd56",
+    "output/geometry_nodes.py": "f5d1b54750489334984c701f8d0a006c9fa82b3ba4df651407da81b8e69ae646",
+    "output/particles.py": "c449c5cad381d64fb21450468dc4df1947f43fe47946b7e036bcaceef195faa4",
+    "output/registry.py": "bc909e9e919efafa6e447053aeb9a7b6833c63e3f5706aeed2932e49abcdbb97",
+    "output/snapshots.py": "f12a73b93848585876457e10e41afbb72f7b4a2c5babb6ddd6695efe8a468468",
+    "ownership.py": "a85026405dd1cbc917b16df257b7e2fa7c721bb87a96ab0e4b467268ae9a3dc1",
+    "population.py": "d9d648dc634551d615276f8cba67ddbdd5dc5fdb0b6c397b1774b0e32d9c5f8f",
+    "resource_api.py": "37bd374439fbb8e040f0818bc834fd14e54abaabbb4e805a86ed32a615115283",
+    "resource_frames.py": "464781d1fb8d8abd8cbaccffca56c117ae44ab2d4ad8d5e20d8d2949c35d3fca"
+  },
+  "cpu_fallback_source_unchanged": true,
+  "archives": {
+    "public": {
+      "sha256": "f75339aef86ba1e465dff36f6de7a2b98c15141172c7891b7fda6f7873af143c",
+      "files": 66,
+      "sdk_files": 0
+    },
+    "private": {
+      "sha256": "efa91ca7323bd74d56be24a03fd455116aae82a3eff86ad30e706857a839cbe5",
+      "files": 105,
+      "sdk_files": 38
+    }
+  },
+  "host": {
+    "call_failed": 0,
+    "setup_failed": 0,
+    "teardown_failed": 0,
+    "collection_failed": 0,
+    "passed": 1008,
+    "skipped": 2,
+    "exit_code": 0
+  },
+  "addon_host": {
+    "passed": 805,
+    "skipped": 67,
+    "subtests_passed": 74,
+    "log_sha256": "24a3213dd6cff190a35f8bbf5acdf12eeecf22c483b57197eeb2e0132f848cf2"
+  },
+  "addon_final_focused": {
+    "passed": 193,
+    "skipped": 2,
+    "log_sha256": "82c1ca2e9afa91867091356e5bf86f1a916a28f7c67e85848dd5b6a6ea484b19"
+  },
+  "harness_sha256": {
+    "native_case.py": "c37794e2a626ea26a18f8b102919d9ae284a46ac7d7c055f0df7e692d6a09cff",
+    "addon_transport.py": "bcff43cbc60276e430debdd76e73bf1da55eeba436ee12994211e6ed21ae41a8",
+    "run_native.ps1": "57704b06a7cb82743a69f24434c64f2681ce60cdef11ac16e243c881e8bc315e",
+    "prepare_pair.py": "09832c83cff66c7795bdb52be8b5e6e84852a4545af53c8f5bf1ede60e2143d2",
+    "finalize.py": "745f6864940e5dc2ca3fd133e3867ea4b4d4b3cbf3aba68b11c5b33c763ce9e7"
+  },
+  "retained_failures": "Original Gate parked attempts, NVRTC long-profile failure, probe label error, isolation-marker assertion, long-path adoption fallback, initial packaging environment failure and CI import formatting failure are preserved; none count as native acceptance."
+}
