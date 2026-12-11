@@ -14,13 +14,13 @@
     "_impl/profiles/blender-5.2.0-fbe6228777e7-windows-amd64-cp313-v1.json": "0dd8152ea416340633daf2d6e18d7961ed941998e658b3d828cebac3ad4ba862",
     "_impl/profiles/blender-5.3.0-02f0899d78e3-windows-amd64-cp313-v1.json": "db7fe7dfa7c95cbfa35d4b7beca6bed4c9935f48df1e8a5805dda9d21a21f8b1",
     "_impl/resource_publication.py": "37312f1412cbc4b7ae179aac7e9c3126017c9dfc6c2d56045dc022c9c64d323d",
-    "_impl/transport.py": "16f1391b5748a10038ba0533535099f9e0d3c54edbf7a9cbc9ff3fc81a25a36e",
-    "_impl/transport_vulkan.py": "82876b6a0a65c536639cf0ed3a797cf2178a11ae141c40d5ce2e7ccd600d737b",
+    "_impl/transport.py": "b307db5077f22bddf306de793f2f31322be2ac49f06c53aa318ca077d9353457",
+    "_impl/transport_vulkan.py": "04922bb35655ba9f55e62910004d3dff87e9e0d41f11ff8bf85046dd762c582c",
     "adapters/__init__.py": "8015cb4544f4facf8e2f88d121b8cddfca86904d98e2010b764487d24b6e0c04",
     "adapters/_validation.py": "001b8f6f4d3245454b1dd19ef0af8c972f2ca9223938b38254c448e9965e671a",
     "adapters/scene_snapshot.py": "4e4fd669a420424ce8d2affa263ccfea8dea97b21aaf99fb00a635e776a524ef",
     "adapters/scene_updates.py": "5a640683460cb3a5757219fd4774ae3428f73fe01bbe9e315fa458791600e625",
-    "api.py": "ab00dbf1b7ede7ac2e3802722ca87f2c957b41cac183f757e209e0114de74c4f",
+    "api.py": "91bb99496113467e79aa7f983d0771b46fa19603cf1f4b10212d52c67f0bed4c",
     "frame_api.py": "b84b842f549dfae2ced50ea6ddbf495a663fbaae29187365e5a6d08db20c8799",
     "frames.py": "6cd9758ce109a1f9130818212ba3dfd86352fc90c6808ae9add058aa26bf08b6",
     "geometry/__init__.py": "c046f192b7f97344195930ab7f7d694fe826458bd950158c8faf57a74a730638",
@@ -39,9 +39,9 @@
     "resource_api.py": "37bd374439fbb8e040f0818bc834fd14e54abaabbb4e805a86ed32a615115283",
     "resource_frames.py": "464781d1fb8d8abd8cbaccffca56c117ae44ab2d4ad8d5e20d8d2949c35d3fca"
   },
-  "pin_note": "Private SDK 0.2.0 Warp 1.20 qualification candidate. Native receipts and independent review required before integration.",
+  "pin_note": "Private SDK 0.2.0 shared compatibility core1.4; exact native scope recorded in shared compatibility report. No public SDK bundling or release promotion.",
   "schema_version": 1,
   "scope": "explicit paused native output only; not public v2/live transport activation",
-  "sdk_source_commit": "32f0cbae379bd50f995e13ef35307d337694fccc",
-  "wheel_sha256": "bd10e934b01bfcd0bbb5195f82048e17e16d201ca6d5f9a7f454d1fa74e2188b"
+  "sdk_source_commit": "d8185212e5247faae7f9886dab3f0670e429eb78",
+  "wheel_sha256": "320f52a8b26a652f7ec0983880383f2a65885284ba3d1916dddf48994ba82b96"
 }

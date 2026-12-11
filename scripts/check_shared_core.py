@@ -100,7 +100,7 @@ def update(root: Path, bump: str | None) -> None:
         major, minor = manifest["version"].split(".")[:2]
         manifest["version"] = f"{major}.{int(minor) + 1}"
         manifest["history"].insert(0, {"version": manifest["version"], "change": bump})
-    (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{MANIFEST}: version {manifest['version']}, hashes refreshed from the {side} copy")
     print("Now run the same command in the other repository, or copy this manifest there and run --update without --bump.")
 

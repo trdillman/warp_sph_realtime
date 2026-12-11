@@ -21,6 +21,17 @@ from typing import Any
 
 PROFILE_PATH = Path(__file__).with_name('profiles') / 'blender-5.2.0-fbe6228777e7-windows-amd64-cp313-v1.json'
 _PROFILE_SHA256 = '0dd8152ea416340633daf2d6e18d7961ed941998e658b3d828cebac3ad4ba862'
+# Approved Windows executables (SHA-256) -> (profile file, LF-normalized profile SHA-256).
+_WINDOWS_PROFILES = {
+    '0060916d6921eb4d46c57254609d805a2ea711917399051391a52ba14beb6327': (
+        'blender-5.2.0-fbe6228777e7-windows-amd64-cp313-v1.json',
+        '0dd8152ea416340633daf2d6e18d7961ed941998e658b3d828cebac3ad4ba862',
+    ),
+    '739a8167f81fc3dbcabaa448bb5335923b04c91f9a2408fd979c778e14d3d642': (
+        'blender-5.3.0-02f0899d78e3-windows-amd64-cp313-v1.json',
+        'db7fe7dfa7c95cbfa35d4b7beca6bed4c9935f48df1e8a5805dda9d21a21f8b1',
+    ),
+}
 _MAX_JSON = 1024 * 1024
 _MSF_MAGIC = b'Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0'
 
@@ -114,9 +125,11 @@ def _same_json(actual: Any, expected: Any) -> bool:
     return actual == expected
 
 
-def load_profile() -> dict[str, Any]:
-    raw = PROFILE_PATH.read_bytes()
-    if hashlib.sha256(raw.replace(b'\r\n', b'\n')).hexdigest() != _PROFILE_SHA256:
+def load_profile(path: Path | None = None, digest: str | None = None) -> dict[str, Any]:
+    profile_path = PROFILE_PATH if path is None else path
+    profile_digest = _PROFILE_SHA256 if digest is None else digest
+    raw = profile_path.read_bytes()
+    if hashlib.sha256(raw.replace(b'\r\n', b'\n')).hexdigest() != profile_digest:
         raise PreflightError('profile_integrity', 'Packaged ABI profile differs from reviewed code anchor')
     profile = _json_bytes(raw)
     if profile['schema_version'] != 1 or profile['abi_version'] != 1:
@@ -261,8 +274,9 @@ def _validate_rvas(rvas: Any, profile: dict, pe: PEIdentity) -> dict[str, int]:
     return result
 
 
-def _run_helper(request: dict, timeout: float) -> dict:
-    profile = load_profile()
+def _run_helper(request: dict, timeout: float, *, profile: dict[str, Any] | None = None) -> dict:
+    if profile is None:
+        profile = load_profile()
     executable = Path(request['executable'])
     python = executable.parent / profile['helper']['python_relative']
     if _sha256(python) != profile['helper']['python_sha256']:
@@ -295,7 +309,9 @@ def resolve_symbols(executable: Path | str, pdb_path: Path | str | None = None, 
                     verify_debug_symbols: bool = False,
                     cache_path: Path | str | None = None,
                     helper_runner: Callable[[dict, float], dict] | None = None,
-                    helper_timeout: float = 60.0) -> Resolution:
+                    helper_timeout: float = 60.0,
+                    profile_path: Path | None = None,
+                    profile_digest: str | None = None) -> Resolution:
     """Resolve exact reviewed symbols. Injected helpers are a headless-test seam.
 
     The returned addresses are only valid for the supplied loaded module base.
@@ -306,7 +322,7 @@ def resolve_symbols(executable: Path | str, pdb_path: Path | str | None = None, 
     back to exactly one isolated resolution and missing PDBs always fail.
     """
     try:
-        profile = load_profile()
+        profile = load_profile(profile_path, profile_digest)
         identity = profile['identity']
         exe = Path(executable).resolve()
         if (build_hash != identity['build_hash'] or python_abi != identity['python_abi']
@@ -349,7 +365,9 @@ def resolve_symbols(executable: Path | str, pdb_path: Path | str | None = None, 
         if rvas is None:
             request = {'schema_version': 1, 'executable': str(exe), 'pdb_path': str(pdb),
                        'image_size': pe.image_size, 'names': [s['name'] for s in profile['symbols'].values()]}
-            payload = (helper_runner or _run_helper)(request, float(helper_timeout))
+            payload = (helper_runner(request, float(helper_timeout))
+                       if helper_runner is not None
+                       else _run_helper(request, float(helper_timeout), profile=profile))
             try:
                 if (type(payload) is not dict or set(payload) != {'schema_version', 'symbols'}
                         or type(payload['schema_version']) is not int or payload['schema_version'] != 1
@@ -398,12 +416,19 @@ def resolve_current_blender(*, verify_debug_symbols: bool = False, cache_path: P
         count = kernel.GetModuleFileNameW(None, buffer, len(buffer))
         if not base or not count or count >= len(buffer):
             return Resolution(False, 'module_unavailable', 'OS could not identify loaded main module')
+        exe = Path(buffer.value).resolve()
+        approved = _WINDOWS_PROFILES.get(_sha256(exe))
+        if approved is None:
+            return Resolution(False, 'unknown_profile', 'Executable, build, architecture or Python ABI is not approved')
+        profile_path = Path(__file__).with_name('profiles') / approved[0]
+        profile_digest = approved[1]
         import bpy  # Lazy metadata only; headless module import remains independent of Blender.
         build_hash = bpy.app.build_hash.decode('ascii')
         architecture = 'AMD64' if struct.calcsize('P') == 8 else 'unsupported'
-        return resolve_symbols(buffer.value, Path(buffer.value).with_suffix('.pdb'), module_base=base,
+        return resolve_symbols(exe, exe.with_suffix('.pdb'), module_base=base,
                                build_hash=build_hash, python_abi=f'{sys.version_info.major}.{sys.version_info.minor}',
                                architecture=architecture, verify_debug_symbols=verify_debug_symbols,
-                               cache_path=cache_path, helper_timeout=helper_timeout)
+                               cache_path=cache_path, helper_timeout=helper_timeout,
+                               profile_path=profile_path, profile_digest=profile_digest)
     except (ImportError, OSError, ValueError, AttributeError) as exc:
         return Resolution(False, 'module_unavailable', f'{type(exc).__name__}: {exc}')
