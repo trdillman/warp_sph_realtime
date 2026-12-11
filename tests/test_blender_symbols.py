@@ -351,6 +351,7 @@ def test_deeply_nested_helper_output_is_unavailable(candidate):
 def test_digest_detects_same_size_rewrite_with_restored_mtime(tmp_path):
     """Identity checks must hash current bytes even when file metadata is preserved."""
     import os
+
     from warp_sph_realtime.render import blender_symbols as module
     exe = tmp_path / 'blender.exe'
     exe.write_bytes(b'a' * 64)
