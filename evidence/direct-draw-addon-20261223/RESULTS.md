@@ -52,8 +52,15 @@ The stall itself (timeout path) is covered by fake-GPU tests only; a hung GPU wa
   lease), `build.ps1`, `build.log`.
 - `runs/<name>/`: `result.json`, `stdout.log`, `exit.txt`, `at_exit.txt`, `bgate.json` (gate
   receipt, trimmed). `main1` and `main2` are the earlier failing runs, kept on purpose; `main3`,
-  `big1`, `quit1` are the passing set; `drain-main`, `drain-quit` are the re-run.
+  `big1`, `quit1` are the passing set; `drain-main`, `drain-quit` and `takeover-main` are re-runs.
 - `screenshots/`: normal and direct route, three styles, from `main3`, at half size and 128
   colours. The pixel comparison in `result.json` used the full-size captures.
 
 The user folder is written as `%USERPROFILE%`.
+
+## Re-run after the takeover fix
+
+Review finding on add-on PR #51: if the normal route failed to show its first frame while taking over,
+its memory was dropped. Main phase re-run with that fix (`sim_session.py` sha256 87817e689076…, zip sha256
+3968f37d1d5f…): same result as before, including the forced-drop and bake takeovers. The failure itself
+is covered by CPU tests only.
