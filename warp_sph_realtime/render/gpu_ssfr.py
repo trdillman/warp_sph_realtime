@@ -274,10 +274,7 @@ class SSFRRenderer:
         sprite_push = (('MAT4', 'u_proj'), ('VEC4', 'u_view0'), ('VEC4', 'u_view1'), ('VEC4', 'u_view2'),
                        ('VEC4', 'u_params'))  # 128 bytes
         built = {
-            'depth': self._shader('depth', 'corner', ('positions',), sprite_push, True, SPRITE_VERTEX,
-                                  DEPTH_FRAGMENT, True),
-            'thickness': self._shader('thickness', 'corner', ('positions',), sprite_push, True, SPRITE_VERTEX,
-                                      THICKNESS_FRAGMENT, False),
+            **self._sprite_passes(sprite_push),
             'filter': self._shader('filter', 'pos', ('src',), (('VEC4', 'u_params'),), False, FULLSCREEN_VERTEX,
                                    FILTER_FRAGMENT, False),
             'composite': self._shader('composite', 'pos', ('depth_tex', 'thick_tex'),
@@ -286,6 +283,15 @@ class SSFRRenderer:
         }
         self._shaders = {name: shader for name, (shader, _) in built.items()}
         self._batches = {name: batch for name, (_, batch) in built.items()}
+
+    def _sprite_passes(self, sprite_push: tuple) -> dict:
+        """The two passes that read particle positions; a subclass may source them differently."""
+        return {
+            'depth': self._shader('depth', 'corner', ('positions',), sprite_push, True, SPRITE_VERTEX,
+                                  DEPTH_FRAGMENT, True),
+            'thickness': self._shader('thickness', 'corner', ('positions',), sprite_push, True, SPRITE_VERTEX,
+                                      THICKNESS_FRAGMENT, False),
+        }
 
     def _ensure_targets(self, width: int, height: int) -> _Targets:
         if self._targets is not None and self._targets.size != (width, height):

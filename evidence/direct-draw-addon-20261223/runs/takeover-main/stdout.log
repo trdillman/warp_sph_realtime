@@ -1,0 +1,82 @@
+DD [3.0, "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"]
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4080 SUPER" (16 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     %USERPROFILE%\AppData\Local\NVIDIA\warp\Cache\1.18.0
+Module bl_ext.user_default.warp_sph_realtime.warp_runtime 6aa92cd load on device 'cuda:0' took 3.39 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.sim.sim_core 59d9cab load on device 'cuda:0' took 16.09 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.scene.demo_scenes e352ad3 load on device 'cuda:0' took 2.67 ms  (cached)
+DD [7.86, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [7.87, 'PASS demo_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [12.31, "PASS demo_shown_never_written {'checks': 52, 'changed': 0, 'handed_out_shown': 0, 'acquired': 52, 'draws': 1154, 'waits': 0}"]
+DD [12.53, "PASS demo_direct_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+Module bl_ext.user_default.warp_sph_realtime.render.transport_vulkan 0adc730 load on device 'cuda:0' took 1.90 ms  (cached)
+DD [16.01, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [16.01, 'PASS demo_normal_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [20.49, "PASS demo_solver_bit_identical {'pos': True, 'vel': True, 'pid': True, 'active': (100000, 100000), 'all': True, 'direct_s': 1.6, 'normal_s': 1.4}"]
+DD [20.59, "PASS demo_picture_POINTS {'lit_direct': 33159, 'lit_normal': 33159, 'differ_over_8': 0, 'differ_over_32': 0, 'differ_frac_of_lit': 0.0, 'mean_abs': 0.0}"]
+DD [20.67, "PASS demo_picture_SPHERES {'lit_direct': 26961, 'lit_normal': 26976, 'differ_over_8': 84, 'differ_over_32': 69, 'differ_frac_of_lit': 0.0031, 'mean_abs': 0.451}"]
+DD [20.77, "PASS demo_picture_SSFR_LIQUID {'lit_direct': 23954, 'lit_normal': 23947, 'differ_over_8': 284, 'differ_over_32': 122, 'differ_frac_of_lit': 0.0119, 'mean_abs': 0.671}"]
+Info: Added a WarpSPH domain, fluid and collider; press Start Realtime Sim
+Module bl_ext.user_default.warp_sph_realtime.scene.fill 3d301a8 load on device 'cuda:0' took 4.92 ms  (cached)
+DD [23.93, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [23.93, 'PASS emitter_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [27.76, "PASS emitter_emits {'first': 88200, 'after': 113213}"]
+DD [27.76, "PASS emitter_shown_never_written {'checks': 174, 'changed': 0, 'handed_out_shown': 0, 'acquired': 174}"]
+DD [29.46, "PASS emitter_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [32.5, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [36.89, "PASS emitter_solver_bit_identical {'pos': True, 'vel': True, 'pid': True, 'active': (113213, 113213), 'all': True, 'normal_before_emit': 113200}"]
+DD [36.96, "PASS emitter_picture_POINTS {'lit_direct': 6966, 'lit_normal': 6966, 'differ_over_8': 0, 'differ_over_32': 0, 'differ_frac_of_lit': 0.0, 'mean_abs': 0.0}"]
+DD [40.26, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [43.91, "PASS resize_keeps_direct {'direct': True, 'count': 200000, 'error': '', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [44.64, "PASS resize_draws {'draws': 193, 'shape': [609, 1048, 4]}"]
+Info: WarpSPH reset to frame 1 (2880 ms)
+DD [48.33, 'PASS reset_keeps_direct {\'op\': "{\'FINISHED\'}", \'direct\': True, \'error\': \'\'}']
+DD [54.47, 'PASS bake_uses_normal_route {\'op\': "{\'FINISHED\'}", \'during_direct\': False, \'outcome\': \'Baked frames 1-5 (5 frames)\', \'error\': \'\'}']
+Info: WarpSPH reset to frame 1 (2467 ms)
+DD [57.74, "PASS reset_after_bake_returns_to_direct {'direct': True, 'error': ''}"]
+DD [58.63, "PASS stop_before_windows {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [61.57, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+01:03.734  blend            | Read blend: "%USERPROFILE%\projects\direct-draw-addon-20261223\runs\takeover-main\scene.blend"
+Info: Saved copy as "scene.blend"
+DD [64.33, "PASS file_load_while_running {'close': 'completed', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [67.59, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [67.59, 'PASS direct_after_file_load {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [69.12, "PASS disable_while_running {'close': 'completed', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [73.26, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [73.26, 'PASS direct_after_reenable {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [73.98, "PASS stop_after_reenable {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [77.5, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [80.97, "PASS two_windows_direct_POINTS {'owner': 20793, 'second': 0}"]
+DD [82.66, "PASS two_windows_direct_SSFR_LIQUID {'owner': 19840, 'second': 0}"]
+DD [84.01, "PASS two_windows_direct_closed {'error': ''}"]
+DD [87.41, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [90.9, "PASS two_windows_normal_POINTS {'owner': 20793, 'second': 0}"]
+DD [92.64, "PASS two_windows_normal_SSFR_LIQUID {'owner': 19841, 'second': 0}"]
+DD [93.97, "PASS two_windows_normal_closed {'error': ''}"]
+DD [98.77, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\'}']
+DD [98.77, 'FAIL start_with_two_windows_normal {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\', \'addon_restart\': \'\', \'addon_quarantine\': 0, \'sdk_restart\': \'\'}']
+DD [109.33, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\'}']
+DD [109.33, 'FAIL start_with_two_windows_direct {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\', \'addon_restart\': \'\', \'addon_quarantine\': 0, \'sdk_restart\': \'\'}']
+DD [113.53, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [113.53, 'PASS drop_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [116.91, "PASS drop_falls_back {'direct': False, 'reason': 'Direct draw stopped: draw failed: RuntimeError: forced failure for this test. Using the normal route.', 'close': 'completed', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [117.98, "PASS drop_kept_simulation {'pos': True, 'vel': True, 'pid': True, 'active': (100000, 100000), 'all': True}"]
+DD [118.25, "PASS drop_stop {'shape': [609, 1048, 4], 'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+Module blender_vulkan_interop._impl.transport_vulkan 0adc730 load on device 'cuda:0' took 1.58 ms  (cached)
+DD [126.59, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'Direct draw off: draw failed: RuntimeError: forced failure for this test\', \'error\': \'\'}']
+DD [126.59, 'PASS start_after_drop_uses_normal {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'Direct draw off: draw failed: RuntimeError: forced failure for this test\', \'error\': \'\'}']
+02:08.375  blend            | Saved session recovery to "%USERPROFILE%\AppData\Local\Temp\quit.blend"
+
+Blender quit
+bgate : [bgate] log saved: 
+%USERPROFILE%\AppData\Local\blender-gate\logs\claude-011SW2eANk44g3Xw4ZnfNYjS\20261222-204443-9eda3ac86211.log
+At %USERPROFILE%\projects\direct-draw-addon-20261223\run-shared.ps1:8 char:1
++ bgate run --class shared --local --wait 900 --max-seconds $cap --labe ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([bgate] log sav...eda3ac86211.log:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

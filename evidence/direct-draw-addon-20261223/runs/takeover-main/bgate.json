@@ -1,0 +1,26 @@
+{
+ "id": "9eda3ac86211",
+ "label": "addon-direct-takeover-main",
+ "cls": "shared",
+ "state": "released",
+ "argv": [
+  "--factory-startup",
+  "--gpu-backend",
+  "vulkan",
+  "--enable-event-simulate",
+  "--window-geometry",
+  "0",
+  "0",
+  "1280",
+  "720",
+  "--python",
+  "%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py"
+ ],
+ "max_seconds": 420.0,
+ "created": 1797990283.2313771,
+ "granted": 1797990283.2314632,
+ "ended": 1797990412.9188182,
+ "exit_code": 0,
+ "end_reason": "",
+ "contaminated": false
+}

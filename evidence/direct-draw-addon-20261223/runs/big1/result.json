@@ -1,0 +1,114 @@
+{
+ "phase": "big",
+ "status": "PASS",
+ "checks": {
+  "big_direct_starts": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": true,
+   "label": "Direct draw (experimental, no copy)",
+   "reason": "",
+   "error": ""
+  },
+  "big_shown_never_written": {
+   "ok": true,
+   "checks": 18,
+   "changed": 0,
+   "handed_out_shown": 0,
+   "acquired": 18,
+   "draws": 777,
+   "waits": 0
+  },
+  "big_direct_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "big_normal_starts": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": false,
+   "label": "Vulkan interop (GPU copy, no CPU readback)",
+   "reason": "",
+   "error": ""
+  },
+  "big_solver_bit_identical": {
+   "ok": true,
+   "pos": true,
+   "vel": true,
+   "pid": true,
+   "active": [
+    4000000,
+    4000000
+   ],
+   "all": true,
+   "direct_s": 8.9,
+   "normal_s": 15.8
+  },
+  "big_picture_POINTS": {
+   "ok": true,
+   "lit_direct": 23669,
+   "lit_normal": 23669,
+   "differ_over_8": 0,
+   "differ_over_32": 0,
+   "differ_frac_of_lit": 0.0,
+   "mean_abs": 0.0
+  },
+  "big_picture_SSFR_LIQUID": {
+   "ok": true,
+   "lit_direct": 23128,
+   "lit_normal": 23127,
+   "differ_over_8": 4,
+   "differ_over_32": 3,
+   "differ_frac_of_lit": 0.0002,
+   "mean_abs": 0.048
+  }
+ },
+ "log": [
+  [
+   3.01,
+   "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"
+  ],
+  [
+   7.14,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   7.14,
+   "PASS big_direct_starts {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   18.31,
+   "PASS big_shown_never_written {'checks': 18, 'changed': 0, 'handed_out_shown': 0, 'acquired': 18, 'draws': 777, 'waits': 0}"
+  ],
+  [
+   18.53,
+   "PASS big_direct_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   21.89,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   21.89,
+   "PASS big_normal_starts {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   40.45,
+   "PASS big_solver_bit_identical {'pos': True, 'vel': True, 'pid': True, 'active': (4000000, 4000000), 'all': True, 'direct_s': 8.9, 'normal_s': 15.8}"
+  ],
+  [
+   40.56,
+   "PASS big_picture_POINTS {'lit_direct': 23669, 'lit_normal': 23669, 'differ_over_8': 0, 'differ_over_32': 0, 'differ_frac_of_lit': 0.0, 'mean_abs': 0.0}"
+  ],
+  [
+   40.65,
+   "PASS big_picture_SSFR_LIQUID {'lit_direct': 23128, 'lit_normal': 23127, 'differ_over_8': 4, 'differ_over_32': 3, 'differ_frac_of_lit': 0.0002, 'mean_abs': 0.048}"
+  ]
+ ]
+}

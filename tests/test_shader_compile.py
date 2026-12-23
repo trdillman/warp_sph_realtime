@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from warp_sph_realtime.render import direct_renderer as dr
 from warp_sph_realtime.render import gpu_points as gp
 from warp_sph_realtime.render import gpu_ssfr as gs
 from warp_sph_realtime.render import ssfr_shaders as legacy
@@ -68,7 +69,13 @@ def gpu_module_shaders() -> dict:
     ssfr._build()
     points = gp.PointRenderer(_recording_gpu(), lambda *a: None)
     points._build()
-    return {**{f'ssfr_{name}': info for name, info in ssfr._shaders.items()}, 'points': points._shader}
+    direct = dr.DirectRenderer(_recording_gpu(), lambda *a: None)
+    direct.ssfr._gpu = direct.points._gpu
+    direct.ssfr._build()
+    direct.points._build()
+    return {**{f'ssfr_{name}': info for name, info in ssfr._shaders.items()}, 'points': points._shader,
+            **{f'direct_{name}': direct.ssfr._shaders[name] for name in ('depth', 'thickness')},
+            'direct_points': direct.points._shader}
 
 
 def stage_sources(info: _Info) -> tuple[str, str]:

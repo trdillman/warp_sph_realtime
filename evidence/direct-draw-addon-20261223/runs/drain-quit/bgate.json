@@ -1,0 +1,26 @@
+{
+ "id": "f723ff2d1daf",
+ "label": "addon-direct-drain-quit",
+ "cls": "shared",
+ "state": "released",
+ "argv": [
+  "--factory-startup",
+  "--gpu-backend",
+  "vulkan",
+  "--enable-event-simulate",
+  "--window-geometry",
+  "0",
+  "0",
+  "1280",
+  "720",
+  "--python",
+  "%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py"
+ ],
+ "max_seconds": 90.0,
+ "created": 1797989867.9517274,
+ "granted": 1797989867.9518185,
+ "ended": 1797989878.0866709,
+ "exit_code": 0,
+ "end_reason": "",
+ "contaminated": false
+}

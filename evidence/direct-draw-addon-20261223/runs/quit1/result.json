@@ -1,0 +1,29 @@
+{
+ "phase": "quit",
+ "status": "QUITTING",
+ "checks": {
+  "quit_direct_starts": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": true,
+   "label": "Direct draw (experimental, no copy)",
+   "reason": "",
+   "error": ""
+  }
+ },
+ "log": [
+  [
+   3.01,
+   "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"
+  ],
+  [
+   6.96,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   6.96,
+   "PASS quit_direct_starts {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ]
+ ]
+}
