@@ -1,0 +1,35 @@
+bgate : [bgate] queued for exclusive GPU lease, position 1
+At %USERPROFILE%\projects\direct-draw-addon-20261223\run.ps1:8 char:1
++ bgate run --exclusive --local --wait 900 --max-seconds $cap --label " ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([bgate] queued ...ase, position 1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DD [3.01, "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"]
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4080 SUPER" (16 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     %USERPROFILE%\AppData\Local\NVIDIA\warp\Cache\1.18.0
+Module bl_ext.user_default.warp_sph_realtime.warp_runtime 6aa92cd load on device 'cuda:0' took 2.65 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.sim.sim_core 59d9cab load on device 'cuda:0' took 12.29 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.scene.demo_scenes e352ad3 load on device 'cuda:0' took 2.33 ms  (cached)
+DD [7.14, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [7.14, 'PASS big_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [18.31, "PASS big_shown_never_written {'checks': 18, 'changed': 0, 'handed_out_shown': 0, 'acquired': 18, 'draws': 777, 'waits': 0}"]
+DD [18.53, "PASS big_direct_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+Module bl_ext.user_default.warp_sph_realtime.render.transport_vulkan 0adc730 load on device 'cuda:0' took 1.67 ms  (cached)
+DD [21.89, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [21.89, 'PASS big_normal_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [40.45, "PASS big_solver_bit_identical {'pos': True, 'vel': True, 'pid': True, 'active': (4000000, 4000000), 'all': True, 'direct_s': 8.9, 'normal_s': 15.8}"]
+DD [40.56, "PASS big_picture_POINTS {'lit_direct': 23669, 'lit_normal': 23669, 'differ_over_8': 0, 'differ_over_32': 0, 'differ_frac_of_lit': 0.0, 'mean_abs': 0.0}"]
+DD [40.65, "PASS big_picture_SSFR_LIQUID {'lit_direct': 23128, 'lit_normal': 23127, 'differ_over_8': 4, 'differ_over_32': 3, 'differ_frac_of_lit': 0.0002, 'mean_abs': 0.048}"]
+00:42.328  blend            | Saved session recovery to "%USERPROFILE%\AppData\Local\Temp\quit.blend"
+
+Blender quit
+[bgate] log saved: 
+%USERPROFILE%\AppData\Local\blender-gate\logs\claude-011SW2eANk44g3Xw4ZnfNYjS\20261222-201841-d3c7ebb55b55.log
+[bgate] WARNING exclusive lease d3c7ebb55b55 was CONTAMINATED: [{"t": 1797988722.04225, "kind": "demo_started", 
+"lease": "b007627e22b3", "label": "Temp"}]

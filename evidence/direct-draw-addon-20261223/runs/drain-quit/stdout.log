@@ -1,0 +1,24 @@
+DD [3.0, "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"]
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4080 SUPER" (16 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     %USERPROFILE%\AppData\Local\NVIDIA\warp\Cache\1.18.0
+Module bl_ext.user_default.warp_sph_realtime.warp_runtime 6aa92cd load on device 'cuda:0' took 2.64 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.sim.sim_core 59d9cab load on device 'cuda:0' took 10.61 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.scene.demo_scenes e352ad3 load on device 'cuda:0' took 1.60 ms  (cached)
+DD [6.71, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [6.71, 'PASS quit_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+00:08.703  blend            | Saved session recovery to "%USERPROFILE%\AppData\Local\Temp\quit.blend"
+
+Blender quit
+bgate : [bgate] log saved: 
+%USERPROFILE%\AppData\Local\blender-gate\logs\claude-011SW2eANk44g3Xw4ZnfNYjS\20261222-203748-f723ff2d1daf.log
+At %USERPROFILE%\projects\direct-draw-addon-20261223\run-shared.ps1:8 char:1
++ bgate run --class shared --local --wait 900 --max-seconds $cap --labe ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([bgate] log sav...723ff2d1daf.log:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

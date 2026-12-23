@@ -1,0 +1,51 @@
+DD [2.98, "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"]
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4080 SUPER" (16 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     %USERPROFILE%\AppData\Local\NVIDIA\warp\Cache\1.18.0
+Module bl_ext.user_default.warp_sph_realtime.warp_runtime 6aa92cd load on device 'cuda:0' took 43.15 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.sim.sim_core 59d9cab load on device 'cuda:0' took 73.47 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.scene.demo_scenes e352ad3 load on device 'cuda:0' took 20.85 ms  (cached)
+DD [8.18, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [8.18, 'PASS demo_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [12.52, "PASS demo_shown_never_written {'checks': 44, 'changed': 0, 'handed_out_shown': 0, 'acquired': 44, 'draws': 790, 'waits': 0}"]
+DD [12.75, "FAIL demo_direct_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+Module bl_ext.user_default.warp_sph_realtime.render.transport_vulkan 0adc730 load on device 'cuda:0' took 31.08 ms  (cached)
+DD [15.98, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [15.98, 'PASS demo_normal_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [20.41, "PASS demo_solver_bit_identical {'pos': True, 'vel': True, 'pid': True, 'active': (100000, 100000), 'all': True, 'direct_s': 1.4, 'normal_s': 1.4}"]
+DD [20.5, "PASS demo_picture_POINTS {'lit_direct': 33159, 'lit_normal': 33159, 'differ_over_8': 0, 'differ_over_32': 0, 'differ_frac_of_lit': 0.0, 'mean_abs': 0.0}"]
+DD [20.59, "PASS demo_picture_SPHERES {'lit_direct': 26961, 'lit_normal': 26976, 'differ_over_8': 84, 'differ_over_32': 69, 'differ_frac_of_lit': 0.0031, 'mean_abs': 0.451}"]
+DD [20.67, "PASS demo_picture_SSFR_LIQUID {'lit_direct': 24041, 'lit_normal': 23947, 'differ_over_8': 371, 'differ_over_32': 122, 'differ_frac_of_lit': 0.0154, 'mean_abs': 0.723}"]
+DD [24.12, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [27.74, "PASS resize_keeps_direct {'direct': True, 'count': 200000, 'error': '', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [28.45, "PASS resize_draws {'draws': 229, 'shape': [609, 1048, 4]}"]
+Info: WarpSPH reset to frame 1 (3025 ms)
+DD [32.29, 'PASS reset_keeps_direct {\'op\': "{\'FINISHED\'}", \'direct\': True, \'error\': \'\'}']
+DD [38.67, 'PASS bake_uses_normal_route {\'op\': "{\'FINISHED\'}", \'during_direct\': False, \'outcome\': \'Baked frames 1-5 (5 frames)\', \'error\': \'\'}']
+Info: WarpSPH reset to frame 1 (3009 ms)
+DD [42.49, "PASS reset_after_bake_returns_to_direct {'direct': True, 'error': ''}"]
+DD [45.53, "PASS second_window_POINTS {'second_window_changed_pixels': 0, 'owner_lit': 20334}"]
+DD [46.16, 'FAIL lifecycle {\'error\': \'Traceback (most recent call last):\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 276, in guard\\n    return (yield from gen)\\n            ^^^^^^^^^^^^^^\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 378, in resize_reset_bake_window\\n    with_px = yield from capture(f\\\'second_window_{mode}\\\', second)\\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 196, in capture\\n    raise RuntimeError(box[\\\'error\\\'])\\nRuntimeError: Traceback (most recent call last):\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 178, in cb\\n    buf = gpu.state.active_framebuffer_get().read_color(v[0], v[1], v[2], v[3], 4, 0, \\\'UBYTE\\\')\\nValueError: Trying to read color outside the extent of the framebuffer\\n\\n\'}']
+Info: Added a WarpSPH domain, fluid and collider; press Start Realtime Sim
+Module bl_ext.user_default.warp_sph_realtime.scene.fill 3d301a8 load on device 'cuda:0' took 38.35 ms  (cached)
+DD [54.92, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\'}']
+DD [54.92, 'FAIL emitter_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\'}']
+DD [54.92, 'FAIL emitter {\'error\': \'Traceback (most recent call last):\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 276, in guard\\n    return (yield from gen)\\n            ^^^^^^^^^^^^^^\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 452, in emitter\\n    watch = Watch()\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 243, in __init__\\n    t = sess().session.handle._transport\\n        ^^^^^^^^^^^^^^^^^^^^^\\nAttributeError: \\\'TransportSession\\\' object has no attribute \\\'handle\\\'\\n\'}']
+DD [63.29, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\'}']
+DD [63.29, 'FAIL drop_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Readback (CPU copy)\', \'reason\': \'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route\', \'error\': \'\'}']
+DD [64.04, 'FAIL drop {\'error\': \'Traceback (most recent call last):\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 276, in guard\\n    return (yield from gen)\\n            ^^^^^^^^^^^^^^\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 482, in forced_drop\\n    seam = session.handle._transport._seam\\n           ^^^^^^^^^^^^^^\\nAttributeError: \\\'TransportSession\\\' object has no attribute \\\'handle\\\'\\n\'}']
+01:05.797  blend            | Saved session recovery to "%USERPROFILE%\AppData\Local\Temp\quit.blend"
+
+Blender quit
+bgate : [bgate] log saved: 
+%USERPROFILE%\AppData\Local\blender-gate\logs\claude-011SW2eANk44g3Xw4ZnfNYjS\20261222-201249-a03e95350218.log
+At %USERPROFILE%\projects\direct-draw-addon-20261223\run.ps1:8 char:1
++ bgate run --exclusive --local --wait 900 --max-seconds $cap --label " ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([bgate] log sav...03e95350218.log:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

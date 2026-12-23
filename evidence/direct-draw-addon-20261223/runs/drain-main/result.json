@@ -1,0 +1,532 @@
+{
+ "phase": "main",
+ "status": "FAIL",
+ "checks": {
+  "demo_direct_starts": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": true,
+   "label": "Direct draw (experimental, no copy)",
+   "reason": "",
+   "error": ""
+  },
+  "demo_shown_never_written": {
+   "ok": true,
+   "checks": 49,
+   "changed": 0,
+   "handed_out_shown": 0,
+   "acquired": 49,
+   "draws": 1066,
+   "waits": 0
+  },
+  "demo_direct_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "demo_normal_starts": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": false,
+   "label": "Vulkan interop (GPU copy, no CPU readback)",
+   "reason": "",
+   "error": ""
+  },
+  "demo_solver_bit_identical": {
+   "ok": true,
+   "pos": true,
+   "vel": true,
+   "pid": true,
+   "active": [
+    100000,
+    100000
+   ],
+   "all": true,
+   "direct_s": 1.6,
+   "normal_s": 1.5
+  },
+  "demo_picture_POINTS": {
+   "ok": true,
+   "lit_direct": 33159,
+   "lit_normal": 33159,
+   "differ_over_8": 0,
+   "differ_over_32": 0,
+   "differ_frac_of_lit": 0.0,
+   "mean_abs": 0.0
+  },
+  "demo_picture_SPHERES": {
+   "ok": true,
+   "lit_direct": 26961,
+   "lit_normal": 26976,
+   "differ_over_8": 84,
+   "differ_over_32": 69,
+   "differ_frac_of_lit": 0.0031,
+   "mean_abs": 0.451
+  },
+  "demo_picture_SSFR_LIQUID": {
+   "ok": true,
+   "lit_direct": 23954,
+   "lit_normal": 23947,
+   "differ_over_8": 284,
+   "differ_over_32": 122,
+   "differ_frac_of_lit": 0.0119,
+   "mean_abs": 0.671
+  },
+  "emitter_direct_starts": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": true,
+   "label": "Direct draw (experimental, no copy)",
+   "reason": "",
+   "error": ""
+  },
+  "emitter_emits": {
+   "ok": true,
+   "first": 88200,
+   "after": 113213
+  },
+  "emitter_shown_never_written": {
+   "ok": true,
+   "checks": 185,
+   "changed": 0,
+   "handed_out_shown": 0,
+   "acquired": 185
+  },
+  "emitter_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "emitter_solver_bit_identical": {
+   "ok": true,
+   "pos": true,
+   "vel": true,
+   "pid": true,
+   "active": [
+    113213,
+    113213
+   ],
+   "all": true,
+   "normal_before_emit": 113200
+  },
+  "emitter_picture_POINTS": {
+   "ok": true,
+   "lit_direct": 6966,
+   "lit_normal": 6966,
+   "differ_over_8": 0,
+   "differ_over_32": 0,
+   "differ_frac_of_lit": 0.0,
+   "mean_abs": 0.0
+  },
+  "resize_keeps_direct": {
+   "ok": true,
+   "direct": true,
+   "count": 200000,
+   "error": "",
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "resize_draws": {
+   "ok": true,
+   "draws": 161,
+   "shape": [
+    609,
+    1048,
+    4
+   ]
+  },
+  "reset_keeps_direct": {
+   "ok": true,
+   "op": "{'FINISHED'}",
+   "direct": true,
+   "error": ""
+  },
+  "bake_uses_normal_route": {
+   "ok": true,
+   "op": "{'FINISHED'}",
+   "during_direct": false,
+   "outcome": "Baked frames 1-5 (5 frames)",
+   "error": ""
+  },
+  "reset_after_bake_returns_to_direct": {
+   "ok": true,
+   "direct": true,
+   "error": ""
+  },
+  "stop_before_windows": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "file_load_while_running": {
+   "ok": true,
+   "close": "completed",
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "direct_after_file_load": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": true,
+   "label": "Direct draw (experimental, no copy)",
+   "reason": "",
+   "error": ""
+  },
+  "disable_while_running": {
+   "ok": true,
+   "close": "completed",
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "direct_after_reenable": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": true,
+   "label": "Direct draw (experimental, no copy)",
+   "reason": "",
+   "error": ""
+  },
+  "stop_after_reenable": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "two_windows_direct_POINTS": {
+   "ok": true,
+   "owner": 20793,
+   "second": 0
+  },
+  "two_windows_direct_SSFR_LIQUID": {
+   "ok": true,
+   "owner": 19840,
+   "second": 0
+  },
+  "two_windows_direct_closed": {
+   "ok": true,
+   "error": ""
+  },
+  "two_windows_normal_POINTS": {
+   "ok": true,
+   "owner": 20793,
+   "second": 0
+  },
+  "two_windows_normal_SSFR_LIQUID": {
+   "ok": true,
+   "owner": 19841,
+   "second": 0
+  },
+  "two_windows_normal_closed": {
+   "ok": true,
+   "error": ""
+  },
+  "start_with_two_windows_normal": {
+   "ok": false,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": false,
+   "label": "Readback (CPU copy)",
+   "reason": "Vulkan interop unavailable: owner window is not available for the qualified route",
+   "error": "",
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "start_with_two_windows_direct": {
+   "ok": false,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": false,
+   "label": "Readback (CPU copy)",
+   "reason": "Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route",
+   "error": "",
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "drop_direct_starts": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": true,
+   "label": "Direct draw (experimental, no copy)",
+   "reason": "",
+   "error": ""
+  },
+  "drop_falls_back": {
+   "ok": true,
+   "direct": false,
+   "reason": "Direct draw stopped: draw failed: RuntimeError: forced failure for this test. Using the normal route.",
+   "close": "completed",
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "drop_kept_simulation": {
+   "ok": true,
+   "pos": true,
+   "vel": true,
+   "pid": true,
+   "active": [
+    100000,
+    100000
+   ],
+   "all": true
+  },
+  "drop_stop": {
+   "ok": true,
+   "shape": [
+    609,
+    1048,
+    4
+   ],
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "start_after_drop_uses_normal": {
+   "ok": true,
+   "op": "{'RUNNING_MODAL'}",
+   "running": true,
+   "direct": false,
+   "label": "Vulkan interop (GPU copy, no CPU readback)",
+   "reason": "Direct draw off: draw failed: RuntimeError: forced failure for this test",
+   "error": ""
+  }
+ },
+ "log": [
+  [
+   5.06,
+   "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"
+  ],
+  [
+   10.13,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   10.13,
+   "PASS demo_direct_starts {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   14.56,
+   "PASS demo_shown_never_written {'checks': 49, 'changed': 0, 'handed_out_shown': 0, 'acquired': 49, 'draws': 1066, 'waits': 0}"
+  ],
+  [
+   14.79,
+   "PASS demo_direct_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   18.49,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   18.49,
+   "PASS demo_normal_starts {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   23.25,
+   "PASS demo_solver_bit_identical {'pos': True, 'vel': True, 'pid': True, 'active': (100000, 100000), 'all': True, 'direct_s': 1.6, 'normal_s': 1.5}"
+  ],
+  [
+   23.34,
+   "PASS demo_picture_POINTS {'lit_direct': 33159, 'lit_normal': 33159, 'differ_over_8': 0, 'differ_over_32': 0, 'differ_frac_of_lit': 0.0, 'mean_abs': 0.0}"
+  ],
+  [
+   23.43,
+   "PASS demo_picture_SPHERES {'lit_direct': 26961, 'lit_normal': 26976, 'differ_over_8': 84, 'differ_over_32': 69, 'differ_frac_of_lit': 0.0031, 'mean_abs': 0.451}"
+  ],
+  [
+   23.52,
+   "PASS demo_picture_SSFR_LIQUID {'lit_direct': 23954, 'lit_normal': 23947, 'differ_over_8': 284, 'differ_over_32': 122, 'differ_frac_of_lit': 0.0119, 'mean_abs': 0.671}"
+  ],
+  [
+   27.25,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   27.25,
+   "PASS emitter_direct_starts {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   31.65,
+   "PASS emitter_emits {'first': 88200, 'after': 113213}"
+  ],
+  [
+   31.65,
+   "PASS emitter_shown_never_written {'checks': 185, 'changed': 0, 'handed_out_shown': 0, 'acquired': 185}"
+  ],
+  [
+   33.36,
+   "PASS emitter_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   36.77,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   41.37,
+   "PASS emitter_solver_bit_identical {'pos': True, 'vel': True, 'pid': True, 'active': (113213, 113213), 'all': True, 'normal_before_emit': 113200}"
+  ],
+  [
+   41.45,
+   "PASS emitter_picture_POINTS {'lit_direct': 6966, 'lit_normal': 6966, 'differ_over_8': 0, 'differ_over_32': 0, 'differ_frac_of_lit': 0.0, 'mean_abs': 0.0}"
+  ],
+  [
+   44.76,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   48.35,
+   "PASS resize_keeps_direct {'direct': True, 'count': 200000, 'error': '', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   49.12,
+   "PASS resize_draws {'draws': 161, 'shape': [609, 1048, 4]}"
+  ],
+  [
+   53.13,
+   "PASS reset_keeps_direct {'op': \"{'FINISHED'}\", 'direct': True, 'error': ''}"
+  ],
+  [
+   60.28,
+   "PASS bake_uses_normal_route {'op': \"{'FINISHED'}\", 'during_direct': False, 'outcome': 'Baked frames 1-5 (5 frames)', 'error': ''}"
+  ],
+  [
+   63.8,
+   "PASS reset_after_bake_returns_to_direct {'direct': True, 'error': ''}"
+  ],
+  [
+   64.7,
+   "PASS stop_before_windows {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   67.96,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   70.76,
+   "PASS file_load_while_running {'close': 'completed', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   73.86,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   73.87,
+   "PASS direct_after_file_load {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   75.38,
+   "PASS disable_while_running {'close': 'completed', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   79.66,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   79.66,
+   "PASS direct_after_reenable {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   80.37,
+   "PASS stop_after_reenable {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   83.6,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   87.07,
+   "PASS two_windows_direct_POINTS {'owner': 20793, 'second': 0}"
+  ],
+  [
+   88.84,
+   "PASS two_windows_direct_SSFR_LIQUID {'owner': 19840, 'second': 0}"
+  ],
+  [
+   90.19,
+   "PASS two_windows_direct_closed {'error': ''}"
+  ],
+  [
+   93.63,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   97.15,
+   "PASS two_windows_normal_POINTS {'owner': 20793, 'second': 0}"
+  ],
+  [
+   98.87,
+   "PASS two_windows_normal_SSFR_LIQUID {'owner': 19841, 'second': 0}"
+  ],
+  [
+   100.22,
+   "PASS two_windows_normal_closed {'error': ''}"
+  ],
+  [
+   104.75,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Readback (CPU copy)', 'reason': 'Vulkan interop unavailable: owner window is not available for the qualified route', 'error': ''}"
+  ],
+  [
+   104.75,
+   "FAIL start_with_two_windows_normal {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Readback (CPU copy)', 'reason': 'Vulkan interop unavailable: owner window is not available for the qualified route', 'error': '', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   115.89,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Readback (CPU copy)', 'reason': 'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route', 'error': ''}"
+  ],
+  [
+   115.89,
+   "FAIL start_with_two_windows_direct {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Readback (CPU copy)', 'reason': 'Direct draw off: unclassified or nested GPU context Vulkan interop unavailable: owner window is not available for the qualified route', 'error': '', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   119.64,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   119.65,
+   "PASS drop_direct_starts {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   122.78,
+   "PASS drop_falls_back {'direct': False, 'reason': 'Direct draw stopped: draw failed: RuntimeError: forced failure for this test. Using the normal route.', 'close': 'completed', 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   123.88,
+   "PASS drop_kept_simulation {'pos': True, 'vel': True, 'pid': True, 'active': (100000, 100000), 'all': True}"
+  ],
+  [
+   124.14,
+   "PASS drop_stop {'shape': [609, 1048, 4], 'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   132.86,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': 'Direct draw off: draw failed: RuntimeError: forced failure for this test', 'error': ''}"
+  ],
+  [
+   132.86,
+   "PASS start_after_drop_uses_normal {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': 'Direct draw off: draw failed: RuntimeError: forced failure for this test', 'error': ''}"
+  ]
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "id": "e3c9e937d23e",
+ "label": "addon-direct-quit1",
+ "cls": "exclusive",
+ "state": "released",
+ "argv": [
+  "--factory-startup",
+  "--gpu-backend",
+  "vulkan",
+  "--enable-event-simulate",
+  "--window-geometry",
+  "0",
+  "0",
+  "1280",
+  "720",
+  "--python",
+  "%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py"
+ ],
+ "max_seconds": 150.0,
+ "created": 1797988765.4668868,
+ "granted": 1797988822.64485,
+ "ended": 1797988833.263135,
+ "exit_code": 0,
+ "end_reason": "",
+ "contaminated": true
+}

@@ -3,7 +3,7 @@
 Tested code: add-on 4379286, SDK c9964e5. Private add-on zip built from that commit, sha256
 `397522bc03e92eb61f440123eb699357eb9fe8059f29288cd5322eff39682c72`, installed into an isolated profile.
 Stock Blender 5.2.0 LTS (fbe6228777e7), Vulkan, Warp 1.18.0, RTX 4080 SUPER, NVIDIA 621.14.
-Runs went through blender-gate. The full logs and pictures stay on the test PC.
+Runs went through blender-gate. Logs, results, gate receipts and screenshots are kept here (see "Retained files").
 
 ## Add-on (script-driven, not real mouse clicks)
 
@@ -45,3 +45,15 @@ fbfb48d (sha256 1cfe6354aa4c…), add-on zip sha256 8727f566276a…
 - quit while running: exit 0, close `completed`.
 
 The stall itself (timeout path) is covered by fake-GPU tests only; a hung GPU was not provoked.
+
+## Retained files (all in this folder)
+
+- `addon_check.py` (the check), `run.ps1`, `run-shared.ps1` (the drain re-run used a shared GPU
+  lease), `build.ps1`, `build.log`.
+- `runs/<name>/`: `result.json`, `stdout.log`, `exit.txt`, `at_exit.txt`, `bgate.json` (gate
+  receipt, trimmed). `main1` and `main2` are the earlier failing runs, kept on purpose; `main3`,
+  `big1`, `quit1` are the passing set; `drain-main`, `drain-quit` are the re-run.
+- `screenshots/`: normal and direct route, three styles, from `main3`, at half size and 128
+  colours. The pixel comparison in `result.json` used the full-size captures.
+
+The user folder is written as `%USERPROFILE%`.

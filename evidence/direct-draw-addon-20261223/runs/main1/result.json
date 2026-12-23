@@ -1,0 +1,66 @@
+{
+ "phase": "main",
+ "status": "FAIL",
+ "checks": {
+  "demo_direct_starts": {
+   "ok": false,
+   "op": "{'RUNNING_MODAL'}",
+   "running": false,
+   "direct": false,
+   "label": null,
+   "reason": "",
+   "error": "Viewport draw failed: : sequence index 0 expected a number, found 'list' type, "
+  },
+  "lifecycle": {
+   "ok": false,
+   "error": "Traceback (most recent call last):\n  File \"%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py\", line 276, in guard\n    return (yield from gen)\n            ^^^^^^^^^^^^^^\n  File \"%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py\", line 327, in resize_reset_bake_window\n    assert info['direct'], info\n           ~~~~^^^^^^^^^^\nAssertionError: {'op': \"{'RUNNING_MODAL'}\", 'running': False, 'direct': False, 'label': None, 'reason': '', 'error': \"Viewport draw failed: : sequence index 0 expected a number, found 'list' type, \"}\n"
+  },
+  "emitter_direct_starts": {
+   "ok": false,
+   "op": "{'RUNNING_MODAL'}",
+   "running": false,
+   "direct": false,
+   "label": null,
+   "reason": "",
+   "error": "Viewport draw failed: : sequence index 0 expected a number, found 'list' type, "
+  },
+  "emitter": {
+   "ok": false,
+   "error": "Traceback (most recent call last):\n  File \"%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py\", line 276, in guard\n    return (yield from gen)\n            ^^^^^^^^^^^^^^\n  File \"%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py\", line 451, in emitter\n    first = int(sess().solver.active_count)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'active_count'\n"
+  }
+ },
+ "log": [
+  [
+   3.04,
+   "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"
+  ],
+  [
+   21.17,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': False, 'direct': False, 'label': None, 'reason': '', 'error': \"Viewport draw failed: : sequence index 0 expected a number, found 'list' type, \"}"
+  ],
+  [
+   21.17,
+   "FAIL demo_direct_starts {'op': \"{'RUNNING_MODAL'}\", 'running': False, 'direct': False, 'label': None, 'reason': '', 'error': \"Viewport draw failed: : sequence index 0 expected a number, found 'list' type, \"}"
+  ],
+  [
+   24.53,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': False, 'direct': False, 'label': None, 'reason': '', 'error': \"Viewport draw failed: : sequence index 0 expected a number, found 'list' type, \"}"
+  ],
+  [
+   24.53,
+   "FAIL lifecycle {'error': 'Traceback (most recent call last):\\n  File \"%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py\", line 276, in guard\\n    return (yield from gen)\\n            ^^^^^^^^^^^^^^\\n  File \"%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py\", line 327, in resize_reset_bake_window\\n    assert info[\\'direct\\'], info\\n           ~~~~^^^^^^^^^^\\nAssertionError: {\\'op\\': \"{\\'RUNNING_MODAL\\'}\", \\'running\\': False, \\'direct\\': False, \\'label\\': None, \\'reason\\': \\'\\', \\'error\\': \"Viewport draw failed: : sequence index 0 expected a number, found \\'list\\' type, \"}\\n'}"
+  ],
+  [
+   31.26,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': False, 'direct': False, 'label': None, 'reason': '', 'error': \"Viewport draw failed: : sequence index 0 expected a number, found 'list' type, \"}"
+  ],
+  [
+   31.26,
+   "FAIL emitter_direct_starts {'op': \"{'RUNNING_MODAL'}\", 'running': False, 'direct': False, 'label': None, 'reason': '', 'error': \"Viewport draw failed: : sequence index 0 expected a number, found 'list' type, \"}"
+  ],
+  [
+   31.26,
+   "FAIL emitter {'error': 'Traceback (most recent call last):\\n  File \"%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py\", line 276, in guard\\n    return (yield from gen)\\n            ^^^^^^^^^^^^^^\\n  File \"%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py\", line 451, in emitter\\n    first = int(sess().solver.active_count)\\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAttributeError: \\'NoneType\\' object has no attribute \\'active_count\\'\\n'}"
+  ]
+ ]
+}

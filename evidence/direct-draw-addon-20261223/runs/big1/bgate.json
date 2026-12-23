@@ -1,0 +1,26 @@
+{
+ "id": "d3c7ebb55b55",
+ "label": "addon-direct-big1",
+ "cls": "exclusive",
+ "state": "released",
+ "argv": [
+  "--factory-startup",
+  "--gpu-backend",
+  "vulkan",
+  "--enable-event-simulate",
+  "--window-geometry",
+  "0",
+  "0",
+  "1280",
+  "720",
+  "--python",
+  "%USERPROFILE%\\projects\\direct-draw-addon-20261223\\addon_check.py"
+ ],
+ "max_seconds": 300.0,
+ "created": 1797988699.4831219,
+ "granted": 1797988720.3288882,
+ "ended": 1797988764.356808,
+ "exit_code": 0,
+ "end_reason": "",
+ "contaminated": true
+}

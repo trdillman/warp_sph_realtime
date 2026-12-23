@@ -1,0 +1,31 @@
+DD [3.04, "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"]
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4080 SUPER" (16 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     %USERPROFILE%\AppData\Local\NVIDIA\warp\Cache\1.18.0
+Module bl_ext.user_default.warp_sph_realtime.warp_runtime 6aa92cd load on device 'cuda:0' took 30.59 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.sim.sim_core 59d9cab load on device 'cuda:0' took 13352.25 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.scene.demo_scenes e352ad3 load on device 'cuda:0' took 116.80 ms  (cached)
+DD [21.17, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': False, \'direct\': False, \'label\': None, \'reason\': \'\', \'error\': "Viewport draw failed: : sequence index 0 expected a number, found \'list\' type, "}']
+DD [21.17, 'FAIL demo_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': False, \'direct\': False, \'label\': None, \'reason\': \'\', \'error\': "Viewport draw failed: : sequence index 0 expected a number, found \'list\' type, "}']
+DD [24.53, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': False, \'direct\': False, \'label\': None, \'reason\': \'\', \'error\': "Viewport draw failed: : sequence index 0 expected a number, found \'list\' type, "}']
+DD [24.53, 'FAIL lifecycle {\'error\': \'Traceback (most recent call last):\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 276, in guard\\n    return (yield from gen)\\n            ^^^^^^^^^^^^^^\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 327, in resize_reset_bake_window\\n    assert info[\\\'direct\\\'], info\\n           ~~~~^^^^^^^^^^\\nAssertionError: {\\\'op\\\': "{\\\'RUNNING_MODAL\\\'}", \\\'running\\\': False, \\\'direct\\\': False, \\\'label\\\': None, \\\'reason\\\': \\\'\\\', \\\'error\\\': "Viewport draw failed: : sequence index 0 expected a number, found \\\'list\\\' type, "}\\n\'}']
+Info: Added a WarpSPH domain, fluid and collider; press Start Realtime Sim
+Module bl_ext.user_default.warp_sph_realtime.scene.fill 3d301a8 load on device 'cuda:0' took 3384.28 ms  (compiled)
+DD [31.26, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': False, \'direct\': False, \'label\': None, \'reason\': \'\', \'error\': "Viewport draw failed: : sequence index 0 expected a number, found \'list\' type, "}']
+DD [31.26, 'FAIL emitter_direct_starts {\'op\': "{\'RUNNING_MODAL\'}", \'running\': False, \'direct\': False, \'label\': None, \'reason\': \'\', \'error\': "Viewport draw failed: : sequence index 0 expected a number, found \'list\' type, "}']
+DD [31.26, 'FAIL emitter {\'error\': \'Traceback (most recent call last):\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 276, in guard\\n    return (yield from gen)\\n            ^^^^^^^^^^^^^^\\n  File "%USERPROFILE%\\\\projects\\\\direct-draw-addon-20261223\\\\addon_check.py", line 451, in emitter\\n    first = int(sess().solver.active_count)\\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAttributeError: \\\'NoneType\\\' object has no attribute \\\'active_count\\\'\\n\'}']
+00:33.360  blend            | Saved session recovery to "%USERPROFILE%\AppData\Local\Temp\quit.blend"
+
+Blender quit
+bgate : [bgate] log saved: 
+%USERPROFILE%\AppData\Local\blender-gate\logs\claude-011SW2eANk44g3Xw4ZnfNYjS\20261222-200622-79cd0ff6b28b.log
+At %USERPROFILE%\projects\direct-draw-addon-20261223\run.ps1:8 char:1
++ bgate run --exclusive --local --wait 900 --max-seconds $cap --label " ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([bgate] log sav...9cd0ff6b28b.log:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
