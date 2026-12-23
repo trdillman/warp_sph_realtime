@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from test_transport_session import LIFECYCLE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,8 +91,37 @@ print('DIRECT_ROUTING_OK')
 """
 
 
-def test_direct_draw_routing():
-    script = LIFECYCLE.split("reset()\next.unregister()")[0] + FAKE + SCENARIOS
+# the normal route fails to show its first frame while taking over: its memory must not be lost
+TAKEOVER = r"""
+normal=sim_session.transport_session.open_session;opened=[]
+def failing(error):
+    def open_session(*a,**k):
+        session=normal(*a,**k);session.transport.publish_error=error;opened.append(session);return session
+    return open_session
+def drop():
+    made.clear();opened.clear();ctx,actual=run()
+    made[0].dropped='gone'
+    return ctx,actual
+
+ctx,actual=drop()
+sim_session.transport_session.open_session=failing(RuntimeError('publish failed'))
+assert not actual.tick(ctx,report)
+assert opened[0].transport.closes==1 and made[0].closes==1 and not actual.restart_required
+
+sim_session.transport_session.open_session=normal
+ctx,actual=drop()
+sim_session.transport_session.open_session=failing(FatalTransportError('event record failed'))
+assert not actual.tick(ctx,report)
+assert actual.restart_required=='event record failed'
+assert opened[0] in sim_session._QUARANTINE,'queued work may still read its scratch array'
+assert opened[0].transport.closes==0 and made[0].closes==0
+print('DIRECT_ROUTING_OK')
+"""
+
+
+@pytest.mark.parametrize('scenarios', [SCENARIOS, TAKEOVER], ids=['routing', 'failed_takeover'])
+def test_direct_draw_routing(scenarios):
+    script = LIFECYCLE.split("reset()\next.unregister()")[0] + FAKE + scenarios
     result = subprocess.run([sys.executable, "-"], input=script, cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "DIRECT_ROUTING_OK" in result.stdout

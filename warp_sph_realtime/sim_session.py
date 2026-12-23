@@ -248,7 +248,14 @@ class SimSession:
             gpu_backend(), self.solver.num_particles, window.as_pointer(),
             interop_unavailable=self.interop_unavailable)
         session.reason = f"{why} {session.reason}".strip()
-        pending = not session.tick(self.solver.copy_positions)
+        try:
+            pending = not session.tick(self.solver.copy_positions)
+        except FatalTransportError:
+            _QUARANTINE.append(session)  # queued work may still read its memory; no cleanup after a fatal error
+            raise
+        except BaseException:
+            self._retire(session)
+            raise
         old, self.session = self.session, session
         self._output_pending = pending
         self._retire(old)

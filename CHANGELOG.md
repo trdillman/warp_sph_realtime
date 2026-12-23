@@ -7,8 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - **Direct Draw (experimental, off by default).** The solver writes particle positions straight into the buffers
-  Blender draws, so no per-frame copy is left. It needs a private build with the bundled SDK and stock Blender 5.2.0
-  (`fbe6228777e7`) on Vulkan; anything else, or a failed start-up self-test, uses the normal route and says why.
+  Blender draws, so no per-frame copy is left. It needs the pinned private SDK (bundled in a private build, or
+  installed separately) and stock Blender 5.2.0 (`fbe6228777e7`) on Vulkan; anything else, or a failed start-up
+  self-test, uses the normal route and says why.
   The solver never writes a buffer that is on screen (emitters add their particles one step ahead, into the hidden
   buffer), takes its own memory back before the buffers are freed, and moves to the normal route if direct draw stops
   working mid-run. A bake runs on the normal route. A second Blender window shows no particles in this mode.
