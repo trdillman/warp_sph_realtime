@@ -4,6 +4,7 @@ import pytest
 import warp as wp
 
 from tests.test_lent_positions import CASES, DEVICE
+from warp_sph_realtime import direct_session
 from warp_sph_realtime.direct_session import DirectSession, DirectUnavailable
 from warp_sph_realtime.render.transport import COMPLETED, FAILED, FatalTransportError, process_state
 
@@ -211,3 +212,12 @@ def test_a_drawing_error_drops_to_the_normal_route_instead_of_stopping_the_run()
     assert 'shader rejected a uniform' in session.dropped
     assert session.tick(solver.step) is False  # nothing more is computed into the lent buffers
     assert session.close() == COMPLETED and not solver.positions_lent
+
+
+def test_another_window_runs_no_drawing_passes(monkeypatch):
+    session, _solver, _handle = make()
+    session.attach()
+    session._window = 7
+    monkeypatch.setattr(direct_session, '_current_window', lambda: 8)
+    assert session.draw(None) is False and session.renderer.drawn == []
+    assert not session.dropped

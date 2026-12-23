@@ -47,13 +47,15 @@ class DirectSession:
     label = LABEL
     positions = None
 
-    def __init__(self, handle, solver, renderer, *, sdk_fatal: type[BaseException], sdk_reason: Callable[[], str] = lambda: ''):
+    def __init__(self, handle, solver, renderer, *, sdk_fatal: type[BaseException], sdk_reason: Callable[[], str] = lambda: '',
+                 window: int = 0):
         self.handle, self.solver, self.renderer = handle, solver, renderer
         self.count = solver.num_particles
         self.reason = ''
         self.close_result = ''
         self.waits = 0
         self._draw_failure = ''
+        self._window = window  # the only window that shows particles (0: not checked)
         self.transport = self  # status interface shared with TransportSession
         self._sdk_fatal, self._sdk_reason = sdk_fatal, sdk_reason
         self._committed = 0
@@ -139,6 +141,8 @@ class DirectSession:
     def draw(self, settings) -> bool:
         if self.close_result or self.dropped:
             return False
+        if self._window and _current_window() != self._window:
+            return False  # another window: run no passes there at all
         try:
             return self.renderer.draw(self._source, settings)
         except self._sdk_fatal as exc:
@@ -209,6 +213,6 @@ def open_session(solver, window: int) -> DirectSession:
             raise FatalTransportError(state.restart_required or 'direct draw fallback could not be released')
         raise DirectUnavailable(reason)
     session = DirectSession(handle, solver, DirectRenderer(), sdk_fatal=transport.FatalTransportError,
-                            sdk_reason=lambda: state.restart_required)
+                            sdk_reason=lambda: state.restart_required, window=window)
     session.attach()
     return session
