@@ -210,4 +210,4 @@ def test_a_drawing_error_drops_to_the_normal_route_instead_of_stopping_the_run()
     assert session.draw(None) is False
     assert 'shader rejected a uniform' in session.dropped
     assert session.tick(solver.step) is False  # nothing more is computed into the lent buffers
-    assert session.close() == 'COMPLETED' and not solver.positions_lent
+    assert session.close() == COMPLETED and not solver.positions_lent
