@@ -1,0 +1,34 @@
+# Direct draw in the add-on: GPU checks, 2026-12-22
+
+Tested code: add-on 4379286, SDK c9964e5. Private add-on zip built from that commit, sha256
+`397522bc03e92eb61f440123eb699357eb9fe8059f29288cd5322eff39682c72`, installed into an isolated profile.
+Stock Blender 5.2.0 LTS (fbe6228777e7), Vulkan, Warp 1.18.0, RTX 4080 SUPER, NVIDIA 621.14.
+Runs went through blender-gate. The full logs and pictures stay on the test PC.
+
+## Add-on (script-driven, not real mouse clicks)
+
+| Check | Result |
+|---|---|
+| Solver state (positions, velocities, ids), direct vs normal route, 100k x 30 frames | bit identical |
+| Same with an emitter (88,200 to 113,213 particles) | bit identical |
+| Same at 4,000,000 particles x 3 frames | bit identical |
+| Buffer on screen changed or handed to the solver (39 + 128 + 18 checked steps) | never |
+| Picture, points | identical |
+| Picture, spheres / liquid at 100k | 0.3% / 1.2% of particle pixels differ (more than 8/255) |
+| Resize, Reset, Bake, Stop, file load, add-on disable and re-enable, quit while running | all released cleanly |
+| Second window opened during a run, then closed | run continues; second window shows no particles on either route |
+| Forced drawing failure mid-run | moves to the normal route, state bit identical at frame 30 |
+
+Open: pressing Start while a second window is already open falls back to the CPU copy ("owner window is not
+available"). The normal route does the same with direct draw off, so it predates this change.
+
+One bug was found and fixed during these runs: the point shader was given nested lists for a matrix.
+
+## SDK c9964e5
+
+The window-release checks used for SDK PR 33 (main, quit, fallback): all 8 cases pass.
+Direct-draw unit tests: 106 pass. Shared core 1.4 OK. Full suite on Windows: 1029 pass, 4 fail
+(3 host-validation tests and the import-independence test, which also fail without this change in a
+plain source checkout).
+
+GPU time: about 7 minutes. Not run: the 20-minute soak (release preparation) and any speed comparison.
