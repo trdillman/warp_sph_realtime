@@ -141,6 +141,11 @@ class SimSession:
         self.bake_result = ""          # outcome of the last bake, for the panel
         # Interactive mode (P2.9): scene changes since the run was built, and the frame Reset returns to.
         self.tracker: live_edits.ChangeTracker | None = None
+        # Direct draw (direct_session.py): latched at Start; blocked after it proved unavailable or stopped
+        # working, paused while a bake runs.
+        self.direct_requested = False
+        self.direct_blocked = ""
+        self.direct_paused = False
         self.start_frame: int | None = None
         self.last_reset_ms = 0.0
         self._output_pending = False  # a rebuilt solver still needs its initial frame published
@@ -230,6 +235,26 @@ class SimSession:
         if result == FAILED:
             self.mark_fatal(session.fatal_reason or "transport cleanup did not complete; ownership retained")
 
+    # -- direct draw ---------------------------------------------------------------------------------
+
+    def _direct_wanted(self, backend: str, shared_sdk: bool) -> bool:
+        return (self.direct_requested and not self.direct_blocked and not self.direct_paused
+                and not shared_sdk and backend == 'VULKAN')
+
+    def _leave_direct(self, window, why: str):
+        """Move the running solver to the normal route, keeping its state. The new output is built and shows
+        the current frame before the direct one hands the solver its memory back."""
+        session = transport_session.open_session(
+            gpu_backend(), self.solver.num_particles, window.as_pointer(),
+            interop_unavailable=self.interop_unavailable)
+        session.reason = f"{why} {session.reason}".strip()
+        pending = not session.tick(self.solver.copy_positions)
+        old, self.session = self.session, session
+        self._output_pending = pending
+        self._retire(old)
+        if self.restart_required:
+            raise FatalTransportError(self.restart_required)
+
     # -- solver and output allocation ----------------------------------------------------------------
 
     def _custom_solver(self, scene, depsgraph):
@@ -308,8 +333,19 @@ class SimSession:
             if solver is None:
                 solver = self._new_solver(scene, num_p, demo_type, depsgraph)
             window = window or bpy.context.window
+            direct = None
             try:
-                if shared_sdk:
+                if self._direct_wanted(backend, shared_sdk):
+                    from . import direct_session
+                    try:
+                        direct = direct_session.open_session(solver, window.as_pointer())
+                    except direct_session.DirectUnavailable as exc:
+                        self.direct_blocked = str(exc) or "unavailable"
+                        _LOG.warning("WarpSPH direct draw unavailable, using the normal route: %s",
+                                     self.direct_blocked)
+                if direct is not None:
+                    session = direct
+                elif shared_sdk:
                     from .interop_bridge import open_session as open_sdk_session
                     session = open_sdk_session(solver, scene, window.as_pointer())
                 else:
@@ -318,8 +354,11 @@ class SimSession:
             except FatalTransportError:
                 _QUARANTINE.append(solver)
                 raise
+            if direct is None and self.direct_requested and self.direct_blocked:
+                session.reason = f"Direct draw off: {self.direct_blocked} {session.reason}".strip()
             try:
-                output_pending = not session.tick(solver.copy_positions)  # retry if the output is busy
+                # A direct session published the first frame when it took the buffers.
+                output_pending = direct is None and not session.tick(solver.copy_positions)
             except FatalTransportError:
                 _QUARANTINE.extend((solver, session))  # no CUDA cleanup after a fatal error
                 raise
@@ -375,6 +414,11 @@ class SimSession:
             return True
         session = self.session
         if session is None or session.count != count or getattr(session, 'retryable', False):
+            return False
+        # Direct draw buffers belong to one solver (their unused slots hold its parked particles), so a
+        # rebuilt solver gets new ones; a run that should be direct again (after a bake) gets them back.
+        if getattr(session, 'is_direct', False) or self._direct_wanted(
+                session.backend, getattr(session, 'is_shared_sdk', False)):
             return False
         if getattr(session, 'is_shared_sdk', False) and not session.try_bind_solver(solver):
             return False
@@ -563,6 +607,9 @@ class SimSession:
         initial_frame = getattr(self.scene, 'frame_current', None)
         if hasattr(context.screen, 'is_animation_playing'):
             self._set_frame(self.scene.frame_start)
+        self.direct_requested = bool(getattr(self.scene.warp_sph, 'use_direct_draw', False))
+        self.direct_blocked = ""
+        self.direct_paused = False
         try:
             if getattr(self.scene.warp_sph, 'use_shared_sdk', False):
                 from .sdk_dependency import validate_environment
@@ -639,6 +686,22 @@ class SimSession:
                 return self.native_bake.tick(context, report)
         if self.tracker is not None:
             self.tracker.refresh(self.scene)  # re-reads the scene only after Blender reported a change
+        dropped = self.session.dropped if getattr(self.session, 'is_direct', False) else ""
+        if dropped:
+            self.direct_blocked = dropped
+            why = f"Direct draw stopped: {dropped}. Using the normal route."
+            try:
+                self._leave_direct(context.window, why)
+            except FatalTransportError as exc:
+                self.mark_fatal(str(exc))
+                report({'ERROR'}, f"WarpSPH GPU transport failed; restart Blender: {exc}")
+                self.stop(context)
+                return False
+            except Exception as exc:
+                report({'ERROR'}, f"WarpSPH stopped: {why} It could not start: {exc}")
+                self.stop(context)
+                return False
+            report({'WARNING'}, f"WarpSPH: {why}")
         if self.bake is not None:  # a bake owns the solver: live edits apply when it ends
             return self._tick_bake(context, report, screen)
         gravity = self.pending_gravity()
@@ -872,13 +935,6 @@ class SimSession:
 
         Fresh bakes start from the scene's initial state; resume continues after the last intact cached frame.
         Returns False after reporting why nothing started (or that everything is already cached)."""
-        from .cache import bake as cache_bake
-        from .cache import blender_adapter
-        from .cache import disk as cache_disk
-        from .cache.frame_store import FrameStore
-        from .cache.gpu import SolverSource, VramRing
-        from .cache.provenance import capture_scene, feed_motion, scene_provenance
-
         if not self.running or self.solver is None or runtime.wp is None:
             report({'ERROR'}, "Start the simulation before baking")
             return False
@@ -888,6 +944,34 @@ class SimSession:
         if self.bake is not None:
             report({'ERROR'}, "A bake is already running")
             return False
+        # A bake writes the solver's positions directly (restore, rebuild): never while a display holds them.
+        self.direct_paused = True
+        started = False
+        try:
+            if getattr(self.session, 'is_direct', False):
+                try:
+                    self._leave_direct(context.window, "Direct draw is off for this bake; Reset turns it back on.")
+                except FatalTransportError as exc:
+                    self.mark_fatal(str(exc))
+                    report({'ERROR'}, f"WarpSPH GPU transport failed; restart Blender: {exc}")
+                    return False
+                except Exception as exc:
+                    report({'ERROR'}, f"WarpSPH cannot bake: {exc}")
+                    return False
+            started = self._start_bake(context, report, first=first, last=last, resume=resume)
+            return started
+        finally:
+            if not started:
+                self.direct_paused = False
+
+    def _start_bake(self, context, report: Report, *, first: int, last: int, resume: bool) -> bool:
+        from .cache import bake as cache_bake
+        from .cache import blender_adapter
+        from .cache import disk as cache_disk
+        from .cache.frame_store import FrameStore
+        from .cache.gpu import SolverSource, VramRing
+        from .cache.provenance import capture_scene, feed_motion, scene_provenance
+
         scene = self.scene
         settings = scene.warp_sph
         fps = scene.render.fps / scene.render.fps_base
@@ -1029,6 +1113,7 @@ class SimSession:
     def _finish_bake(self, report: Report):
         from .cache import bake as cache_bake
         bake, self.bake = self.bake, None
+        self.direct_paused = False
         self._release_bake(bake)
         span = f"frames {bake.plan.first}-{bake.plan.first + bake.frames_done - 1}"
         if bake.state == cache_bake.DONE:
@@ -1048,6 +1133,7 @@ class SimSession:
     def _discard_bake(self):
         """Teardown path (stop, file load, unregister): leave the cache as a whole prefix and free the ring."""
         bake, self.bake = self.bake, None
+        self.direct_paused = False
         if bake is not None:
             bake.cancel()
             self._release_bake(bake)

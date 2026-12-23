@@ -653,6 +653,9 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         col_vis.prop(settings, "render_mode", text="Mode")
         col_vis.prop(settings, "particle_color", text="")
         col_vis.prop(settings, "depth_test")
+        row_direct = col_vis.row()
+        row_direct.enabled = not session.running and not getattr(settings, "use_shared_sdk", False)
+        row_direct.prop(settings, "use_direct_draw")
         if session.session is not None:
             note = settings_from_scene(scene, session.session.backend).note
             if note:

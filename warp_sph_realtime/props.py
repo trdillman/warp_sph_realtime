@@ -162,6 +162,10 @@ class WARPSPH_SceneSettings(bpy.types.PropertyGroup):
         description="Particles are hidden behind scene geometry (off = always draw on top)",
         default=True,
     )
+    use_direct_draw: BoolProperty(
+        name="Direct Draw (Experimental)", default=False,
+        description="Simulate straight into the buffers Blender draws, with no copy. Needs the bundled private "
+                    "SDK and stock Blender 5.2.0 on Vulkan; otherwise the normal route is used. Selected at Start")
     use_cuda_graph: BoolProperty(
         name="Warp CUDA Graph Capture",
         description="Execute Coalesced Density + WCSPH Force + Copy-back via captured CUDA Graph",

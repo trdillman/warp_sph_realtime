@@ -687,6 +687,12 @@ class _EmitterSchedule:
 
 
 class RealtimeWCSPHSolver:
+    # Instance attributes only while positions are lent (lend_positions): an unlent solver carries no extra
+    # state, which the exact-field audit in cache/solver_replay.py depends on.
+    _lent: tuple | None = None
+    _home: wp.array | None = None
+    _lent_graphs: dict | None = None
+
     def __init__(
         self,
         num_particles: int = 1_000_000,
@@ -809,9 +815,78 @@ class RealtimeWCSPHSolver:
         if not wp.get_device(self.device).is_cuda:
             self.cuda_graph = None
             return
+        if self._lent is None or self._lent_graphs is None:
+            self.cuda_graph = self._capture_graph()
+            return
+        # A graph records array addresses: one per lent buffer, each used only while pos_sim is that buffer.
+        current = self.pos_sim
+        try:
+            for buffer in self._lent:
+                self.pos_sim = buffer
+                self._lent_graphs[buffer.ptr] = self._capture_graph()
+        finally:
+            self.pos_sim = current
+        self.cuda_graph = None
+
+    def _capture_graph(self):
         with wp.ScopedCapture(device=self.device) as capture:
             self._launch_density_and_forces()
-        self.cuda_graph = capture.graph
+        return capture.graph
+
+    # -- positions computed directly into memory lent by a display (direct draw) ----------------------------
+    #
+    # While lent, pos_sim is one of the lent buffers and step() writes the new positions into the buffer it is
+    # given, so nothing is copied. The rule that keeps a shown buffer untouched: step() only READS the previous
+    # positions, and it activates emitted particles at the END of the call, into the still hidden target, rather
+    # than at the start of the next one, where they would land in the buffer that is on screen by then. The
+    # emission is the same call at the same sim_time, so the simulation is bit-identical.
+
+    @property
+    def positions_lent(self) -> bool:
+        return self._lent is not None
+
+    def lend_positions(self, buffers):
+        """Accepts `buffers` (wp.vec3, one per pool slot, contiguous, on this device) as step() targets.
+        The caller fills every one with pos_sim before the first show_in()."""
+        if self._lent is not None:
+            raise RuntimeError("solver positions are already lent")
+        buffers = tuple(buffers)
+        for b in buffers:
+            if b.dtype != wp.vec3 or b.shape != (self.num_particles,) or not b.is_contiguous \
+                    or b.device != self.pos_sim.device:
+                raise ValueError("lent buffers must match pos_sim in type, length and device")
+        self._home, self._lent, self._lent_graphs = self.pos_sim, buffers, {}
+        try:
+            self.rebuild_cuda_graph()
+        except BaseException:
+            del self._home, self._lent, self._lent_graphs
+            raise
+
+    def show_in(self, buffer):
+        """Moves the live positions to lent `buffer`, which already holds a copy of them (first frame)."""
+        self._check_lent_target(buffer)
+        self.pos_sim = buffer
+        if self.scene_mode:
+            self._emit()
+
+    def return_positions(self, latest=None):
+        """Back to the solver's own memory. `latest` is the newest buffer a display still holds; it (or else
+        the current pos_sim) is copied home. Safe to call when nothing is lent."""
+        if self._lent is None:
+            return
+        home = self._home
+        assert home is not None
+        source = latest if latest is not None else self.pos_sim
+        if source is not home:
+            wp.copy(home, source)
+        self.pos_sim = home
+        del self._home, self._lent, self._lent_graphs
+        self.rebuild_cuda_graph()
+
+    def _check_lent_target(self, buffer):
+        if self._lent is None or not any(buffer is b for b in self._lent):
+            raise RuntimeError("positions are lent to the display: step only into a lent buffer "
+                               "(return_positions() first for anything else)")
 
     def _launch_density_and_forces(self):
         """Density + force/integrate kernels on the sorted buffers; shared by eager steps and graph capture."""
@@ -998,6 +1073,8 @@ class RealtimeWCSPHSolver:
         re-derives the clock (animated colliders) and the emitters' progress; None keeps the current clock. Raises ValueError
         if the count does not fit the pool (or differs from it without emitters).
         """
+        if self._lent is not None:
+            raise RuntimeError("return_positions() before restoring a state: the display still shows these buffers")
         n = len(position)
         if n > self.num_particles or (n != self.num_particles and not self._emitters):
             raise ValueError(f"cached frame has {n} particles, the scene has {self.num_particles}")
@@ -1152,10 +1229,16 @@ class RealtimeWCSPHSolver:
                       device=self.device)
 
     def step(self, pos_vbo_wp: wp.array, use_graph: bool = True):
-        for _ in range(self.substeps):
+        lent = self._lent is not None
+        if lent:
+            self._check_lent_target(pos_vbo_wp)
+        for substep in range(self.substeps):
             n = self.num_particles
             if self.scene_mode:
-                self._emit()
+                # Lent: the first substep's emission already ran at the end of the previous call (show_in() for
+                # the first one); pos_sim is still the buffer on screen here.
+                if not (lent and substep == 0):
+                    self._emit()
                 self._update_colliders()
                 n = self.active_count
             # Only the live particles are hashed and sorted; views share memory, nothing is allocated.
@@ -1178,10 +1261,19 @@ class RealtimeWCSPHSolver:
 
                 self.grid.build(points=pos_sorted, radius=self.h)
 
-                if use_graph and self.cuda_graph is not None:
-                    wp.capture_launch(self.cuda_graph)
+            if lent and substep == 0:
+                self.pos_sim = pos_vbo_wp  # the old positions are read by now; from here only the target is written
+            if n > 0:
+                graph = self.cuda_graph
+                if lent and self._lent_graphs is not None:
+                    graph = self._lent_graphs.get(self.pos_sim.ptr)
+                if use_graph and graph is not None:
+                    wp.capture_launch(graph)
                 else:
                     self._launch_density_and_forces()
             self.sim_time += self.dt
 
-        self.copy_positions(pos_vbo_wp)
+        if not lent:
+            self.copy_positions(pos_vbo_wp)
+        elif self.scene_mode:
+            self._emit()  # ahead of the next call, while the target is still hidden

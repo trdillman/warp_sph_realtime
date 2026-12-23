@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Direct Draw (experimental, off by default).** The solver writes particle positions straight into the buffers
+  Blender draws, so no per-frame copy is left. It needs a private build with the bundled SDK and stock Blender 5.2.0
+  (`fbe6228777e7`) on Vulkan; anything else, or a failed start-up self-test, uses the normal route and says why.
+  The solver never writes a buffer that is on screen (emitters add their particles one step ahead, into the hidden
+  buffer), takes its own memory back before the buffers are freed, and moves to the normal route if direct draw stops
+  working mid-run. A bake runs on the normal route. A second Blender window shows no particles in this mode.
+
 ### Changed
 - **Works with the Warp that ships inside Blender.** Stock Blender 5.2 includes Warp 1.18.0 in its own site-packages.
   The add-on now uses that copy as is (read-only, nothing to download or install) when it is a supported version

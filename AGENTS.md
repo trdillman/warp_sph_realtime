@@ -93,6 +93,9 @@ All paths are relative to the `warp_sph_realtime/` package folder. Use relative 
 * `sim_session.py` — `SimSession` (one per scene): all runtime state and the start/tick/stop/dispose lifecycle; reads Warp bindings from `sim_session.runtime`, which only `addon._activate_runtime()` fills. Also drives a bake in timer chunks (`begin_bake`, `tick`).
 * `cache_ui.py` — Record / Bake Cache sub-panel and operators (thin UI over `SimSession.begin_bake` and `cache/`), including Output: Add Mesh Preset and Export USD / Alembic.
 * `cache/` — Frame cache (record, bake, playback): `disk.py`, `gpu.py`, `frame_store.py`, `bake.py`, `age.py` (particle age from first-seen frames), `output.py` (meshing defaults, export planning) are `bpy`-free and never import Warp (it is passed in); only `blender_adapter.py` and `blender_output.py` (Geometry Nodes meshing preset, USD / Alembic export) import `bpy`. Recording may read back (explicit user action, pinned async copy); never add readback to a live transport.
+* `direct_session.py` / `render/direct_renderer.py` — opt-in direct draw through the SDK: `DirectSession` lends the drawn
+  buffers to the solver (`sim_core.lend_positions`). While lent, only `step()` may write positions, into the buffer it is
+  given; anything else calls `return_positions()` first or runs on the normal route.
 * `warp_installer.py` / `warp_runtime.py` / `warp_wheels.lock.json` — SHA-256-locked Warp wheel install into extension user storage and the runtime gate. Kept at the package root because storage is keyed by `__package__`.
 * `render/interop_bridge.py` — `ctypes` OpenGL VAO/VBO creation and `cudaGraphicsGLRegisterBuffer` mapping; cudart/GL seam (`GLTextureNative`) for the texture adapter.
 * `render/transport_gl.py` — GLInterop texture adapter (`cudaGraphicsGLRegisterImage`, GPU copy, no CPU readback) behind the P0.11 transport seam.
