@@ -197,3 +197,17 @@ def test_unit_scale_is_applied_when_drawing_not_by_copying():
     session.attach()
     session.draw(None)
     assert session.renderer.drawn == [(solver.num_particles, pytest.approx(100.0))]
+
+
+def test_a_drawing_error_drops_to_the_normal_route_instead_of_stopping_the_run():
+    session, solver, _handle = make()
+    session.attach()
+
+    def broken(source, settings):
+        raise TypeError('shader rejected a uniform')
+
+    session.renderer.draw = broken
+    assert session.draw(None) is False
+    assert 'shader rejected a uniform' in session.dropped
+    assert session.tick(solver.step) is False  # nothing more is computed into the lent buffers
+    assert session.close() == 'COMPLETED' and not solver.positions_lent

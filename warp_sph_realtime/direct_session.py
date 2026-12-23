@@ -12,12 +12,14 @@ bpy/Warp/SDK at module load. Rules this route keeps (each has a test):
 """
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
 from .render.transport import COMPLETED, FAILED, Capabilities, FatalTransportError, process_state
 
 LABEL = 'Direct draw (experimental, no copy)'
+_LOG = logging.getLogger(__name__)
 
 
 class DirectUnavailable(Exception):
@@ -51,6 +53,7 @@ class DirectSession:
         self.reason = ''
         self.close_result = ''
         self.waits = 0
+        self._draw_failure = ''
         self.transport = self  # status interface shared with TransportSession
         self._sdk_fatal, self._sdk_reason = sdk_fatal, sdk_reason
         self._committed = 0
@@ -91,6 +94,8 @@ class DirectSession:
         """Why direct draw stopped working during the run ('' while it works)."""
         if self.close_result:
             return ''
+        if self._draw_failure:
+            return self._draw_failure
         return self.handle.mode_reason if self.handle.mode != 'direct' else ''
 
     @property
@@ -138,6 +143,12 @@ class DirectSession:
             return self.renderer.draw(self._source, settings)
         except self._sdk_fatal as exc:
             raise FatalTransportError(str(exc)) from exc
+        except FatalTransportError:
+            raise
+        except Exception as exc:  # our shaders or GPU state: leave direct draw, keep the run
+            self._draw_failure = f'drawing failed: {type(exc).__name__}: {exc}'
+            _LOG.warning("WarpSPH direct draw %s", self._draw_failure, exc_info=exc)
+            return False
 
     def capabilities(self) -> Capabilities:
         reason = self.fatal_reason or (f'closed: {self.close_result}' if self.close_result else self.dropped)

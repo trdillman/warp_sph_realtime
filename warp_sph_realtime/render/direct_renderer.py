@@ -153,9 +153,14 @@ class DirectPointRenderer:
         self._shader = None
 
 
-def scaled_columns(matrix, scale: float) -> list:
-    """``matrix @ diag(scale, scale, scale, 1)`` as rows (for a 4x4 indexable as matrix[row][column])."""
-    return [[float(matrix[r][c]) * (scale if c < 3 else 1.0) for c in range(4)] for r in range(4)]
+def scaled_columns(matrix, scale: float):
+    """``matrix @ diag(scale, scale, scale, 1)`` as a new matrix of the same type: Blender's
+    ``uniform_float`` takes a ``mathutils.Matrix`` for a MAT4, not nested lists."""
+    scaled = matrix.copy()
+    for row in range(4):
+        for column in range(3):
+            scaled[row][column] = scaled[row][column] * scale
+    return scaled
 
 
 class DirectLiquidRenderer(SSFRRenderer):
