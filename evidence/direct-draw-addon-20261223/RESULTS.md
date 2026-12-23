@@ -32,3 +32,16 @@ Direct-draw unit tests: 106 pass. Shared core 1.4 OK. Full suite on Windows: 102
 plain source checkout).
 
 GPU time: about 7 minutes. Not run: the 20-minute soak (release preparation) and any speed comparison.
+
+## Re-run after the bounded close drain (SDK fbfb48d)
+
+Review finding on SDK PR #34: `close` could wait forever on stalled producer work. The SDK now
+waits on a CUDA event for at most 5 s. Stock Blender 5.2.0, same PC, SDK file byte-identical to
+fbfb48d (sha256 1cfe6354aa4c…), add-on zip sha256 8727f566276a…
+
+- main phase: same as before. Every check passes except the two second-window Start cases
+  (pre-existing, also on the normal route). Stop, file load, disable and forced drop all close
+  `completed`.
+- quit while running: exit 0, close `completed`.
+
+The stall itself (timeout path) is covered by fake-GPU tests only; a hung GPU was not provoked.
