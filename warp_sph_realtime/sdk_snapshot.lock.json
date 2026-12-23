@@ -7,7 +7,7 @@
     "_impl/backends/protocol.py": "b6382dd7490b0e21fa58960e4d923a956155dea29c4e8077cd78f939a0c7e86c",
     "_impl/blender_symbols.py": "3e0f5d892e1c9720910635617bd33330e4a5d0b763316de7b42c35ee6cd1071f",
     "_impl/blender_symbols_helper.py": "bdc56afbe65d77e8dd41a1a1c1daaa407172230e8cddd54e7a82e71850e7ca3b",
-    "_impl/direct_draw.py": "51606a04335d1bb8e16622e2b43f0de1bea780b417638dfe7c70f8415372a9d7",
+    "_impl/direct_draw.py": "1cfe6354aa4c23a4512158f4fbe059b576de6381d4dcb2e0d5a8c4e64e30e2e7",
     "_impl/mesh_preview.py": "c347c56cb6cae9cb09fc0205d46e0d771ed05b9c18f205ab09fa22601fa2bd6f",
     "_impl/particle_channels.py": "870938aea7932b6e6984131d13e176d02a68c0fd12539397e748058d010ab14e",
     "_impl/particle_frames.py": "3d8aa92ecaccb0fda23593c82abd04f6dde35b4cc6a9895645ad2bbb73119183",
@@ -44,6 +44,6 @@
   "pin_note": "Private SDK 0.2.0 with experimental writable direct draw; shared core unchanged at 1.4. No wheel built for this commit, no public SDK bundling or release promotion.",
   "schema_version": 1,
   "scope": "explicit paused native output only; not public v2/live transport activation",
-  "sdk_source_commit": "c9964e5c4c5515e4a84dea54d6ba5f59eae9f973",
+  "sdk_source_commit": "fbfb48d38fcaa6ecc36782bbdd9e10c76059b223",
   "wheel_sha256": null
 }
