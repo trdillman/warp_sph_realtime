@@ -57,7 +57,8 @@ def one(name, adaptive, spam, wait):
     begin = time.perf_counter()
     scene().frame_set(target)
     end = time.time() + 60
-    while s.timeline_status != f'Timeline frame {target}: ready' or s._output_pending:
+    # Not the status text: it says 'ready' for one tick only, then 'Paused'.
+    while s._timeline_seek_pending or s._timeline_elapsed + 1e-6 < FRAMES / 24 or s._output_pending:
         if not s.running or time.time() > end:
             raise RuntimeError(f'{name}: {s.last_error} {s.timeline_status}')
         if spam:
