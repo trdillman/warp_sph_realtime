@@ -24,6 +24,7 @@ import pytest
 from warp_sph_realtime.render import direct_renderer as dr
 from warp_sph_realtime.render import gpu_points as gp
 from warp_sph_realtime.render import gpu_ssfr as gs
+from warp_sph_realtime.render import gpu_surface as gsurf
 from warp_sph_realtime.render import ssfr_shaders as legacy
 
 GLSL_TYPES = {'FLOAT': 'float', 'VEC2': 'vec2', 'VEC3': 'vec3', 'VEC4': 'vec4', 'MAT4': 'mat4', 'INT': 'int',
@@ -67,6 +68,8 @@ def gpu_module_shaders() -> dict:
     """name -> recorded create info, straight from the renderers' own build code."""
     ssfr = gs.SSFRRenderer(_recording_gpu(), lambda *a: None)
     ssfr._build()
+    surface = gsurf.SurfaceRenderer(_recording_gpu(), lambda *a: None)
+    surface._build()
     points = gp.PointRenderer(_recording_gpu(), lambda *a: None)
     points._build()
     direct = dr.DirectRenderer(_recording_gpu(), lambda *a: None)
@@ -74,6 +77,7 @@ def gpu_module_shaders() -> dict:
     direct.ssfr._build()
     direct.points._build()
     return {**{f'ssfr_{name}': info for name, info in ssfr._shaders.items()}, 'points': points._shader,
+            **{f'surface_{name}': info for name, info in surface._shaders.items()},
             **{f'direct_{name}': direct.ssfr._shaders[name] for name in ('depth', 'thickness')},
             'direct_points': direct.points._shader}
 

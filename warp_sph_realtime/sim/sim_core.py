@@ -8,6 +8,7 @@ import warp as wp
 from ..scene.description import SceneDescription, rigid_key
 from .colliders import MeshSet, mesh_deep_signed_distance, mesh_signed_distance
 from .split import k_split
+from .surface import LiquidSurface
 from .time_step import SpeedFollower
 
 wp.init()
@@ -866,6 +867,8 @@ class RealtimeWCSPHSolver:
         self.emission_exhausted = False
         self._exhaustion_unreported = False
 
+        self.surface: LiquidSurface | None = None  # made by the first build_surface()
+
         # O(n) spatial hash grid (128^3 cells) of the raw solver. Scene mode (set_scene) uses the arrays below:
         # the particles' cells and sort order (twice the pool, as the radix sort needs) and each cell's range.
         self.cell_sorted = self.cell_order = self.cell_start = self.cell_end = None
@@ -1429,6 +1432,18 @@ class RealtimeWCSPHSolver:
         spacing = 0.5 * self.h / self.unit_scale
         wp.launch(k_split, dim=len(out), inputs=[positions, speeds, self.pid, len(out) // len(positions), spacing,
                                                  out, out_speeds], device=self.device)
+
+    def prepare_surface(self) -> LiquidSurface:
+        """The grid of build_surface(), in scene units: up to 24 bytes for each of its cells on the first call."""
+        if self.surface is None:
+            lower, upper = ([v / self.unit_scale for v in corner] for corner in (self.domain_min, self.domain_max))
+            self.surface = LiquidSurface(lower, upper, 0.5 * self.h / self.unit_scale, self.device)
+        return self.surface
+
+    def build_surface(self, positions: wp.array, out: wp.array, values: wp.array) -> int:
+        """Writes the liquid's surface around what copy_positions() wrote (sim/surface.py). Returns how many faces
+        to ask the GPU to draw."""
+        return self.prepare_surface().build(positions, out, values)
 
     def _sort_into_cells(self, n: int):
         """Sorts the first n (live) particles into pos_sorted / vel_sorted / pid_sorted by cell and records each

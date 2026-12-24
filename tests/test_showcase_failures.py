@@ -112,8 +112,8 @@ class RouteControls(unittest.TestCase):
                 patch.object(helper, "run"), \
                 patch.object(helper, "module", return_value=SimpleNamespace(GL_LABEL="gl_texture", VULKAN_LABEL="vk")):
             display = _load("showcase_display", ROOT / "examples/showcase/display.py")
-            for backend, expected in (("OPENGL", ("gl_texture", helper.GL_VBO_LABEL, helper.GL_VBO_LABEL)),
-                                      ("VULKAN", ("vk", "vk", "vk")), ("UNKNOWN", (None, None, None))):
+            for backend, expected in (("OPENGL", ("gl_texture", helper.GL_VBO_LABEL, helper.GL_VBO_LABEL, "gl_texture")),
+                                      ("VULKAN", ("vk",) * 4), ("UNKNOWN", (None,) * 4)):
                 self.assertEqual(tuple(display.expected_label(backend, mode) for mode in display.RENDER_MODES), expected)
 
     def test_wrong_route_and_disguised_readback_fail(self):

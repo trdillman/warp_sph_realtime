@@ -160,7 +160,7 @@ def test_split_oom_retries_one_copy_before_any_producer(monkeypatch, failing, me
     session = ts.open_session("OPENGL", 10, 1, create_gl=lambda n: counts.append(n) or Transport(),
                               alloc=lambda n: n, renderer_factory=Renderer, copies=8)
     assert counts == [10] and session.copies == 1
-    assert session._split is None and session.speeds is None
+    assert session._carried is None and session.speeds is None
 
 
 def test_opengl_capacity_refusal_remains_retryable():

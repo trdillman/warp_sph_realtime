@@ -1,11 +1,11 @@
-"""Viewport display (PR #6): the three render modes and the transport that carries particles to the viewport.
+"""Viewport display (PR #6): the four render modes and the transport that carries particles to the viewport.
 
-Loads the built-in Double Dam demo, then for Points, Spheres and SSFR Liquid: sets **Render Mode**, starts the
+Loads the built-in Double Dam demo, then for Points, Spheres, SSFR Liquid and Liquid Surface: sets **Render Mode**, starts the
 simulation, lets it run, pauses it and shows an overlay with the mode, the transport and the GPU backend. The
 transport is chosen at Start, so each mode gets its own Stop + Start.
 
 * Vulkan: Vulkan interop, a GPU copy with no CPU readback, for every mode.
-* OpenGL: Points use the OpenGL texture interop; Spheres and SSFR Liquid use the legacy VBO interop. Both are GPU
+* OpenGL: Points and Liquid Surface use the OpenGL texture interop; Spheres and SSFR Liquid use the legacy VBO interop. Both are GPU
   copies with no CPU readback.
 * If an interop cannot be used the add-on falls back to Readback (a CPU copy); the overlay says so.
 
@@ -22,8 +22,9 @@ import _showcase as sc  # noqa: E402
 
 DEMO = "DOUBLE_DAM_PILLARS"
 PARTICLES = 300_000
-RENDER_MODES = ("POINTS", "SPHERES", "SSFR_LIQUID")
-MODE_NAMES = {"POINTS": "Points", "SPHERES": "Spheres", "SSFR_LIQUID": "SSFR Liquid"}
+RENDER_MODES = ("POINTS", "SPHERES", "SSFR_LIQUID", "SURFACE")
+MODE_NAMES = {"POINTS": "Points", "SPHERES": "Spheres", "SSFR_LIQUID": "SSFR Liquid",
+              "SURFACE": "Liquid Surface"}
 WARMUP_STEPS = 150          # let the dams collapse a little before the screenshot
 
 
@@ -43,7 +44,7 @@ def build():
 def expected_label(backend: str, mode: str) -> str | None:
     labels = sc.module(".render.session")
     if backend == "OPENGL":
-        return labels.GL_LABEL if mode == "POINTS" else sc.GL_VBO_LABEL
+        return labels.GL_LABEL if mode in ("POINTS", "SURFACE") else sc.GL_VBO_LABEL
     return labels.VULKAN_LABEL if backend == "VULKAN" else None
 
 

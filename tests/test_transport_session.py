@@ -342,7 +342,7 @@ def create_gl(count):
 real_open = ts.open_session
 ts._device_values = lambda n: 'speeds'
 ts._device_positions = lambda n: 'split positions'
-def open_session(backend, count, window, *, interop_unavailable='', copies=1):
+def open_session(backend, count, window, *, interop_unavailable='', copies=1, surface=False):
     if FACTORY.open_error: raise FACTORY.open_error
     FACTORY.counts.append(count)
     return real_open(backend, count, window, interop_unavailable=interop_unavailable, resolve=resolve,

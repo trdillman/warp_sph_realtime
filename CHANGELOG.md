@@ -18,6 +18,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   fluid is slow and shorter during hard impacts, so the same splash needs fewer of them. The motion differs slightly from
   the fixed step. Playing the timeline again takes the same steps. Baking always uses the fixed step.
 
+- **Liquid Surface.** A new display mode that builds the liquid's surface as a mesh on the GPU, every time the picture
+  updates, and draws it with the liquid look. It has no speckle or pinholes, stays smooth from close up, and is colored by
+  the liquid's real thickness. The number of faces changes all the time without the CPU ever waiting for it. Choose it
+  before Start; afterwards you can switch to the other modes and back. It is display only: nothing is baked or added to
+  the scene. Direct Draw, the shared SDK and the CPU copy route show SSFR Liquid instead.
+
 - **Drawn per Particle.** Each simulated particle can be drawn as 4 or 8 smaller ones, so a 1 million particle simulation
   shows 4 million. They fill the volume around their particle, share its speed color and keep its liquid volume. The
   simulation and bakes are unchanged, and the finer look is not real detail: a lone droplet shows as a small clump. It is

@@ -42,6 +42,10 @@ RENDER_MODE_ITEMS = [
     ("SPHERES", "Shaded Sphere Impostors",
      "Single-pass eye-space shaded 3D spheres with per-fragment depth correction"),
     ("POINTS", "Raw Points (Max FPS)", "Fastest raw GL_POINTS mode for telemetry benchmarking"),
+    # Last: files store the position in this list.
+    ("SURFACE", "Liquid Surface (Mesh)",
+     "Builds the liquid's surface on the GPU for every frame: smoother than SSFR Liquid from close up and from any "
+     "angle, with the liquid's real thickness. Choose it before Start"),
 ]
 
 COLOR_BY_ITEMS = [

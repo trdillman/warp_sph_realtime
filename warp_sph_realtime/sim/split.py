@@ -18,6 +18,8 @@ def k_split(positions: wp.array[wp.vec3], speeds: wp.array[float], ids: wp.array
     if copies == 4:
         z = x * y  # every other corner of the cube
         reach = 0.2227 * spacing  # 4^(-1/3) of the spacing apart
+    if copies == 1:
+        reach = 0.0  # the particle itself
     seed = wp.rand_init(20261224, ids[i])
     turn = wp.normalize(wp.quat(wp.randn(seed), wp.randn(seed), wp.randn(seed), wp.randn(seed)))
     out[tid] = positions[i] + wp.quat_rotate(turn, reach * wp.vec3(x, y, z))
