@@ -28,7 +28,7 @@ This document compares the **WarpSPH Realtime** Blender 5.2+ extension architect
 
 ### Our Implementation (`sim_core.py`, `neighbor_rt.py`)
 * Uses strict 12-byte `wp.vec3` and 4-byte `float` SoA GPU buffers (`pos_sim`, `vel`, `pos_sorted`, `vel_sorted`, `density_sorted`).
-* Builds an $O(n)$ radix-sorted spatial hash grid (`wp.HashGrid(128, 128, 128)`) and executes `k_reorder_soa` every substep so neighbor lookups traverse `pos_sorted` contiguously, eliminating the turbulent L2 cache thrashing observed in unsorted GPU fluid solvers.
+* Radix-sorts the particles into a $128^3$ spatial hash grid (plain cell-range arrays in scene mode, `wp.HashGrid` in the raw solver) and reorders positions and velocities every substep so neighbor lookups traverse `pos_sorted` contiguously, eliminating the turbulent L2 cache thrashing observed in unsorted GPU fluid solvers.
 * Encapsulates the density, WCSPH pressure/viscosity, SDF obstacle collision, and copy-back passes inside a **Warp 1.16+ CUDA Graph (`wp.ScopedCapture` / `wp.capture_launch`)**.
 * Provides `NeighborSearchBackend` in `neighbor_rt.py` to allow swapping between uniform `wp.HashGrid` and BVH/RT-core query backends ([https://github.com/horizon-research/rtnn](https://github.com/horizon-research/rtnn)).
 

@@ -430,9 +430,79 @@ def collider_velocity(lin: wp.vec3, ang: wp.vec3, xform: wp.transform, x: wp.vec
     return lin + wp.cross(ang, x - wp.transform_get_translation(xform))
 
 
-@wp.kernel
+# Neighbour cells of the scene solver: the cells of wp.HashGrid(128, 128, 128) (same size, wrap-around and
+# order, so results are bit-identical), but as plain arrays. Particles are stored in cell order, so cells next
+# to each other in x are next to each other in memory, and the 27 cells around a particle are read as 9 rows.
+GRID_CELLS = 128
+GRID_CELL_BITS = 21  # a cell index is below 128^3
+
+
+@wp.func
+def wrap_cell(c: int) -> int:
+    return wp.max(c + 1048576, 0) & (GRID_CELLS - 1)
+
+
+@wp.func
+def cell_coordinate(x: float, h: float) -> int:
+    return int(wp.floor(x * (1.0 / h)))
+
+
+@wp.kernel(enable_backward=False)
+def k_cell_of_particle(pos: wp.array[wp.vec3], h: float, cell: wp.array[wp.int32], order: wp.array[wp.int32]):
+    tid = int(wp.tid())
+    x = pos[tid]
+    cell[tid] = (wrap_cell(cell_coordinate(x[2], h)) * GRID_CELLS + wrap_cell(cell_coordinate(x[1], h))) * GRID_CELLS \
+        + wrap_cell(cell_coordinate(x[0], h))
+    order[tid] = tid
+
+
+@wp.kernel(enable_backward=False)
+def k_reorder_soa_cells(
+    order: wp.array[wp.int32],
+    pos_in: wp.array[wp.vec3],
+    vel_in: wp.array[wp.vec3],
+    id_in: wp.array[wp.int32],
+    pos_sorted: wp.array[wp.vec3],
+    vel_sorted: wp.array[wp.vec3],
+    id_sorted: wp.array[wp.int32],
+):
+    """k_reorder_soa_id for the scene solver's own cell order."""
+    tid = int(wp.tid())
+    src_i = order[tid]
+    pos_sorted[tid] = pos_in[src_i]
+    vel_sorted[tid] = vel_in[src_i]
+    id_sorted[tid] = id_in[src_i]
+
+
+@wp.kernel(enable_backward=False)
+def k_mark_cells(cell: wp.array[wp.int32], count: int, cell_start: wp.array[wp.int32], cell_end: wp.array[wp.int32]):
+    """First and one-past-last sorted particle of every occupied cell (empty cells stay 0, 0)."""
+    tid = int(wp.tid())
+    c = cell[tid]
+    if tid == 0 or cell[tid - 1] != c:
+        cell_start[c] = tid
+    if tid == count - 1 or cell[tid + 1] != c:
+        cell_end[c] = tid + 1
+
+
+@wp.func
+def cells_span(cell_start: wp.array[wp.int32], cell_end: wp.array[wp.int32], first: int, last: int) -> wp.vec2i:
+    """The sorted particles in cells first..last, which are stored without gaps."""
+    lo = int(0)
+    hi = int(0)
+    for c in range(first, last + 1):
+        end = cell_end[c]
+        if end > 0:
+            if hi == 0:
+                lo = cell_start[c]
+            hi = end
+    return wp.vec2i(lo, hi)
+
+
+@wp.kernel(enable_backward=False)
 def k_scene_density(
-    grid: wp.uint64,
+    cell_start: wp.array[wp.int32],
+    cell_end: wp.array[wp.int32],
     pos_sorted: wp.array[wp.vec3],
     density_sorted: wp.array[float],
     mass: float,
@@ -447,12 +517,29 @@ def k_scene_density(
     tid = int(wp.tid())
     if tid >= active[0]:
         return
-    density_sorted[tid] = wp.max(particle_density(grid, pos_sorted, pos_sorted[tid], mass, h), rest_density)
+    xi = pos_sorted[tid]
+    x0 = wrap_cell(cell_coordinate(xi[0] - h, h))
+    x1 = wrap_cell(cell_coordinate(xi[0] + h, h))
+    rho = float(0.0)
+    for z in range(cell_coordinate(xi[2] - h, h), cell_coordinate(xi[2] + h, h) + 1):
+        for y in range(cell_coordinate(xi[1] - h, h), cell_coordinate(xi[1] + h, h) + 1):
+            row = (wrap_cell(z) * GRID_CELLS + wrap_cell(y)) * GRID_CELLS
+            # A row that wraps round the grid edge is two stretches of cells: x0..127, then 0..x1.
+            for part in range(wp.where(x0 <= x1, 1, 2)):
+                first = wp.where(part == 0, x0, 0)
+                last = wp.where(x0 <= x1 or part == 1, x1, GRID_CELLS - 1)
+                span = cells_span(cell_start, cell_end, row + first, row + last)
+                for j in range(span[0], span[1]):
+                    r = wp.length(xi - pos_sorted[j])
+                    if r < h:
+                        rho += mass * cubic_spline_kernel(r, h)
+    density_sorted[tid] = wp.max(rho, rest_density)
 
 
-@wp.kernel
+@wp.kernel(enable_backward=False)
 def k_scene_forces(
-    grid: wp.uint64,
+    cell_start: wp.array[wp.int32],
+    cell_end: wp.array[wp.int32],
     pos_sorted: wp.array[wp.vec3],
     vel_sorted: wp.array[wp.vec3],
     density_sorted: wp.array[float],
@@ -474,16 +561,44 @@ def k_scene_forces(
     Like k_wcsph_forces_and_copyback without the analytic obstacles; k_scene_boundaries then applies
     the colliders and the hard domain clamp. Colliders are a separate kernel so their mesh-query code
     does not raise the register use (and lower the occupancy) of the neighbour loop. The legacy kernel
-    is left untouched because the experimental differentiable code launches it.
+    and particle_forces are left untouched because the experimental differentiable code launches them;
+    the pair forces below are the same expressions in the same order, so the rounding is the same too.
     """
     tid = int(wp.tid())
     if tid >= active[0]:
         return
     xi = pos_sorted[tid]
     vi = vel_sorted[tid]
-    f_pressure, f_visc = particle_forces(grid, pos_sorted, vel_sorted, density_sorted,
-                                         mass, h, rest_density, stiffness, viscosity, 0, tid)
+    rho_i = density_sorted[tid]
+    p_i = stiffness * (wp.pow(rho_i / rest_density, 7.0) - 1.0)
     sound_speed = wp.sqrt(7.0 * stiffness / rest_density)
+
+    f_pressure = wp.vec3(0.0, 0.0, 0.0)
+    f_visc = wp.vec3(0.0, 0.0, 0.0)
+    x0 = wrap_cell(cell_coordinate(xi[0] - h, h))
+    x1 = wrap_cell(cell_coordinate(xi[0] + h, h))
+    for z in range(cell_coordinate(xi[2] - h, h), cell_coordinate(xi[2] + h, h) + 1):
+        for y in range(cell_coordinate(xi[1] - h, h), cell_coordinate(xi[1] + h, h) + 1):
+            row = (wrap_cell(z) * GRID_CELLS + wrap_cell(y)) * GRID_CELLS
+            for part in range(wp.where(x0 <= x1, 1, 2)):
+                first = wp.where(part == 0, x0, 0)
+                last = wp.where(x0 <= x1 or part == 1, x1, GRID_CELLS - 1)
+                span = cells_span(cell_start, cell_end, row + first, row + last)
+                for j in range(span[0], span[1]):
+                    diff = xi - pos_sorted[j]
+                    r = wp.length(diff)
+                    if r < h and r > 1e-6:  # skips the particle itself too
+                        vj = vel_sorted[j]
+                        rho_j = density_sorted[j]
+                        p_j = stiffness * (wp.pow(rho_j / rest_density, 7.0) - 1.0)
+                        grad_w = cubic_spline_grad(diff, r, h)
+                        f_pressure -= mass * mass * (p_i / (rho_i * rho_i) + p_j / (rho_j * rho_j)) * grad_w
+                        f_visc += viscosity * mass * ((vj - vi) / rho_j) * cubic_spline_kernel(r, h)
+                        vr = wp.dot(vi - vj, diff)
+                        if vr < 0.0:
+                            mu = h * vr / (r * r + 0.01 * h * h)
+                            pi_ij = -ARTIFICIAL_VISCOSITY_ALPHA * sound_speed * mu / (0.5 * (rho_i + rho_j))
+                            f_visc -= mass * mass * pi_ij * grad_w
     acc = (f_pressure + f_visc) / mass + gravity
 
     r0 = 0.5 * h
@@ -741,7 +856,9 @@ class RealtimeWCSPHSolver:
         self.emission_exhausted = False
         self._exhaustion_unreported = False
 
-        # O(n) spatial hash grid (128^3 cells)
+        # O(n) spatial hash grid (128^3 cells) of the raw solver. Scene mode (set_scene) uses the arrays below:
+        # the particles' cells and sort order (twice the pool, as the radix sort needs) and each cell's range.
+        self.cell_sorted = self.cell_order = self.cell_start = self.cell_end = None
         self.grid = wp.HashGrid(128, 128, 128, device=self.device)
 
         # Primary SoA GPU Buffers
@@ -895,7 +1012,7 @@ class RealtimeWCSPHSolver:
             wp.launch(
                 kernel=k_scene_density,
                 dim=self.num_particles,
-                inputs=[self.grid.id, self.pos_sorted, self.density_sorted,
+                inputs=[self.cell_start, self.cell_end, self.pos_sorted, self.density_sorted,
                         self.mass, self.h, self.rest_density, self.active],
                 device=self.device,
             )
@@ -903,7 +1020,7 @@ class RealtimeWCSPHSolver:
                 kernel=k_scene_forces,
                 dim=self.num_particles,
                 inputs=[
-                    self.grid.id, self.pos_sorted, self.vel_sorted, self.density_sorted,
+                    self.cell_start, self.cell_end, self.pos_sorted, self.vel_sorted, self.density_sorted,
                     self.pos_sim, self.vel, self.mass, self.h, self.rest_density,
                     self.stiffness, self.effective_viscosity, self.dt, self.domain_min, self.domain_max,
                     self.gravity, self.active,
@@ -989,8 +1106,10 @@ class RealtimeWCSPHSolver:
         # The placed particles keep ids [0, active_count) from construction; emitted ones count on from there.
         self._next_id = self.active_count
         self._setup_emitters(desc)
-        if self._emitters:
-            self.grid.reserve(self.num_particles)  # the grid never grows while the pool fills
+        if self.cell_start is None:
+            n, cells = self.num_particles, GRID_CELLS ** 3
+            self.cell_sorted, self.cell_order = (wp.zeros(2 * n, dtype=wp.int32, device=device) for _ in range(2))
+            self.cell_start, self.cell_end = (wp.zeros(cells, dtype=wp.int32, device=device) for _ in range(2))
         self.scene_mode = True
         self.collider_radius = self.h  # re-derived in set_particle_spacing
         self.boundary_fingerprint = desc.boundary_fingerprint()  # bake signature: colliders, emitters, domain
@@ -1218,6 +1337,8 @@ class RealtimeWCSPHSolver:
 
     def get_vram_usage_mb(self) -> float:
         bytes_per_particle = (5 * 12) + 4 + 12 + 2 * 4  # + pid and pid_sorted
+        if self.scene_mode:
+            bytes_per_particle += 4 * 4  # cell_sorted and cell_order, both twice the pool
         return (self.num_particles * bytes_per_particle) / (1024.0 * 1024.0)
 
     def copy_positions(self, out: wp.array):
@@ -1227,6 +1348,23 @@ class RealtimeWCSPHSolver:
         else:
             wp.launch(k_scale_copy, dim=self.num_particles, inputs=[self.pos_sim, out, 1.0 / self.unit_scale],
                       device=self.device)
+
+    def _sort_into_cells(self, n: int):
+        """Sorts the first n (live) particles into pos_sorted / vel_sorted / pid_sorted by cell and records each
+        cell's range. Stable, so equal cells keep the order wp.HashGrid would give. Allocates nothing itself; the
+        radix sort keeps scratch memory of its own, so this stays outside the captured graph."""
+        assert self.cell_start is not None and self.cell_end is not None
+        wp.launch(k_cell_of_particle, dim=n, inputs=[self.pos_sim, self.h, self.cell_sorted, self.cell_order],
+                  device=self.device)
+        with wp.ScopedDevice(self.device):  # Warp before 1.20 sorts on the current device, not the arrays' one
+            wp.utils.radix_sort_pairs(self.cell_sorted, self.cell_order, n, end_bit=GRID_CELL_BITS)
+        wp.launch(k_reorder_soa_cells, dim=n, inputs=[
+            self.cell_order, self.pos_sim, self.vel, self.pid, self.pos_sorted, self.vel_sorted, self.pid_sorted],
+            device=self.device)
+        self.cell_start.zero_()
+        self.cell_end.zero_()
+        wp.launch(k_mark_cells, dim=n, inputs=[self.cell_sorted, n, self.cell_start, self.cell_end],
+                  device=self.device)
 
     def step(self, pos_vbo_wp: wp.array, use_graph: bool = True):
         lent = self._lent is not None
@@ -1241,25 +1379,23 @@ class RealtimeWCSPHSolver:
                     self._emit()
                 self._update_colliders()
                 n = self.active_count
-            # Only the live particles are hashed and sorted; views share memory, nothing is allocated.
-            pos = self.pos_sim if n == self.num_particles else self.pos_sim[:n]
-            pos_sorted = self.pos_sorted if n == self.num_particles else self.pos_sorted[:n]
             if n > 0:
-                self.grid.build(points=pos, radius=self.h)
-
-                wp.launch(
-                    kernel=k_reorder_soa_id,
-                    dim=n,
-                    inputs=[self.grid.id, self.pos_sim, self.vel, self.pid,
-                            self.pos_sorted, self.vel_sorted, self.pid_sorted],
-                    device=self.device,
-                )
+                if self.scene_mode:
+                    self._sort_into_cells(n)
+                else:
+                    self.grid.build(points=self.pos_sim, radius=self.h)
+                    wp.launch(
+                        kernel=k_reorder_soa_id,
+                        dim=n,
+                        inputs=[self.grid.id, self.pos_sim, self.vel, self.pid,
+                                self.pos_sorted, self.vel_sorted, self.pid_sorted],
+                        device=self.device,
+                    )
+                    self.grid.build(points=self.pos_sorted, radius=self.h)
                 # pos_sim / vel leave this substep in sorted order, so the sorted ids become the ids. A swap,
                 # not a copy: the id arrays are never captured in the CUDA graph. Only [0, n) is meaningful
                 # after the swap; k_emit writes the ids of the slots it activates.
                 self.pid, self.pid_sorted = self.pid_sorted, self.pid
-
-                self.grid.build(points=pos_sorted, radius=self.h)
 
             if lent and substep == 0:
                 self.pos_sim = pos_vbo_wp  # the old positions are read by now; from here only the target is written

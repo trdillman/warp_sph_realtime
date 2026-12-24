@@ -16,9 +16,9 @@ Deliver a real-time, multi-million-particle fluid simulation extension for **Ble
 | `pos_sorted` | `wp.vec3` (`float3`) | 12 B | CUDA (`cuda:0`) | Cell-sorted positions for coalesced L2 reads |
 | `vel_sorted` | `wp.vec3` (`float3`) | 12 B | CUDA (`cuda:0`) | Cell-sorted velocities for coalesced L2 reads |
 | `density_sorted` | `float` (`float32`) | 4 B | CUDA (`cuda:0`) | Cell-sorted SPH density ($\rho_i$) |
-| `grid` (`wp.HashGrid`) | `uint32` / `uint64` | ~12 B | CUDA (`cuda:0`) | $128^3$ spatial hash & prefix scan offsets |
+| `cell_sorted`, `cell_order` | `int32` | 16 B | CUDA (`cuda:0`) | Cell of each particle and sort order (double length for the radix sort); plus $128^3$ `cell_start` / `cell_end` (16 MB) |
 
-* **Total SoA Footprint:** ~76 bytes/particle (~72.5 MB at 1M particles; ~290.0 MB at 4M particles).
+* **Total SoA Footprint:** ~80 bytes/particle for the buffers above (~76 MB at 1M particles; ~305 MB at 4M particles).
 
 ### 2.2 Mathematical Formulation
 * **Smoothing Kernel:** 3D Cubic Spline $W(\mathbf{x}_i - \mathbf{x}_j, h)$ with compact support radius $h = 0.04\text{ m}$.

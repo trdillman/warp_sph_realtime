@@ -21,7 +21,8 @@ _GRID_DIMS = (128, 128, 128)
 _FIELDS = frozenset({
     '_cache_initial_provenance', '_emitters', '_exhaustion_unreported', '_key_frames', '_key_p', '_key_q',
     '_motion_collider', '_motions', '_next_id', '_viscosity_cap_reported',
-    'active', 'active_count', 'boundary_fingerprint', 'cfl_factor', 'collider_ang',
+    'active', 'active_count', 'boundary_fingerprint', 'cell_end',
+    'cell_order', 'cell_sorted', 'cell_start', 'cfl_factor', 'collider_ang',
     'collider_lin', 'collider_radius', 'collider_xform', 'colliders', 'cuda_graph',
     'density_sorted', 'device', 'domain_max', 'domain_min', 'dt', 'emission_exhausted',
     'enable_obstacles', 'fps', 'gravity', 'grid', 'h', 'mass', 'max_dt', 'nozzle_pos',
@@ -89,7 +90,8 @@ def _admit(wp, source, expected_type, max_clone_bytes):
     # point-cell and point-ID arrays allocated at 1.5x reserved point capacity.
     # Explicit conservative radix workspace allowance is charged too. This is
     # an admission estimate, not a claim about driver/module/global allocations.
-    grid_bytes = 2 * math.prod(_GRID_DIMS) * 4 + 4 * (n * 3 // 2) * 4
+    # Scene mode never builds the grid: its own cell arrays are in array_bytes.
+    grid_bytes = 2 * math.prod(_GRID_DIMS) * 4 + (0 if source.scene_mode else 4 * (n * 3 // 2) * 4)
     scratch_reservation = max(n * 64, 1 << 20)
     estimate = array_bytes + n * 12 + grid_bytes + scratch_reservation
     if estimate > max_clone_bytes:
@@ -137,7 +139,8 @@ class SolverReplay:
                     setattr(clone, name, value)
                 clone.cuda_graph = None
                 clone.grid = wp.HashGrid(*_GRID_DIMS, device=source.device)
-                clone.grid.reserve(source.num_particles)
+                if not source.scene_mode:
+                    clone.grid.reserve(source.num_particles)
                 obj.output = wp.empty(source.num_particles, dtype=wp.vec3, device=source.device)
             # Snapshot copying must finish before the live owner may resume.
             wp.synchronize_stream(obj._stream)
