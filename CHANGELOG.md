@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   working mid-run. A bake runs on the normal route. A second Blender window shows no particles in this mode.
 
 ### Changed
+- **Faster solver, same results.** Neighbouring particles are now read in longer runs of memory, and the particles are
+  sorted once per substep instead of twice. A timeline frame of the pillars demo in Blender took 0.34 s instead of 0.59 s
+  at 1 million particles and 3.7 s instead of 5.3 s at 4 million (RTX 4080 SUPER). Positions, velocities and ids are
+  bit-identical to before.
 - **Works with the Warp that ships inside Blender.** Stock Blender 5.2 includes Warp 1.18.0 in its own site-packages.
   The add-on now uses that copy as is (read-only, nothing to download or install) when it is a supported version
   (1.18.x, 1.19.x or 1.20.x) and lives inside the Blender install or in the wheels Blender itself manages for
