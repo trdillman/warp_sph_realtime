@@ -7,6 +7,7 @@ import warp as wp
 
 from ..scene.description import SceneDescription, rigid_key
 from .colliders import MeshSet, mesh_deep_signed_distance, mesh_signed_distance
+from .split import k_split
 from .time_step import SpeedFollower
 
 wp.init()
@@ -1410,6 +1411,13 @@ class RealtimeWCSPHSolver:
     def copy_speeds(self, out: wp.array):
         """Writes each particle's speed (m/s) to `out`, in the order of `copy_positions`."""
         wp.launch(k_speed, dim=self.num_particles, inputs=[self.vel, out], device=self.device)
+
+    def split_particles(self, positions: wp.array, speeds: wp.array, out: wp.array, out_speeds: wp.array):
+        """Fills `out` and `out_speeds` with several smaller particles per simulated one (sim/split.py), from what
+        copy_positions() and copy_speeds() wrote. How many follows from the lengths."""
+        spacing = 0.5 * self.h / self.unit_scale
+        wp.launch(k_split, dim=len(out), inputs=[positions, speeds, self.pid, len(out) // len(positions), spacing,
+                                                 out, out_speeds], device=self.device)
 
     def _sort_into_cells(self, n: int):
         """Sorts the first n (live) particles into pos_sorted / vel_sorted / pid_sorted by cell and records each

@@ -299,6 +299,7 @@ class Solver:
     def get_vram_usage_mb(self): return 1.0
     def copy_positions(self, out): pass
     def copy_speeds(self, out): pass
+    def split_particles(self, *arrays): pass
     def collider_frames_needed(self): return []  # no animated colliders
     step_error = None
     def step(self, out, use_graph=True):
@@ -340,7 +341,7 @@ def create_gl(count):
     return Transport(True)
 real_open = ts.open_session
 ts._device_values = lambda n: 'speeds'
-def open_session(backend, count, window, *, interop_unavailable=''):
+def open_session(backend, count, window, *, interop_unavailable='', copies=1):
     if FACTORY.open_error: raise FACTORY.open_error
     FACTORY.counts.append(count)
     return real_open(backend, count, window, interop_unavailable=interop_unavailable, resolve=resolve,

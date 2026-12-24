@@ -114,7 +114,7 @@ class InteropBridge:
             return False
         return self._native.can_publish()
 
-    def tick(self, produce, _speeds=None):
+    def tick(self, produce, _speeds=None, _split=None):
         """The existing solver callback executes only after source/slot admission."""
         if not self.can_publish():
             self.waits += 1

@@ -18,6 +18,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   fluid is slow and shorter during hard impacts, so the same splash needs fewer of them. The motion differs slightly from
   the fixed step. Playing the timeline again takes the same steps. Baking always uses the fixed step.
 
+- **Drawn per Particle.** Each simulated particle can be drawn as 4 or 8 smaller ones, so a 1 million particle simulation
+  shows 4 million. They fill the volume around their particle, share its speed color and keep its liquid volume. The
+  simulation and bakes are unchanged, and the finer look is not real detail: a lone droplet shows as a small clump. It is
+  chosen before Start, draws at most 4.2 million particles, and does not combine with Direct Draw or the shared SDK output.
+
 - **Color particles by speed.** *Color By > Speed* in the Points and Spheres modes draws slow particles blue and fast ones
   white. The speed travels with each particle's position in a number that was unused, so nothing extra is copied. Direct
   Draw, the shared SDK output and the older OpenGL route keep one color. Shared core 1.6; the SDK submodule moves to
