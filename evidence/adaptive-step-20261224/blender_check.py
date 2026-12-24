@@ -1,5 +1,5 @@
 # ruff: noqa: F821
-"""Adaptive Time Step in the installed add-on: same clock, repeatable, live switch, direct draw, bake, speed.
+"""Adaptive Time Step in the installed add-on: same clock, repeatable, live switch, direct draw, bake. Speed: pace_check.py.
 
 DD_HELPERS: evidence/several-windows-20261224/windows_check.py. Vulkan, one window."""
 import hashlib
@@ -115,16 +115,6 @@ def bake_check():
     yield from ended('bake_stop')
 
 
-def timing():
-    """One second of the pillars demo at 1 million particles, both ways, twice."""
-    R['timing'] = []
-    for adaptive in (False, True, True, False):
-        r = yield from run(False, adaptive, frames=24, count=1_000_000)
-        R['timing'].append({'adaptive': adaptive, **r})
-        note(f"timing {R['timing'][-1]}")
-        yield from stop()
-
-
 def main():
     import addon_utils
     addon_utils.enable(MOD, default_set=True)
@@ -140,7 +130,6 @@ def main():
     state = yield from guard('live', live_checks())
     yield from guard('direct', direct_checks(state))
     yield from guard('bake', bake_check())
-    yield from guard('timing', timing())
     R['status'] = 'PASS' if R['checks'] and all(c['ok'] for c in R['checks'].values()) else 'FAIL'
     save()
 
