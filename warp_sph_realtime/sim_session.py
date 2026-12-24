@@ -464,6 +464,7 @@ class SimSession:
         self.start_frame = int(getattr(scene, "frame_current", 1))
         self._timeline_target = self.start_frame
         self._timeline_elapsed = 0.0
+        self._held_batch = (0, 0.0)  # solver calls and seconds stepped since the last publication
         render = getattr(scene, 'render', None)
         # Scene construction accepts this rate. Demo solvers keep a legacy
         # hardcoded fps field, so it is not authority for the timeline clock.
@@ -837,6 +838,7 @@ class SimSession:
             self._timeline_seek_pending = seek_pending
             self.paused = not playing
             if not playing and not seek_pending:
+                self._show_held()
                 elapsed = getattr(self, '_timeline_elapsed', 0.0)
                 self.timeline_status = f"Paused: playhead {target}, simulated {elapsed:.3f} s"
                 _redraw_views(screen)
@@ -859,6 +861,7 @@ class SimSession:
                 _redraw_views(screen)
                 return True
             if not pending:
+                self._show_held()
                 self._timeline_seek_pending = False
                 self.step_once = False
                 self.timeline_status = f"Timeline frame {target}: ready"
@@ -874,9 +877,14 @@ class SimSession:
         self.solver.substeps = settings.substeps
         solver, use_graph = self.solver, settings.use_cuda_graph
         taken, advanced = 0, 0.0  # solver calls and the simulated seconds they covered
+        # An adaptive step waits for the GPU, so the time limit below ends its batch after a few calls. Drawing that
+        # often costs more than the longer steps save: keep the batch open and go on with it on the next tick.
+        can_hold = solver.adaptive_step and getattr(self.session, 'can_hold', False)
+        held_calls, held_seconds = getattr(self, '_held_batch', (0, 0.0))
+        holding = False
 
         def produce(out):
-            nonlocal taken, advanced
+            nonlocal taken, advanced, holding
             # Admission belongs to the transport. Once admitted, amortize output
             # over at most one timeline frame (plus <one step of rounding), with
             # hard step and host-time caps so input events regain control.
@@ -896,13 +904,16 @@ class SimSession:
                 advanced += float(solver.dt) * solver.substeps  # an adaptive step picks the next dt as it returns
                 solver.step(out, use_graph=use_graph)
                 taken += 1
-                if not timeline_bound or taken >= LIVE_MAX_STEPS:
+                if not timeline_bound or held_calls + taken >= LIVE_MAX_STEPS:
                     break
-                if (advanced + 1e-10 >= 1.0 / fps
-                        or time.perf_counter() - begin >= LIVE_CHUNK_S
+                if (held_seconds + advanced + 1e-10 >= 1.0 / fps
                         or not needs_step(target, self.start_frame, fps,
                                           elapsed + advanced, float(solver.dt) * solver.substeps)):
                     break
+                if time.perf_counter() - begin >= LIVE_CHUNK_S:
+                    holding = can_hold
+                    break
+            return transport_session.HOLD if holding else None
 
         try:
             if self.session is not None:
@@ -943,6 +954,7 @@ class SimSession:
             # A transport may admit compute then defer its final publication.
             # Retain the advanced clock and retry output without repeating physics.
             self._output_pending = not stepped
+            self._held_batch = (held_calls + taken, held_seconds + advanced) if holding else (0, 0.0)
         if getattr(solver, "emission_exhausted", False) and solver.take_exhaustion_notice():
             report({'WARNING'}, "WarpSPH: particle budget reached; emitters stopped (raise Max Particles)")
 
@@ -950,6 +962,12 @@ class SimSession:
         if self.session is None or self.session.take_new_frame():
             _redraw_views(screen)
         return True
+
+    def _show_held(self):
+        """Pausing inside a batch: the next tick publishes the state it reached."""
+        if getattr(self, '_held_batch', (0, 0.0))[0]:
+            self._held_batch = (0, 0.0)
+            self._output_pending = True
 
     def _sync_colliders(self, solver):
         tracker = self.tracker

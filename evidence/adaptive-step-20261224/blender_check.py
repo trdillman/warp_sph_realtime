@@ -103,8 +103,8 @@ def bake_check():
     yield from start()
     with ctx():
         bpy.ops.wm.warp_sph_bake('EXEC_DEFAULT')
-    yield from pause(0.3)
-    dt = (sess().solver.dt, sess().solver.fixed_dt, sess().solver.adaptive_step)
+    dt = (sess().solver.dt, sess().solver.fixed_dt, sess().solver.adaptive_step)  # at once: the bake is short
+    note(f'bake running at sample: {sess().bake is not None}')
     end = time.time() + 60
     while sess().bake is not None and time.time() < end:
         redraw()

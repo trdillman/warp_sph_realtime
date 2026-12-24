@@ -170,6 +170,13 @@ class SessionTickCloseTest(unittest.TestCase):
         self.assertTrue(s.tick(produced.append))
         self.assertEqual((produced, s.transport.published), ([['p']], 1))
 
+    def test_a_held_batch_is_not_published(self):
+        s = ts.TransportSession(FakeTransport(), ['p'], FakeRenderer(), 'VULKAN')
+        self.assertTrue(s.tick(lambda out: ts.HOLD, lambda out: self.fail('no speeds without a publication')))
+        self.assertEqual((s.transport.published, s.take_new_frame()), (0, False))
+        self.assertTrue(s.tick(lambda out: None))
+        self.assertEqual(s.transport.published, 1)
+
     def test_produce_error_is_fatal(self):
         s = ts.TransportSession(FakeTransport(), ['p'], FakeRenderer(), 'VULKAN')
         def produce(out):
