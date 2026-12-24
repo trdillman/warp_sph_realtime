@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   buffer), takes its own memory back before the buffers are freed, and moves to the normal route if direct draw stops
   working mid-run. A bake runs on the normal route. A second Blender window shows no particles in this mode.
 
+- **Adaptive Time Step.** An option under *Simulation Speed vs. Stability*, off by default. Steps get longer while the
+  fluid is slow and shorter during hard impacts, so the same splash needs fewer of them. The motion differs slightly from
+  the fixed step. Playing the timeline again takes the same steps. Baking always uses the fixed step.
+
 - **Color particles by speed.** *Color By > Speed* in the Points and Spheres modes draws slow particles blue and fast ones
   white. The speed travels with each particle's position in a number that was unused, so nothing extra is copied. Direct
   Draw, the shared SDK output and the older OpenGL route keep one color. Shared core 1.6; the SDK submodule moves to

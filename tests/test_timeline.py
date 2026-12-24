@@ -216,7 +216,20 @@ assert rt.solver.steps==43,'hard cap must limit to16 even when CPU clock is froz
 Solver.dt=0.005  # one frame needs5steps, stop at <one-step overshoot
 rt.tick(ctx,lambda *a:None)
 assert rt.solver.steps==48
+# An adaptive step changes dt as each call returns: the clock adds what every call really covered.
 real_step=rt.solver.step
+sizes=iter([0.004,0.006,0.008]+[0.005]*20)
+def adapting(out,use_graph=True):
+    real_step(out,use_graph=use_graph)
+    Solver.dt=next(sizes)
+rt.solver.step=adapting
+rt._timeline_elapsed=98/24  # playhead 100 is one frame away
+rt.tick(ctx,lambda *a:None)
+assert rt.solver.steps==52,rt.solver.steps  # 10+8+12+16 ms pass the frame's 41.7 ms
+assert abs(rt._timeline_elapsed-98/24-0.046)<1e-10,rt._timeline_elapsed
+rt.solver.steps=48
+rt.solver.step=real_step
+rt._timeline_elapsed=0
 def expensive(out,use_graph=True):
     real_step(out,use_graph=use_graph)
     clock[0]+=0.02

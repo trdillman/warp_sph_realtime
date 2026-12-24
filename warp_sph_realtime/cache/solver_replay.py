@@ -25,7 +25,7 @@ _FIELDS = frozenset({
     'cell_order', 'cell_sorted', 'cell_start', 'cfl_factor', 'collider_ang',
     'collider_lin', 'collider_radius', 'collider_xform', 'colliders', 'cuda_graph',
     'density_sorted', 'device', 'domain_max', 'domain_min', 'dt', 'emission_exhausted',
-    'enable_obstacles', 'fps', 'gravity', 'grid', 'h', 'mass', 'max_dt', 'nozzle_pos',
+    'enable_obstacles', 'follower', 'fps', 'gravity', 'grid', 'h', 'mass', 'max_dt', 'nozzle_pos',
     'nozzle_vel', 'num_particles', 'pid', 'pid_sorted', 'pos_sim', 'pos_sorted',
     'rest_density', 'scene_mode', 'sim_time', 'start_frame', 'stiffness', 'substeps',
     'unit_scale', 'vel', 'vel_sorted', 'viscosity',
@@ -119,7 +119,7 @@ class SolverReplay:
         obj._closed = ''
         obj.estimated_bytes = estimated
         obj.initial_time_s = float(source.sim_time)
-        obj.base_dt = float(source.dt)
+        obj.base_dt = float(source.fixed_dt)  # an adaptive step was chosen for the live state only
         obj.steps_advanced = 0
         try:
             obj._stream = wp.Stream(source.device)
@@ -128,7 +128,7 @@ class SolverReplay:
                 clone = object.__new__(expected_type)
                 obj.solver = clone
                 for name, value in vars(source).items():
-                    if name in ('grid', 'cuda_graph'):
+                    if name in ('grid', 'cuda_graph', 'follower'):
                         continue
                     if isinstance(value, wp.array):
                         value = wp.clone(value)
@@ -137,7 +137,8 @@ class SolverReplay:
                     elif name != 'colliders':
                         value = copy.deepcopy(value)
                     setattr(clone, name, value)
-                clone.cuda_graph = None
+                clone.cuda_graph = clone.follower = None
+                clone.dt = obj.base_dt
                 clone.grid = wp.HashGrid(*_GRID_DIMS, device=source.device)
                 if not source.scene_mode:
                     clone.grid.reserve(source.num_particles)

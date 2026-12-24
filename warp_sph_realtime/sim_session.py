@@ -98,9 +98,9 @@ def _redraw_views(screen):
 
 
 def physics_changed(solver, settings) -> bool:
-    """True when the solver's stiffness, CFL factor or viscosity differs from the scene settings."""
+    """True when the solver's stiffness, time step settings or viscosity differ from the scene settings."""
     return (solver.stiffness != stiffness_pa(settings) or solver.cfl_factor != settings.time_step_scale
-            or solver.viscosity != settings.viscosity)
+            or solver.viscosity != settings.viscosity or solver.adaptive_step != settings.adaptive_step)
 
 
 def apply_physics(solver, settings):
@@ -109,6 +109,7 @@ def apply_physics(solver, settings):
     solver.cfl_factor = settings.time_step_scale
     solver.viscosity = settings.viscosity
     solver.update_time_step()
+    solver.set_adaptive_step(settings.adaptive_step)
 
 
 class SimSession:
@@ -295,7 +296,7 @@ class SimSession:
             solver = runtime.RealtimeWCSPHSolver.from_scene(
                 desc, spacing, substeps=settings.substeps,
                 stiffness=stiffness_pa(settings), cfl_factor=settings.time_step_scale,
-                viscosity=settings.viscosity)
+                viscosity=settings.viscosity, adaptive_step=settings.adaptive_step)
             solver._cache_initial_provenance = scene_provenance(desc, spacing=spacing)
             return solver
         except (SceneValidationError, SceneFillError) as exc:
@@ -317,6 +318,7 @@ class SimSession:
         solver.viscosity = settings.viscosity
         # Initialize GPU SoA particle distribution for the chosen demo
         runtime.launch_demo_scene_init(solver, demo_type)
+        solver.set_adaptive_step(settings.adaptive_step)
         solver.rebuild_cuda_graph()
         return solver
 
@@ -840,6 +842,8 @@ class SimSession:
                 _redraw_views(screen)
                 return True
             fps = self._timeline_fps or self.scene.render.fps / self.scene.render.fps_base
+            self.solver.substeps = settings.substeps
+            self.solver.limit_adaptive_call(1.0 / fps)
             step_seconds = float(self.solver.dt) * int(settings.substeps)
             try:
                 pending = needs_step(target, self.start_frame, fps,
@@ -869,10 +873,10 @@ class SimSession:
 
         self.solver.substeps = settings.substeps
         solver, use_graph = self.solver, settings.use_cuda_graph
-        taken = 0
+        taken, advanced = 0, 0.0  # solver calls and the simulated seconds they covered
 
         def produce(out):
-            nonlocal taken
+            nonlocal taken, advanced
             # Admission belongs to the transport. Once admitted, amortize output
             # over at most one timeline frame (plus <one step of rounding), with
             # hard step and host-time caps so input events regain control.
@@ -889,14 +893,15 @@ class SimSession:
                             self._set_frame(frame)
                     if getattr(self.session, 'is_shared_sdk', False):
                         self.session.note_scene_applied()
+                advanced += float(solver.dt) * solver.substeps  # an adaptive step picks the next dt as it returns
                 solver.step(out, use_graph=use_graph)
                 taken += 1
                 if not timeline_bound or taken >= LIVE_MAX_STEPS:
                     break
-                if (taken * step_seconds + 1e-10 >= 1.0 / fps
+                if (advanced + 1e-10 >= 1.0 / fps
                         or time.perf_counter() - begin >= LIVE_CHUNK_S
                         or not needs_step(target, self.start_frame, fps,
-                                          elapsed + taken * step_seconds, step_seconds)):
+                                          elapsed + advanced, float(solver.dt) * solver.substeps)):
                     break
 
         try:
@@ -933,7 +938,7 @@ class SimSession:
         if taken:
             self.step_count += taken
             if timeline_bound:
-                self._timeline_elapsed = getattr(self, '_timeline_elapsed', 0.0) + taken * step_seconds
+                self._timeline_elapsed = getattr(self, '_timeline_elapsed', 0.0) + advanced
             self.step_once = False  # a single-step request survives a backpressure skip
             # A transport may admit compute then defer its final publication.
             # Retain the advanced clock and retry output without repeating physics.
@@ -1013,6 +1018,7 @@ class SimSession:
                 self._rebuild_at_start(context, first if custom else None)
             solver = self.solver
             apply_physics(solver, settings)
+            solver.set_adaptive_step(False)  # cached frames are a fixed number of steps apart
             solver.rebuild_cuda_graph()
             steps = cache_bake.steps_per_frame(settings.bake_steps, solver.dt, fps)
             motion_keys = {}

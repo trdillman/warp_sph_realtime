@@ -640,6 +640,7 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         col_speed = box_speed.column(align=True)
         col_speed.prop(settings, "substeps")
         col_speed.prop(settings, "time_step_scale", slider=True)
+        col_speed.prop(settings, "adaptive_step")
         if session.solver:
             col_speed.label(
                 text=f"dt = {session.solver.dt * 1000:.3f} ms  |  sim speed ≈ "
