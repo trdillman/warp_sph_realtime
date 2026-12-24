@@ -109,6 +109,7 @@ class TestBlenderIntegrationAndDemos(unittest.TestCase):
         physics_props = ["viscosity"]  # P2.5: new (the old flat properties never had one), nothing to migrate
         sdk_props = ["use_shared_sdk", "sdk_snapshot_name", "sdk_snapshot_owner", "sdk_live_geometry", "sdk_live_rate", "sdk_live_name", "sdk_live_hide_preview", "sdk_native_budget_mb", "sdk_animation_dir", "sdk_animation_name", "sdk_native_status"]
         sdk_props.append("use_direct_draw")  # opt-in direct draw: new, nothing to migrate
+        sdk_props += ["color_by", "speed_max"]  # colour by speed: new, nothing to migrate
         self.assertEqual(sorted(settings), sorted([*expected_props, *cache_props, *physics_props, *sdk_props, "max_particles"]))
         self.assertFalse(settings["use_shared_sdk"]["default"])
         self.assertFalse(settings["use_direct_draw"]["default"])

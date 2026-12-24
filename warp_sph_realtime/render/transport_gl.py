@@ -73,6 +73,16 @@ def _pack(src: wp.array[wp.vec3], dst: wp.array[wp.vec4], n: int):
 
 
 @wp.kernel
+def _pack_values(src: wp.array[wp.vec3], values: wp.array[float], dst: wp.array[wp.vec4], n: int):
+    i = wp.tid()
+    if i < n:
+        p = src[i]
+        dst[i] = wp.vec4(p[0], p[1], p[2], values[i])
+    else:
+        dst[i] = wp.vec4(0.0)
+
+
+@wp.kernel
 def _known(dst: wp.array[wp.vec4], n: int):
     i = wp.tid()
     if i < n:
@@ -132,12 +142,15 @@ class GLInteropTransport:
         with self._fatal_guard():
             return not self._busy()
 
-    def publish(self, positions) -> bool:
-        """Timer, GL thread: pack and copy ``positions`` into the texture; False skips without blocking."""
+    def publish(self, positions, values=None) -> bool:
+        """Timer, GL thread: pack and copy ``positions`` into the texture; False skips without blocking.
+        ``values`` (one float per particle) travels in the fourth number of each texel, 1 without it."""
         if self._fatal or self._closed:
             return False
         if len(positions) != self.count:
             raise ValueError(f'expected {self.count} positions, got {len(positions)}')
+        if values is not None and len(values) != self.count:
+            raise ValueError(f'expected {self.count} values, got {len(values)}')
         if not self.count:
             return True
         target = self._target
@@ -146,7 +159,7 @@ class GLInteropTransport:
             if self._busy():
                 return False
             stream = self._ops.stream_handle()
-            self._ops.pack(positions, self._staging, self.count)
+            self._ops.pack(positions, self._staging, self.count, values)
             self._copy(target, stream)
             self._check('cudaEventRecord', self._n.event_record(self._event, stream))
             self._pending = True
@@ -318,8 +331,11 @@ class WarpOps:
     def stream_handle(self) -> int:
         return wp.get_stream(self.device).cuda_stream
 
-    def pack(self, positions, dst, count: int):
-        wp.launch(_pack, dim=dst.shape[0], inputs=[positions, dst, count], device=self.device)
+    def pack(self, positions, dst, count: int, values=None):
+        if values is None:
+            wp.launch(_pack, dim=dst.shape[0], inputs=[positions, dst, count], device=self.device)
+        else:
+            wp.launch(_pack_values, dim=dst.shape[0], inputs=[positions, values, dst, count], device=self.device)
 
     def fill_known(self, dst, count: int):
         wp.launch(_known, dim=dst.shape[0], inputs=[dst, count], device=self.device)

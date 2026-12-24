@@ -28,6 +28,9 @@ def fake_gpu(rec, view):
         def smooth(self, *a):
             rec.rec('smooth', *a)
 
+        def flat(self, *a):
+            rec.rec('flat', *a)
+
     class Shader:
         def bind(self):
             rec.rec('bind')
@@ -128,7 +131,7 @@ def test_uniforms_use_camera_axes_from_view_rows():
     np.testing.assert_allclose(u['u_right'][:3], view[0, :3])
     np.testing.assert_allclose(u['u_up'][:3], view[1, :3])
     assert u['u_right'][3] == 0.05 and u['u_up'][3] == gp.SPHERES
-    assert u['u_viewport'] == (800.0, 600.0) and u['u_color'] == SETTINGS.color
+    assert u['u_viewport'] == (800.0, 600.0, 0.0, 0.0) and u['u_color'] == SETTINGS.color
     # The billboard spans exactly one radius along camera right in view space.
     world = np.array([0.3, -0.2, 1.0]) + np.asarray(u['u_right'][:3]) * u['u_right'][3]
     offset = view[:3, :3] @ world - view[:3, :3] @ np.array([0.3, -0.2, 1.0])
@@ -148,7 +151,14 @@ def test_scene_mapping_ssfr_is_portable():
     scene.warp_sph.render_mode = 'POINTS'
     scene.warp_sph.point_size = 6.0
     s = gp.settings_from_scene(scene, 'VULKAN')
-    assert s.mode == gp.POINTS and s.size == 6.0 and s.note == ''
+    assert s.mode == gp.POINTS and s.size == 6.0 and s.note == '' and s.speed_max == 0
+    scene.warp_sph.color_by, scene.warp_sph.speed_max = 'SPEED', 3.0
+    assert gp.settings_from_scene(scene, 'VULKAN').speed_max == 3.0
+    scene.warp_sph.render_mode = 'SPHERES'
+    s = gp.settings_from_scene(scene, 'VULKAN')
+    assert s.speed_max == 3.0 and gp.uniforms(np.eye(4), (8, 6), s)['u_viewport'] == (8.0, 6.0, 3.0, 0.0)
+    scene.warp_sph.render_mode = 'SSFR_LIQUID'
+    assert gp.settings_from_scene(scene, 'VULKAN').speed_max == 0  # the liquid look has its own colours
 
 
 def test_shader_fetches_by_instance_index():

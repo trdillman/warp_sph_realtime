@@ -104,8 +104,9 @@ class DirectSession:
     def fatal_reason(self) -> str:
         return self._sdk_reason()
 
-    def tick(self, produce: Callable[[Any], None]) -> bool:
-        """Timer: skip (never block) while no buffer is free; else the solver computes into one."""
+    def tick(self, produce: Callable[[Any], None], _speeds=None) -> bool:
+        """Timer: skip (never block) while no buffer is free; else the solver computes into one.
+        The lent buffers hold positions only, so speeds are not shown in this mode."""
         if self.close_result or self.dropped:
             return False
         try:

@@ -32,8 +32,8 @@ class FakeTransport:
     def can_publish(self):
         return self.ready
 
-    def publish(self, positions):
-        self.published += 1
+    def publish(self, positions, values=None):
+        self.published, self.values = self.published + 1, values
         return True
 
     def positions_texture(self):
@@ -99,6 +99,17 @@ class SessionSelectionTest(unittest.TestCase):
         self.assertEqual(calls.vulkan, [('profile', 8, 42)])
         self.assertEqual(s.label, ts.VULKAN_LABEL)
         self.assertEqual(s.reason, '')
+
+    def test_speeds_travel_with_the_positions(self):
+        open_, _calls = opener()
+        s = open_('VULKAN', 3)
+        steps = []
+        with mock.patch.object(ts, '_device_values', lambda n: [0.0] * n):
+            self.assertTrue(s.tick(lambda out: steps.append('step'), lambda out: steps.append(('speeds', len(out)))))
+            self.assertEqual(steps, ['step', ('speeds', 3)])  # measured after the step they belong to
+            self.assertIs(s.transport.values, s.speeds)
+        self.assertTrue(s.tick(lambda out: None))
+        self.assertIsNone(s.transport.values)
 
     def test_a_second_open_window_is_allowed(self):
         # The add-on's own adapter, e.g. with Preferences open: Start must not drop to the CPU copy.
@@ -275,6 +286,7 @@ class Solver:
         return solver
     def get_vram_usage_mb(self): return 1.0
     def copy_positions(self, out): pass
+    def copy_speeds(self, out): pass
     def collider_frames_needed(self): return []  # no animated colliders
     step_error = None
     def step(self, out, use_graph=True):
@@ -289,7 +301,7 @@ class Transport:
         self.frame = -1
         Transport.log.append(self)
     def can_publish(self): return self.ready
-    def publish(self, positions):
+    def publish(self, positions, values=None):
         if self.publish_error: raise self.publish_error
         self.frame += 1
         return True
@@ -315,6 +327,7 @@ def create_gl(count):
     if FACTORY.gl_error: raise FACTORY.gl_error
     return Transport(True)
 real_open = ts.open_session
+ts._device_values = lambda n: 'speeds'
 def open_session(backend, count, window, *, interop_unavailable=''):
     if FACTORY.open_error: raise FACTORY.open_error
     FACTORY.counts.append(count)
@@ -484,7 +497,7 @@ def failure_after_every_setup_acquisition(ctx):
     assert start(ctx)[1] == {'CANCELLED'} and RT.restart_required == 'device lost'
     assert any(isinstance(o, Solver) for o in sim_session._QUARANTINE) and not Transport.log
     ctx = reset()
-    def bad_publish(self, positions): raise RuntimeError('prime failed')
+    def bad_publish(self, positions, values=None): raise RuntimeError('prime failed')
     Transport.publish, good = bad_publish, Transport.publish   # 4. priming publish
     try:
         assert start(ctx)[1] == {'CANCELLED'}
@@ -492,7 +505,7 @@ def failure_after_every_setup_acquisition(ctx):
         Transport.publish = good
     assert Transport.log[0].closes == 1 and RT.session is None and not sim_session._QUARANTINE
     ctx = reset()
-    def fatal_publish(self, positions): raise FatalTransportError('prime fatal')
+    def fatal_publish(self, positions, values=None): raise FatalTransportError('prime fatal')
     Transport.publish = fatal_publish                          # 4b. priming publish (fatal)
     try:
         assert start(ctx)[1] == {'CANCELLED'}
@@ -613,7 +626,7 @@ def redraw_only_on_new_frame(ctx):
 
 @case
 def priming_failure_with_failed_close_quarantines_solver(ctx):
-    def bad_publish(self, positions): raise RuntimeError('prime failed')
+    def bad_publish(self, positions, values=None): raise RuntimeError('prime failed')
     def failed_close(self): self.closes += 1; self.close_result = 'failed'; return 'failed'
     publish, close = Transport.publish, Transport.close
     Transport.publish, Transport.close = bad_publish, failed_close
@@ -1019,7 +1032,7 @@ def panel_offers_opengl_only_for_running_readback(ctx):
         ops = []
         panel = addon.VIEW3D_PT_warp_sph()
         panel.layout = Layout(ops)
-        for k, v in dict(render_mode='POINTS', depth_test=True, point_size=2.0,
+        for k, v in dict(render_mode='POINTS', color_by='SPEED', speed_max=4.0, depth_test=True, point_size=2.0,
                          particle_radius=0.02, particle_color=(1, 1, 1, 1)).items():
             setattr(ctx.scene.warp_sph, k, v)
         panel.draw(ctx)

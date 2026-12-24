@@ -28,6 +28,7 @@ class TransportSession:
         self.transport = transport
         self.count = count  # particles per frame; a solver of the same size can reuse the session
         self.positions = positions
+        self.speeds: Any = None  # allocated by the first tick that carries speeds
         self.renderer = renderer
         self.backend = backend
         self.reason = reason
@@ -46,16 +47,23 @@ class TransportSession:
     def fatal_reason(self) -> str:
         return self.transport.fatal_reason
 
-    def tick(self, produce: Callable[[Any], None]) -> bool:
-        """Timer: skip (never block) while the adapter has no slot; else produce and publish."""
+    def tick(self, produce: Callable[[Any], None], speeds: Callable[[Any], None] | None = None) -> bool:
+        """Timer: skip (never block) while the adapter has no slot; else produce and publish.
+
+        ``speeds`` writes one speed per particle of the state ``produce`` left behind; it costs no extra
+        transfer (see the transports' ``publish``)."""
         if not self.transport.can_publish():
             self.waits += 1
             return False
         try:
             produce(self.positions)
+            if speeds is not None:
+                if self.speeds is None:
+                    self.speeds = _device_values(self.count)
+                speeds(self.speeds)
         except Exception as exc:  # Warp surfaces sticky CUDA errors as plain exceptions
             raise FatalTransportError(f'solver step failed; CUDA state unknown: {exc}') from exc
-        return self.transport.publish(self.positions)
+        return self.transport.publish(self.positions, None if speeds is None else self.speeds)
 
     def take_new_frame(self) -> bool:
         """Timer: True once per newly drawable frame. Redrawing only then keeps the viewport
@@ -79,13 +87,18 @@ class TransportSession:
             self.close_result = self.transport.close()
             self.renderer.free()
             if self.close_result == COMPLETED:
-                self.positions = None
+                self.positions = self.speeds = None
         return self.close_result
 
 
 def _device_positions(count: int):
     import warp as wp
     return wp.empty(count, dtype=wp.vec3, device='cuda:0')
+
+
+def _device_values(count: int | None):
+    import warp as wp
+    return wp.empty(count or 0, dtype=float, device='cuda:0')
 
 
 def open_session(backend: str, count: int, window: int, *, interop_unavailable: str = '', resolve=None,

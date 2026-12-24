@@ -651,7 +651,15 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         col_vis = box_vis.column(align=True)
         col_vis.prop(settings, "show_particles")
         col_vis.prop(settings, "render_mode", text="Mode")
-        col_vis.prop(settings, "particle_color", text="")
+        by_speed = settings.render_mode != "SSFR_LIQUID" and settings.color_by == "SPEED"
+        if settings.render_mode != "SSFR_LIQUID":
+            col_vis.prop(settings, "color_by")
+        if by_speed:
+            col_vis.prop(settings, "speed_max")
+            if session.running and not session.shows_speed:
+                col_vis.label(text="This run shows one color; Stop and Start to change", icon='INFO')
+        if not by_speed or (session.running and not session.shows_speed):
+            col_vis.prop(settings, "particle_color", text="")
         col_vis.prop(settings, "depth_test")
         row_direct = col_vis.row()
         row_direct.enabled = not session.running and not getattr(settings, "use_shared_sdk", False)

@@ -44,6 +44,11 @@ RENDER_MODE_ITEMS = [
     ("POINTS", "Raw Points (Max FPS)", "Fastest raw GL_POINTS mode for telemetry benchmarking"),
 ]
 
+COLOR_BY_ITEMS = [
+    ("SINGLE", "One Color", "Every particle has the color below"),
+    ("SPEED", "Speed", "Slow particles are blue, fast ones white"),
+]
+
 STIFFNESS_UNIT = 1000.0  # the stiffness setting is in thousands, so one UI click (step 100 = 1.0) is 1000
 
 
@@ -121,6 +126,12 @@ class WARPSPH_SceneSettings(bpy.types.PropertyGroup):
     )
     show_particles: BoolProperty(name="Show Particles", default=True)
     render_mode: EnumProperty(name="Render Mode", items=RENDER_MODE_ITEMS, default="SSFR_LIQUID")
+    color_by: EnumProperty(name="Color By", items=COLOR_BY_ITEMS, default="SINGLE",
+                           description="Points and spheres only; the liquid look has its own colors")
+    speed_max: FloatProperty(
+        name="White At (m/s)", description="Particles at this speed or faster are white",
+        default=4.0, min=0.01, max=1000.0, soft_min=0.5, soft_max=20.0, step=10, precision=1,
+    )
     point_size: FloatProperty(
         name="Point Size", description="Particle point size in screen pixels (Raw Points mode)",
         default=2.5, min=1.0, max=20.0,
