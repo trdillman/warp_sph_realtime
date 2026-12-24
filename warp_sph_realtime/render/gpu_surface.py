@@ -55,11 +55,31 @@ void main() {
 """
 
 
+# The mesh's normal instead of one worked out from the neighbouring pixels. Where the surface bends within a pixel or two
+# (drops, rims, sharp edges), reflections spread out and fade, as they do in a sharper picture: otherwise such places
+# turn into white dots.
+SURFACE_NORMAL = """    vec3 N = vec3(0.0);
+    for (int i = 0; i < 9; ++i) {
+        vec4 near = texelFetch(depth_tex, clamp(px + ivec2(i % 3, i / 3) - 1, ivec2(0), size - 1), 0);
+        N += near.r < -1e-4 ? near.yzw : vec3(0.0);
+    }
+    float flatness = clamp(length(N) / 9.0, 0.0, 1.0);
+    N = normalize(texelFetch(depth_tex, px, 0).yzw);
+    float shine = 96.0 * flatness / (flatness + 96.0 * (1.0 - flatness));
+
+"""
+
+
 def _composite() -> str:
-    """The liquid composite, with the mesh's normal instead of one worked out from the neighbouring pixels."""
-    start, end = COMPOSITE_FRAGMENT.index('    float zl = '), COMPOSITE_FRAGMENT.index('    vec3 V = ')
-    return COMPOSITE_FRAGMENT[:start] + '    vec3 N = normalize(texelFetch(depth_tex, px, 0).yzw);\n\n' + \
-        COMPOSITE_FRAGMENT[end:]
+    """The liquid composite with SURFACE_NORMAL."""
+    text = COMPOSITE_FRAGMENT
+    start, end = text.index('    float zl = '), text.index('    vec3 V = ')
+    text = text[:start] + SURFACE_NORMAL + text[end:]
+    for old, new in ((' * pow(1.0 - cos_theta, 5.0)', ' * pow(1.0 - cos_theta, 5.0) * flatness * flatness'),
+                     ('pow(max(dot(N, H), 0.0), 96.0)', 'pow(max(dot(N, H), 0.0), shine) * (shine + 2.0) / 98.0')):
+        assert text.count(old) == 1
+        text = text.replace(old, new)
+    return text
 
 
 class SurfaceRenderer(SSFRRenderer):
