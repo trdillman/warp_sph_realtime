@@ -4,7 +4,7 @@ Ports the legacy raw-GL SSFR passes (``viewport_draw.SSFRViewportRenderer``) to 
 ``gpu`` module so the liquid look runs on Vulkan as well as OpenGL:
 
 1. depth: instanced sphere-impostor quads (positions by texelFetch on gpu_InstanceIndex)
-   write eye-space depth into a full-resolution RGBA32F GPUOffScreen (0 = background);
+   write eye-space depth into a full-resolution RGBA32F texture (0 = background);
 2. thickness: the same quads at half resolution, radius x1.35, additively accumulated;
 3. filter: separable narrow-range depth filter, ping-pong, ``filter_iterations`` x (H, V);
 4. composite: normal reconstruction, Beer-Lambert, Schlick Fresnel, sky, specular and foam
@@ -207,29 +207,29 @@ def filter_iterations(settings) -> int:
     return max(1, int(settings.filter_iterations))
 
 
+class _Target:
+    """A texture to draw into. Not a GPUOffScreen: creating one inside a viewport draw leaves another framebuffer
+    bound, so the first liquid frame after Start or a resize went to the wrong place."""
+
+    def __init__(self, gpu, size: tuple, fmt: str, depth: bool = False):
+        self.texture_color = gpu.types.GPUTexture(size, format=fmt)
+        slots = {'depth_slot': gpu.types.GPUTexture(size, format='DEPTH_COMPONENT32F')} if depth else {}
+        self._framebuffer = gpu.types.GPUFrameBuffer(color_slots=self.texture_color, **slots)
+
+    def bind(self):
+        return self._framebuffer.bind()
+
+
 class _Targets:
-    """Offscreens for one viewport size: eye depth, half-res thickness and the filter ping-pong."""
+    """Render targets for one viewport size: eye depth, half-res thickness and the filter ping-pong. Blender frees
+    their textures and framebuffers with the last reference."""
 
     def __init__(self, gpu, width: int, height: int):
         self.size = (width, height)
         self.half = (max(1, width // 2), max(1, height // 2))
-        made: list = []
-        try:
-            for w, h, fmt in ((width, height, 'RGBA32F'), (*self.half, 'RGBA16F'),
-                              (width, height, 'RGBA32F'), (width, height, 'RGBA32F')):
-                made.append(gpu.types.GPUOffScreen(w, h, format=fmt))
-        except BaseException:
-            for offscreen in made:
-                offscreen.free()
-            raise
-        self.depth, self.thick, self.ping, self.pong = made
-
-    def offscreens(self) -> tuple:
-        return (self.depth, self.thick, self.ping, self.pong)
-
-    def free(self):
-        for offscreen in self.offscreens():
-            offscreen.free()
+        self.depth = _Target(gpu, self.size, 'RGBA32F', depth=True)
+        self.thick = _Target(gpu, self.half, 'RGBA16F')
+        self.ping, self.pong = (_Target(gpu, self.size, 'RGBA32F') for _ in range(2))
 
 
 class SSFRRenderer:
@@ -295,8 +295,7 @@ class SSFRRenderer:
 
     def _ensure_targets(self, width: int, height: int) -> _Targets:
         if self._targets is not None and self._targets.size != (width, height):
-            self._targets.free()
-            self._targets = None
+            self._targets = None  # before the new ones are made: never both in GPU memory
         if self._targets is None:
             self._targets = _Targets(self._gpu, width, height)
         return self._targets
@@ -390,10 +389,8 @@ class SSFRRenderer:
         return True
 
     def free(self):
-        targets, self._targets = self._targets, None
+        self._targets = None
         self._shaders, self._batches = {}, {}
-        if targets is not None:
-            targets.free()
 
 
 class ViewportRenderer:
