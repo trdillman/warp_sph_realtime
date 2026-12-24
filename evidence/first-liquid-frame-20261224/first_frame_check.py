@@ -63,6 +63,45 @@ def split_area():
         bpy.ops.screen.area_split(direction='VERTICAL', factor=0.35)
 
 
+def formats():
+    """Records how the liquid differs from the one drawn with GPUOffScreen, for every depth format."""
+    module, renderer = add_on('render.gpu_ssfr'), sess().session.renderer.ssfr
+    ours, pictures = module._Target, {}
+
+    def textures(depth_format):
+        class Target(ours):
+            def __init__(self, gpu, size, fmt, depth=False):
+                self.texture_color = gpu.types.GPUTexture(size, format=fmt)
+                slots = {'depth_slot': gpu.types.GPUTexture(size, format=depth_format)} if depth else {}
+                self._framebuffer = gpu.types.GPUFrameBuffer(color_slots=self.texture_color, **slots)
+        return Target
+
+    class OffScreen:
+        def __init__(self, gpu, size, fmt, depth=False):
+            self.offscreen = gpu.types.GPUOffScreen(*size, format=fmt)
+            self.texture_color, self.bind = self.offscreen.texture_color, self.offscreen.bind
+
+    with ctx():
+        bpy.ops.screen.screen_full_area()  # one 3D view, so the targets are kept between draws
+    yield from pause(0.5)
+    kinds = {'offscreen': OffScreen, 'offscreen_again': OffScreen, 'ours': ours}
+    kinds |= {f: textures(f) for f in ('DEPTH_COMPONENT24', 'DEPTH24_STENCIL8', 'DEPTH32F_STENCIL8')}
+    for name, target in kinds.items():
+        module._Target, renderer._targets = target, None
+        try:
+            yield from pause(0.3)
+            pictures[name] = yield from capture(f'format_{name.lower()}')
+        except Exception as exc:
+            note(f'{name}: {exc}')
+    module._Target, renderer._targets = ours, None
+    R['formats'] = {name: {'different': int((np.abs(px.astype(int) - pictures['offscreen']).max(2) > 0).sum()),
+                           'over_8': lit(px, pictures['offscreen'])} for name, px in pictures.items()}
+    note(f"formats {R['formats']}")
+    with ctx():
+        bpy.ops.screen.back_to_previous()
+    yield from pause(0.3)
+
+
 def checks():
     scene().render.fps, scene().render.fps_base = 24, 1.0
     configure(False, 100_000, 'SPHERES')
@@ -84,6 +123,9 @@ def checks():
     shots = yield from three_draws(split_area)
     empty = (yield from three_draws(lambda: show(False)))[-1]['px']
     judge('after_a_resize_with_two_views', shots, empty)
+    show(True)
+    if PHASE == 'new':
+        yield from formats()
     bpy.types.SpaceView3D.draw_handler_remove(handle, 'WINDOW')
     result = yield from stop()
     check('stop', result['close'] == 'completed' and clean(), **result)
@@ -93,6 +135,7 @@ def main():
     import addon_utils
     addon_utils.enable(MOD, default_set=True)
     bpy.context.preferences.view.show_splash = False
+    bpy.context.preferences.system.viewport_aa = 'OFF'  # it refines the wireframes over several redraws
     window().event_simulate(type='MOUSEMOVE', value='NOTHING', x=600, y=400)
     yield 0.2
     window().event_simulate(type='ESC', value='PRESS')
