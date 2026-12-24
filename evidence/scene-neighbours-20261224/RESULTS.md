@@ -4,8 +4,9 @@
 
 ## Same results
 
-Positions, velocities, particle ids and densities (SHA-256 over every tenth step) are identical between old and
-new, and between repeated runs:
+Positions, velocities, particle ids and densities are identical between old and new. The runs outside Blender
+hash every tenth step and were repeated, with the same hashes. The run inside Blender hashes positions, velocities
+and ids once per timeline frame (3 frames) and was done once per version.
 
 | Scene | Particles | Steps (2 substeps each) |
 |---|---|---|

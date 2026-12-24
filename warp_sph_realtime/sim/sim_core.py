@@ -439,7 +439,7 @@ GRID_CELL_BITS = 21  # a cell index is below 128^3
 
 @wp.func
 def wrap_cell(c: int) -> int:
-    return wp.max(c + 1048576, 0) & (GRID_CELLS - 1)
+    return c & (GRID_CELLS - 1)  # two's complement: also right for negative cells, however far out
 
 
 @wp.func

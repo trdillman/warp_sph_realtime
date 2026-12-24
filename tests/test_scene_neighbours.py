@@ -11,7 +11,13 @@ import warp as wp
 from tests.scene_fixtures import box_mesh
 from warp_sph_realtime.cache.solver_replay import SolverReplay
 from warp_sph_realtime.scene.description import SceneDescription
-from warp_sph_realtime.sim.sim_core import RealtimeWCSPHSolver, k_reorder_soa_id, particle_density, particle_forces
+from warp_sph_realtime.sim.sim_core import (
+    RealtimeWCSPHSolver,
+    k_reorder_soa_id,
+    particle_density,
+    particle_forces,
+    wrap_cell,
+)
 
 DEVICES = ["cpu"] + (["cuda:0"] if wp.is_cuda_available() else [])
 SPACING = 0.05
@@ -100,6 +106,20 @@ def test_same_neighbours_as_the_hash_grid(device, name, spare):
     if n >= 1000:
         assert rho.numpy().max() > solver.rest_density  # the cloud does have neighbours to find
     np.testing.assert_allclose(solver.vel.numpy()[:n], expected_velocity, rtol=1e-4, atol=1e-4)
+
+
+@wp.kernel(enable_backward=False)
+def k_wrap(cells: wp.array[int], out: wp.array[int]):
+    out[wp.tid()] = wrap_cell(cells[wp.tid()])
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_neighbouring_cells_stay_apart_at_any_distance(device):
+    # wp.HashGrid puts every cell below -2^20 into cell 0, which counts a neighbour there several times.
+    cells = np.concatenate([np.arange(c - 200, c + 200) for c in (0, -(1 << 20), -(1 << 24), 1 << 24)]).astype(np.int32)
+    out = wp.zeros(len(cells), dtype=int, device=device)
+    wp.launch(k_wrap, dim=len(cells), inputs=[wp.array(cells, dtype=int, device=device), out], device=device)
+    np.testing.assert_array_equal(out.numpy(), cells % 128)
 
 
 @pytest.mark.parametrize("device", DEVICES)
