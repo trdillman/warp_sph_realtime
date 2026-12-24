@@ -72,13 +72,15 @@ def fake_gpu(rec):
             rec.rec('alloc', *size, format)
 
     class Target:
-        """No GPUOffScreen in this fake: creating one inside a draw leaves another framebuffer bound."""
+        """No GPUOffScreen in this fake: creating one inside a draw leaves another framebuffer bound.
+        As in Blender, a texture goes away with its last reference, and a framebuffer does not count as one."""
 
         def __init__(self, *, depth_slot=None, color_slots=None):
-            self.color, self.depth = color_slots, depth_slot
+            self.slots = [weakref.ref(t) for t in (color_slots, depth_slot) if t is not None]
 
         def bind(self):
-            label = self.color.label
+            assert all(slot() is not None for slot in self.slots), 'a texture of this framebuffer was freed'
+            label = self.slots[0]().label
 
             class Ctx:
                 def __enter__(self):

@@ -213,7 +213,9 @@ class _Target:
 
     def __init__(self, gpu, size: tuple, fmt: str, depth: bool = False):
         self.texture_color = gpu.types.GPUTexture(size, format=fmt)
-        slots = {'depth_slot': gpu.types.GPUTexture(size, format='DEPTH_COMPONENT32F')} if depth else {}
+        # A framebuffer does not keep its textures alive: without this reference it silently loses its depth.
+        self._depth = gpu.types.GPUTexture(size, format='DEPTH_COMPONENT32F') if depth else None
+        slots = {'depth_slot': self._depth} if depth else {}
         self._framebuffer = gpu.types.GPUFrameBuffer(color_slots=self.texture_color, **slots)
 
     def bind(self):

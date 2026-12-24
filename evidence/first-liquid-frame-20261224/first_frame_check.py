@@ -72,7 +72,8 @@ def formats():
         class Target(ours):
             def __init__(self, gpu, size, fmt, depth=False):
                 self.texture_color = gpu.types.GPUTexture(size, format=fmt)
-                slots = {'depth_slot': gpu.types.GPUTexture(size, format=depth_format)} if depth else {}
+                self._depth = gpu.types.GPUTexture(size, format=depth_format) if depth else None
+                slots = {'depth_slot': self._depth} if depth else {}
                 self._framebuffer = gpu.types.GPUFrameBuffer(color_slots=self.texture_color, **slots)
         return Target
 
@@ -97,6 +98,8 @@ def formats():
     R['formats'] = {name: {'different': int((np.abs(px.astype(int) - pictures['offscreen']).max(2) > 0).sum()),
                            'over_8': lit(px, pictures['offscreen'])} for name, px in pictures.items()}
     note(f"formats {R['formats']}")
+    check('same_liquid_as_before', R['formats']['ours']['over_8'] < 20 and R['formats']['offscreen_again']['different'] == 0,
+          **R['formats'])
     with ctx():
         bpy.ops.screen.back_to_previous()
     yield from pause(0.3)
