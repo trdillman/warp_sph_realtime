@@ -28,8 +28,9 @@ def begin(count, mode):
 
 
 def ended(name):
+    session = getattr(sess(), 'session', None) is not None  # none on the older OpenGL route
     result = yield from stop()
-    check(name, result['close'] == 'completed' and clean(), **result)
+    check(name, (result['close'] == 'completed' or not session) and clean(), had_session=session, **result)
 
 
 def look(name, mode):
@@ -61,6 +62,10 @@ def mesh_facts():
             'grid': list(s.solver.surface.shape), 'cell_per_spacing': round(s.solver.surface.cell / spacing, 3)}
 
 
+def body(facts, low, high):
+    return facts['closed'] and facts['left_out'] == 0 and facts['faces'] > 1000 and low < facts['volume_ratio'] < high
+
+
 def looks():
     scene().render.fps, scene().render.fps_base = 24, 1.0
     yield from begin(SMALL, 'SSFR_LIQUID')
@@ -80,12 +85,16 @@ def looks():
     yield from begin(SMALL, 'SURFACE')
     s = sess()
     check('has_room', s.session.room == 2 * SMALL + 65536 == s.session.transport.count, label=s.session.label)
+    yield from pause(0.4)
+    facts = mesh_facts()
+    check('mesh_at_rest', body(facts, 0.95, 1.05), **facts)
     yield from to_frame(20)
     check('same_simulation', digest() == plain, plain=plain, now=digest())
     surface = yield from look('surface', 'SURFACE')
     facts = mesh_facts()
-    check('mesh', s.session.shows_mesh and facts['closed'] and facts['left_out'] == 0 and facts['faces'] > 1000
-          and 0.9 < facts['volume_ratio'] < 1.1, **facts)
+    # Spray adds volume: a loose particle is drawn as a small ball, larger than its share of the liquid. On the CPU, 20k
+    # particles at this moment give 1.08, and 0.98 without the 6.5% that have fewer than 6 neighbours.
+    check('mesh', s.session.shows_mesh and body(facts, 0.95, 1.2), **facts)
     check('surface_drawn', differs(surface, empty) > 0.02 and differs(surface, liquid) > 0.005,
           from_empty=differs(surface, empty), from_ssfr=differs(surface, liquid), ssfr_from_empty=differs(liquid, empty))
     for mode, wanted in (('SPHERES', spheres), ('SSFR_LIQUID', liquid)):  # paused, live
@@ -93,8 +102,9 @@ def looks():
         # OpenGL drew the first pictures with its older route
         check(f'switch_to_{mode.lower()}', not s.session.shows_mesh and differs(px, wanted) < (0.0001 if VULKAN else 0.05),
               difference=differs(px, wanted))
+    # The mesh is built again, and the GPU sums the particles in no fixed order: rims may move by a rounding error.
     again = yield from look('surface_again', 'SURFACE')
-    check('switch_back', s.session.shows_mesh and differs(again, surface) == 0.0, difference=differs(again, surface))
+    check('switch_back', s.session.shows_mesh and differs(again, surface) < 0.005, difference=differs(again, surface))
     with ctx():
         bpy.ops.wm.warp_sph_reset()
     yield from pause(0.4)

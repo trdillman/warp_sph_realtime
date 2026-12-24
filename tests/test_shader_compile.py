@@ -121,7 +121,7 @@ def test_sources_only_use_what_the_create_info_declares(name):
     source = vertex[0] + fragment[0]
     push = {n for _k, n in info.of('push_constant')}
     samplers = {n for _s, _k, n in info.of('sampler')}
-    assert set(re.findall(r'\bu_\w+', source)) <= push, 'push constant used but not declared'
+    assert set(re.findall(r'\bu_\w+', source)) == push, 'push constants declared and used differ: OpenGL drops unused ones'
     assert set(re.findall(r'\b(?:texelFetch|textureSize|texture)\(\s*(\w+)', source)) <= samplers
     for _q, _k, var in info.iface.items:
         assert re.search(rf'\b{var}\s*=', vertex[0]), f'interface {var} never written by the vertex stage'

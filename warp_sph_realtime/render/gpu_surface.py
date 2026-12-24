@@ -68,7 +68,8 @@ class SurfaceRenderer(SSFRRenderer):
     FILTERED = False
 
     def _sprite_passes(self, sprite_push: tuple) -> dict:
-        return {name: self._mesh_pass(name, sprite_push, fragment)
+        push = tuple(p for p in sprite_push if p[1] != 'u_params')  # a mesh has no sprite size
+        return {name: self._mesh_pass(name, push, fragment)
                 for name, fragment in (('depth', MESH_DEPTH_FRAGMENT), ('thickness', MESH_THICKNESS_FRAGMENT))}
 
     def _mesh_pass(self, name: str, push: tuple, fragment: str) -> tuple:
@@ -87,3 +88,6 @@ class SurfaceRenderer(SSFRRenderer):
         info.fragment_source(fragment)
         shader = gpu.shader.create_from_info(info)
         return shader, self._batch_factory(shader, 'TRIS', {'corner': CORNERS})
+
+    def _sprites(self, name: str, frame, proj, rows, params):
+        super()._sprites(name, frame, proj, rows, None)

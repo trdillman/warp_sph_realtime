@@ -12,8 +12,9 @@ from warp_sph_realtime.render import session as ts
 from warp_sph_realtime.render.gpu_points import POINTS, SPHERES, SSFR, SURFACE, DrawSettings
 from warp_sph_realtime.render.gpu_ssfr import ViewportRenderer
 from warp_sph_realtime.render.transport import MAX_COUNT, RecoverableTransportError
+from warp_sph_realtime.sim import surface as module
 from warp_sph_realtime.sim.sim_core import PARKED_POSITION
-from warp_sph_realtime.sim.surface import MAX_NODES, LiquidSurface
+from warp_sph_realtime.sim.surface import LiquidSurface
 
 SETTINGS = DrawSettings(SURFACE, 0.02, (0.1, 0.4, 0.9, 1.0), True)
 
@@ -93,11 +94,14 @@ def test_too_little_room_leaves_faces_out_and_never_points_at_a_wrong_entry():
     surface = solver.prepare_surface()
     vertices, _, faces, _ = mesh(surface, solver.pos_sim.numpy())
     length = 1 + len(vertices) + len(faces) // 2
+    solver.surface = None  # a new one: this one would now choose coarser cells
+    surface = solver.prepare_surface()
     short, _, kept, missing = mesh(surface, solver.pos_sim.numpy(), length)
     assert len(short) == len(vertices) and len(kept) == len(faces) // 2 and len(kept) + missing == len(faces)
     assert kept.min() >= 0 and kept.max() < len(vertices)
     out, values = wp.zeros(20, dtype=wp.vec3, device="cpu"), wp.zeros(20, dtype=float, device="cpu")
-    surface.build(solver.pos_sim, out, values)  # not even the vertices fit
+    solver.surface = None
+    solver.prepare_surface().build(solver.pos_sim, out, values)  # not even the vertices fit
     assert out.numpy()[0].tolist() == [len(vertices), 0, 20]
 
 
@@ -111,13 +115,31 @@ def test_faces_to_draw_covers_a_growing_surface():
     assert surface.build(one, out, values) == 4 * surface.counts[1] + 262144
 
 
-def test_a_huge_domain_gets_coarser_cells():
-    size = 0.01 * 1000
-    surface = LiquidSurface.__new__(LiquidSurface)
-    surface.cell = 0.01
-    assert surface._nodes([size] * 3) > MAX_NODES
-    small = LiquidSurface((0, 0, 0), (0.5, 0.5, 0.5), 0.01, "cpu")
-    assert small.cell == 0.01 and small.radius == pytest.approx(0.75)
+def test_a_huge_domain_gets_coarser_cells(monkeypatch):
+    monkeypatch.setattr(module, "MAX_NODES", 40_000)
+    small = LiquidSurface((0, 0, 0), (0.2, 0.2, 0.2), 0.01, "cpu")
+    assert small.cell == 0.01 and small.radius == pytest.approx(0.75) and small.shape == (30, 30, 30)
+    large = LiquidSurface((0, 0, 0), (1, 1, 1), 0.01, "cpu")
+    assert 0.03 < large.cell < 0.05 and np.prod(large.shape) <= 40_000 and 0.65 < large.radius < 0.7
+
+
+def test_a_growing_splash_gets_coarser_cells_before_there_is_no_room():
+    solver = solver_for()
+    surface = solver.prepare_surface()
+    vertices, _, faces, _ = mesh(surface, solver.pos_sim.numpy())
+    needed = len(vertices) + len(faces)
+    mesh(surface, solver.pos_sim.numpy(), int(needed / 0.7))
+    assert surface.cell == pytest.approx(SPACING)
+    length = int(needed / 0.9)
+    cells = []
+    for _ in range(30):
+        vertices, _, faces, missing = mesh(surface, solver.pos_sim.numpy(), length)
+        cells.append(surface.cell)
+        assert missing == 0
+        assert_closed(faces)
+    assert cells[:9] == pytest.approx([1.1 * SPACING] * 9)  # late counts of the old cells change nothing twice
+    assert len(vertices) + len(faces) < 0.8 * length and cells[-1] == cells[-10] < 1.3 * SPACING
+    assert volume(vertices, faces) == pytest.approx(solver.num_particles * SPACING ** 3, rel=0.15)
 
 
 def test_the_solver_builds_in_scene_units():
@@ -232,6 +254,8 @@ def test_the_mesh_is_drawn_with_its_own_normals_and_without_the_filter():
     assert [c[3] for c in rec.of("alloc")] == ["RGBA32F", "DEPTH_COMPONENT32F", "RGBA32F"]
     assert {c[2]: c[3] for c in rec.of("sampler") if c[1] == "warp_sph_ssfr_composite"} == {
         "depth_tex": "tex0", "thick_tex": "tex2"}
+    declared = {c[2] for c in renderer.surface._shaders["depth"].info.calls if c[0] == "push_constant"}
+    assert {c[2] for c in rec.of("uniform") if c[1] == "warp_sph_surface_depth"} == declared  # OpenGL refuses others
     assert "dPdx" not in renderer.surface.COMPOSITE and ".yzw" in renderer.surface.COMPOSITE
     renderer.free()
     assert not rec.textures

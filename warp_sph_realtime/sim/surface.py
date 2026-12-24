@@ -140,30 +140,44 @@ class LiquidSurface:
 
     def __init__(self, domain_min, domain_max, spacing: float, device):
         size = [float(b) - float(a) for a, b in zip(domain_min, domain_max, strict=True)]
-        self.cell = spacing
-        while self._nodes(size) > MAX_NODES:
-            self.cell *= 1.05
+        self._size, self._corner, self._spacing = size, [float(a) for a in domain_min], spacing
+        cell = spacing
+        while self._nodes(cell) > MAX_NODES:
+            cell *= 1.05
         self.device = device
-        self.shape = self._shape(size)
-        self.lower = wp.vec3(*(float(a) - PAD * self.cell for a in domain_min))
-        # In cells. Gives the liquid its true volume: 0.75 measured with one particle per cell, 0.65 for a continuum.
-        self.radius = 0.65 + 0.1 * spacing / self.cell
-        self._spread = wp.empty(self.shape, dtype=wp.vec4, device=device)
-        self._distance = wp.empty(self.shape, dtype=float, device=device)
-        self._vertex = wp.empty(self.shape, dtype=wp.int32, device=device)
+        nodes = self._nodes(cell)
+        self._memory = (wp.empty(nodes, dtype=wp.vec4, device=device), wp.empty(nodes, dtype=float, device=device),
+                        wp.empty(nodes, dtype=wp.int32, device=device))
+        self._use_cells(cell)
+        self._settling = 0
         self._counts = wp.zeros(2, dtype=wp.int32, device=device)
         self._known = wp.full(2, -1, dtype=wp.int32, device="cpu", pinned=self._counts.device.is_cuda)
 
-    def _shape(self, size) -> tuple:
-        return tuple(int(s / self.cell) + 2 * PAD + 2 for s in size)
+    def _shape(self, cell: float) -> tuple:
+        return tuple(int(s / cell) + 2 * PAD + 2 for s in self._size)
 
-    def _nodes(self, size) -> int:
-        nx, ny, nz = self._shape(size)
+    def _nodes(self, cell: float) -> int:
+        nx, ny, nz = self._shape(cell)
         return nx * ny * nz
+
+    def _use_cells(self, cell: float):
+        self.cell, self.shape = cell, self._shape(cell)
+        self.lower = wp.vec3(*(a - PAD * cell for a in self._corner))
+        # In cells. Gives the liquid its true volume: 0.75 measured with one particle per cell, 0.65 for a continuum.
+        self.radius = 0.65 + 0.1 * self._spacing / cell
+        nodes = self._nodes(cell)
+        self._spread, self._distance, self._vertex = (a[:nodes].reshape(self.shape) for a in self._memory)
 
     def build(self, positions: wp.array, out: wp.array, values: wp.array) -> int:
         """Writes the surface around ``positions`` into ``out`` and ``values`` (see the module). Returns how many
-        faces to ask the GPU to draw: more than there can be, because the shader skips those that are not there."""
+        faces to ask the GPU to draw: more than there can be, because the shader skips those that are not there.
+
+        A splash can need more entries than there are. The cells get coarser before that happens, for good."""
+        if self._settling:
+            self._settling -= 1
+        elif sum(self.counts) > 0.8 * len(out):
+            self._use_cells(1.1 * self.cell)
+            self._settling = 8  # builds until `counts` is sure to be of the new cells
         device = self.device
         cells = tuple(n - 1 for n in self.shape)
         self._spread.zero_()

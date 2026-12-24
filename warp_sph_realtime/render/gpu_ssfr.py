@@ -314,7 +314,8 @@ class SSFRRenderer:
         shader.uniform_float('u_proj', proj)
         for i, row in enumerate(rows):
             shader.uniform_float(f'u_view{i}', row)
-        shader.uniform_float('u_params', params)
+        if params is not None:
+            shader.uniform_float('u_params', params)
         self._batches[name].draw_instanced(shader, instance_count=frame.count)
 
     def draw(self, frame, settings) -> bool:
