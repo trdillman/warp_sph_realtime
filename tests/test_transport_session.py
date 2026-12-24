@@ -72,8 +72,9 @@ def opener(**over):
         calls.resolve += 1
         return over.get('resolution', SimpleNamespace(available=True, reason='', detail='', resolved='profile'))
 
-    def create_vulkan(resolved, count, *, window):
+    def create_vulkan(resolved, count, *, window, allow_other_windows=False):
         calls.vulkan.append((resolved, count, window))
+        calls.other_windows = allow_other_windows
         if 'vulkan_error' in over:
             raise over['vulkan_error']
         return FakeTransport()
@@ -98,6 +99,11 @@ class SessionSelectionTest(unittest.TestCase):
         self.assertEqual(calls.vulkan, [('profile', 8, 42)])
         self.assertEqual(s.label, ts.VULKAN_LABEL)
         self.assertEqual(s.reason, '')
+
+    def test_a_second_open_window_is_allowed(self):
+        open_, calls = opener()  # e.g. Preferences: Start must not drop to the CPU copy
+        open_('VULKAN')
+        self.assertTrue(calls.other_windows)
 
     def test_unsupported_build_falls_back_to_labelled_readback(self):
         res = SimpleNamespace(available=False, reason='unsupported build', detail='sha mismatch', resolved=None)
@@ -299,7 +305,7 @@ FACTORY = NS(vulkan_error=None, gl_error=None, resolves=0, open_error=None, coun
 def resolve():
     FACTORY.resolves += 1
     return NS(available=True, reason='', detail='', resolved='profile')
-def create_vulkan(resolved, count, *, window):
+def create_vulkan(resolved, count, *, window, allow_other_windows=False):
     if FACTORY.vulkan_error: raise FACTORY.vulkan_error
     return Transport(True)
 def create_gl(count):

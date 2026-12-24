@@ -115,7 +115,7 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
         resolution = resolve()
         if resolution.available:
             try:
-                transport = create_vulkan(resolution.resolved, count, window=window)
+                transport = create_vulkan(resolution.resolved, count, window=window, allow_other_windows=True)
             except RecoverableTransportError as exc:
                 reason = f'Vulkan interop unavailable: {exc}'
                 retryable = bool(getattr(exc, 'retryable', False))
