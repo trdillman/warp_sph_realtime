@@ -1,12 +1,18 @@
-# Color by speed: PC checks, 2026-12-24
+# Color by speed: PC checks, 2026-12-24 and 2026-12-25
 
 RTX 4080 SUPER, stock Blender 5.2.0 (fbe6228777e7), its bundled Warp 1.18.0, isolated profiles, blender-gate shared
 class, 94 s of GPU gate in total. Script: `speed_check.py`. All three runs passed.
 
 Tested code: the add-on with the several-windows fix (64eff31) plus the color-by-speed change, zip SHA-256
 951f2b81db646a4351896b51563d7473d2267e101316da27279637480218e6eb. Reference build without the change:
-f782d21bd801ab49a2a9c29a00125dca887645ce8292f8b2544615117bac58e6. The far-away-cells fix in `sim_core.py`
-(5c956cb) was not in the tested build.
+f782d21bd801ab49a2a9c29a00125dca887645ce8292f8b2544615117bac58e6.
+
+The same three runs passed again on 2026-12-25 with the version for review (2b3cefb, SDK b59a468, zip
+f361e72367a9f553355b1b0d2dd69173377bf769056ccfcc3d3b73ece45298fb) against main dbdd824 (zip
+e55acf9b69b79634eaba1e788d9b0c297b180520e92be3c9a6dba7e125abc2c4): Vulkan 19 of 19, OpenGL 7 of 7, 85 s of GPU gate.
+The largest speed error was 7.3e-7 m/s, and filling the texture data took 0.321 ms with speeds and 0.216 ms without.
+The scene-neighbour, transport, session and points test files passed there with CUDA enabled: 180 passed, 0 failed.
+The table and timings below are from the first round.
 
 | Check | Vulkan | OpenGL |
 |---|---|---|
