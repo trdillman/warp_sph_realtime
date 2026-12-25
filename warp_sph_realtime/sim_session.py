@@ -196,6 +196,16 @@ class SimSession:
         return self.session is not None and not getattr(self.session, 'is_direct', False) \
             and not getattr(self.session, 'is_shared_sdk', False)
 
+    def how_to_show_speed(self) -> str:
+        """What the user has to do before a run like this one can show speeds."""
+        if getattr(self.session, 'is_direct', False):
+            return "turn off Direct Draw, then Stop and Start"
+        if getattr(self.session, 'is_shared_sdk', False):
+            return "turn off Shared SDK Output, then Stop and Start"
+        if self.interop_unavailable:
+            return "restart Blender to change"  # the texture route stays off after a failure
+        return "Stop and Start to change"
+
     # -- viewport draw -------------------------------------------------------------------------------
 
     def draw(self):
