@@ -97,7 +97,7 @@ They are not zero GPU copy; see the top of [`VULKAN_ZERO_COPY_PLAN.md`](./VULKAN
 | `install_job.py` | Pure-Python worker thread for `run_plan` with a lock-protected progress snapshot and a cancel flag (P1.4). |
 | `install_ui.py` | Preferences UI: Warp source, progress bar and Cancel (polled by a `bpy.app.timers` timer), first-run hardware check panel, install/cancel operators. The only `bpy` consumer of `install_job`. |
 | `diagnostics.py` | Diagnostics report, log setup, and the pre-Warp hardware probe (`nvidia_smi_info`, `hardware_summary`). |
-| `sim/sim_core.py` | `RealtimeWCSPHSolver`: SoA buffers, `wp.HashGrid`, `k_reorder_soa`, cubic-spline WCSPH, CUDA Graph capture; in scene mode the particle pool, emission and animated-collider poses (section 2.1). Every step rewrites `pos_sim` / `vel` in spatial-sort order, so the array index is not a particle identity; `pid` (carried through the same sort by `k_reorder_soa_id` over the active count, outside the graph; `k_emit` gives each emitted particle a fresh id) is the stable id the cache stores. |
+| `sim/sim_core.py` | `RealtimeWCSPHSolver`: SoA buffers, cell sort, cubic-spline WCSPH, CUDA Graph capture; in scene mode the particle pool, emission and animated-collider poses (section 2.1). Every step rewrites `pos_sim` / `vel` in spatial-sort order, so the array index is not a particle identity; `pid` (carried through the same sort over the active count, outside the graph; `k_emit` gives each emitted particle a fresh id) is the stable id the cache stores. |
 | `sim/colliders.py` | `MeshSet`: one `wp.Mesh` per collider, stored relative to its pivot; signed distance from the closest face's pseudo-normal, deep "inside" answers confirmed by the winding number. |
 | `scene/description.py` | Pure-NumPy scene contract: `SceneDescription`, `MeshData`, `EmitterData`, `ColliderMotion`, validation, rigid keys (`rigid_key`). |
 | `scene/fill.py`, `scene/emitters.py` | Lattice fill of fluid volumes; emitter nozzle lattice and the GPU filter that keeps nozzles clear of walls and colliders. |
@@ -121,8 +121,13 @@ the frame rate and start frame. `RealtimeWCSPHSolver.from_scene` fills the fluid
 * **Particle pool.** With emitters the solver allocates `scene.warp_sph.max_particles` slots once at
   Start; without emitters the pool is exactly the fill. The live count is a one-element device array
   (`active`) that the captured kernels read; free slots are parked far outside the domain and every scene
-  kernel returns early past the count. The hash grid is rebuilt over the live prefix each substep,
-  outside capture, so the CUDA graph never changes.
+  kernel returns early past the count. The live prefix is sorted into cells each substep, outside capture,
+  so the CUDA graph never changes.
+* **Neighbour search.** `_sort_into_cells` sorts particles into the same 128^3 wrapped cells as `wp.HashGrid`, in
+  the same order, but keeps each cell's range in plain arrays (`cell_start`, `cell_end`). The density and force
+  kernels read the 27 cells around a particle as 9 rows of consecutive particles. Only public Warp API is used.
+  The raw solver (no scene) and the experimental differentiable code still use `wp.HashGrid`;
+  `tests/test_scene_neighbours.py` holds the two to the same results.
 * **Emission.** Nozzles (one per spacing of emitter surface, filtered to sit at least
   `spacing + max_speed * dt` from walls and colliders) are uploaded once. Before each substep the host
   works out how many particles are due from the rate and frame range and launches `k_emit` into the next
