@@ -14,6 +14,12 @@ The largest speed error was 7.3e-7 m/s, and filling the texture data took 0.321 
 The scene-neighbour, transport, session and points test files passed there with CUDA enabled: 180 passed, 0 failed.
 The table and timings below are from the first round.
 
+Review found that with the experimental Shared SDK Output, choosing Speed drew every particle in the "slow" blue. The new
+`shared` run shows it before the fix (fc1f342: 21,782 of 21,782 particle pixels changed in Points, 19,937 of 19,937 in
+Spheres) and 0 changed pixels with it (e6bd82c). With that fix Vulkan passed 23 of 23, OpenGL 7 of 7, and the six
+GPU test files 194 of 194; the largest speed error was 7.3e-7 m/s and the texture data took 0.320 ms with speeds and
+0.216 ms without. 82 s of GPU gate in all.
+
 | Check | Vulkan | OpenGL |
 |---|---|---|
 | Speed in the drawn texture against the solver, 100,000 particles | largest error 6.6e-7 m/s at up to 18.5 m/s | same |
@@ -22,7 +28,7 @@ The table and timings below are from the first round.
 | White At 4 m/s: every particle pixel on the blue-cyan-white ramp | passes | passes |
 | One Color picture against the reference build (points, spheres, liquid) | 0 pixels differ | not run |
 | Particle state against the reference build | identical | not run |
-| Direct Draw / the older OpenGL route with Speed chosen | keeps one color, no error | keeps one color, no error |
+| Direct Draw and, after the fix, the shared SDK output (Vulkan) / the older OpenGL route with Speed chosen | keeps one color, no error | keeps one color, no error |
 | CPU copy route carries speeds too | largest error 6.6e-7 m/s | not run |
 
 Filling the texture data for 4 million particles took 0.322 ms with speeds and 0.216 ms without (medians of 100,
