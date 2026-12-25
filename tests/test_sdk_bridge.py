@@ -183,6 +183,18 @@ def test_backpressure_never_steps_solver_or_packs():
     assert not calls and not runtime.packs and bridge.waits == 1
 
 
+def test_draw_keeps_one_color_because_the_shared_sdk_frames_carry_no_speeds():
+    from warp_sph_realtime.render.gpu_points import POINTS, DrawSettings
+
+    bridge, runtime, _ = ready()
+    assert bridge.tick(lambda out: None)
+    drawn = []
+    runtime.draw = lambda _bridge, settings: drawn.append(settings) or True
+    chosen = DrawSettings(POINTS, 2.5, (0.1, 0.4, 1.0, 1.0), True, speed_max=4.0)
+    assert bridge.draw(chosen)
+    assert drawn == [DrawSettings(POINTS, 2.5, (0.1, 0.4, 1.0, 1.0), True, speed_max=0.0)]
+
+
 def test_frame_uses_current_solver_arrays_and_simulation_time():
     bridge, runtime, s = ready()
     s.active_count = 3

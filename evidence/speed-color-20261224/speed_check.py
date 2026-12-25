@@ -1,7 +1,8 @@
 # ruff: noqa: F821
 """Check Color By > Speed in the installed add-on.
 
-DD_PHASE: base (a build without the feature: saves reference pictures and particle state) | new (Vulkan) | gl.
+DD_PHASE: base (a build without the feature: saves reference pictures and particle state) | new (Vulkan) |
+shared (only the shared SDK output) | gl.
 DD_BASE: output folder of the base run. DD_HELPERS: evidence/several-windows-20261224/windows_check.py."""
 import hashlib
 import os
@@ -181,6 +182,32 @@ def direct_run():
     check('direct_stop', (yield from stop())['close'] == 'completed' and clean())
 
 
+def shared_run():
+    """The shared SDK output has no speeds either: Speed is chosen, one color is drawn."""
+    configure(False, COUNT)
+    yield from look('POINTS', 'SINGLE')
+    scene().warp_sph.use_shared_sdk = True
+    try:
+        info = yield from start()
+        check('shared_start', info['running'] and getattr(sess().session, 'is_shared_sdk', False)
+              and not sess().shows_speed, **info)
+        yield from to_frame(12)
+        scene().warp_sph.show_particles = False
+        yield from pause(0.4)
+        off = yield from capture('shared_off', save_png=False)
+        scene().warp_sph.show_particles = True
+        for mode in ('POINTS', 'SPHERES'):
+            yield from look(mode, 'SINGLE')
+            one = yield from capture(f'shared_one_{mode}')
+            yield from look(mode, 'SPEED', 4.0)
+            two = yield from capture(f'shared_speed_{mode}')
+            check(f'shared_keeps_one_color_{mode}', lit(one, off) > 500 and lit(one, two) == 0,
+                  particles=lit(one, off), pixels=lit(one, two))
+        check('shared_stop', (yield from stop())['close'] == 'completed' and clean())
+    finally:
+        scene().warp_sph.use_shared_sdk = False
+
+
 def cpu_copy_run():
     s = sess()
     s.interop_unavailable = 'speed check: CPU copy on purpose'
@@ -250,7 +277,8 @@ def gl_run():
     yield from stop()
 
 
-RUNS = {'base': (base_run,), 'new': (new_run, direct_run, cpu_copy_run, cost_run), 'gl': (gl_run,)}
+RUNS = {'base': (base_run,), 'new': (new_run, direct_run, shared_run, cpu_copy_run, cost_run),
+        'shared': (shared_run,), 'gl': (gl_run,)}
 
 
 def main():
