@@ -14,8 +14,8 @@ default), after which a hung device reports an error instead - is treated as a s
 
 The timer submits each upload on its own (DRW scope, then GPU_fence_signal, which flushes
 only that copy), so a slot fence covers its upload rather than the next viewport frame.
-When the producer is slower than PRODUCER_WAIT or the scope route is unavailable (e.g. a
-second window), the draw uploads instead and the fence lands in that frame's submission.
+When the producer is slower than PRODUCER_WAIT or the scope route is unavailable (e.g. another
+window is current), the draw uploads instead and the fence lands in that frame's submission.
 
 Activation and close run from the window context (operator, timer, unregister, load_pre)
 inside Blender's DRW_gpu_context_enable/disable scope qualified in M0; draws are accepted
@@ -412,7 +412,7 @@ class VulkanInteropTransport:
     # -- teardown -------------------------------------------------------------------------
     def _close(self) -> str:
         try:
-            with self._scope():
+            with self._scope(any_window=True):  # e.g. disabling the add-on from the Preferences window
                 self._retire()
         except _RouteUnavailable:  # raised only before any retirement work
             return self._close_cuda_only()
@@ -499,18 +499,25 @@ class VulkanInteropTransport:
             self._slots.pop()
 
     @contextmanager
-    def _scope(self):
-        """Qualified M0 route: window context -> locked DRW context -> exact restoration."""
+    def _scope(self, *, any_window=False):
+        """Qualified M0 route: window context -> locked DRW context -> exact restoration.
+
+        The viewport (DRW) context is shared by all windows, and leaving it makes Blender's
+        drawable window current again (DRW_gpu_context_disable -> wm_window_reset_drawable).
+        With several windows open that is whichever one drew last, not always the owner, so any
+        live window's own context is a valid starting point; anything else is refused.
+        ``any_window`` also accepts being called while another window is current (close)."""
         n = self._n
         if not n.is_main_thread():
             raise _RouteNotReady('GPU cleanup route requires the main thread')
         windows = n.live_windows()
         if self._window not in windows or (not self._allow_other_windows and len(windows) != 1):
             raise _RouteNotReady('owner window is not available for the qualified route')
-        if self._allow_other_windows and n.current_window() != self._window:
+        if self._allow_other_windows and not any_window and n.current_window() != self._window:
             raise _RouteNotReady('current window is not the captured owner')
         prior = n.active_context()
-        if not prior or prior != n.window_context(self._window) or prior == self._drw_ctx or n.drw_enabled():
+        if not prior or prior not in {n.window_context(w) for w in windows} or prior == self._drw_ctx \
+                or n.drw_enabled():
             raise _RouteNotReady('unclassified or nested GPU context')
         n.drw_enable()
         pending: BaseException | None = None  # only an error raised inside this scope

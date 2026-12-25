@@ -11,6 +11,7 @@ from warp_sph_realtime.render import transport as tr
 from warp_sph_realtime.render import transport_vulkan as tv
 
 WINDOW, WINDOW_CTX, DRW_CTX = 1, 100, 200
+OTHER, OTHER_CTX = 2, 102  # a second window, e.g. Preferences
 UUID = bytes(range(16))
 
 
@@ -20,7 +21,7 @@ class FakeNative:
         self.fail = {}          # method name -> CUresult (or False for Blender-side failure)
         self.event_results = []  # scripted cuEventQuery results, default 0
         self.fence_results = []  # scripted vkWaitSemaphores results, default 0
-        self.active, self.enabled = WINDOW_CTX, False
+        self.active, self.enabled, self._prior = WINDOW_CTX, False, WINDOW_CTX
         self.window, self.windows = WINDOW, {WINDOW}
         self.main_thread = True
         self.vulkan = True
@@ -66,16 +67,17 @@ class FakeNative:
         return self.active
 
     def window_context(self, window):
-        return WINDOW_CTX if window == WINDOW else 0
+        return {WINDOW: WINDOW_CTX, OTHER: OTHER_CTX}.get(window, 0)
 
     def drw_enable(self):
         self._log('drw_enable')
+        self._prior = self.active
         self.enabled, self.active = True, DRW_CTX
 
     def drw_disable(self):
         self._log('drw_disable')
         self.enabled = False
-        self.active = WINDOW_CTX if self.restore_ok else 999
+        self.active = self._prior if self.restore_ok else 999
 
     def drw_enabled(self):
         return self.enabled
@@ -286,6 +288,59 @@ def test_route_preconditions_are_retryable_before_gpu_work(attribute, value):
     with transport._scope():
         assert native.enabled
     assert not native.enabled and native.active == WINDOW_CTX
+
+
+# -- several windows ------------------------------------------------------------------------
+def shared(native=None):
+    native = native or FakeNative()
+    native.windows = {WINDOW, OTHER}
+    clock = Clock()
+    return tv.VulkanInteropTransport(native, FakeOps(native), 5, window=WINDOW, allow_other_windows=True,
+                                     clock=clock, sleep=clock.sleep), native
+
+
+@pytest.mark.parametrize('active', [WINDOW_CTX, OTHER_CTX])
+def test_starts_and_closes_with_a_second_window_open(active):
+    # The window that drew last holds the GPU context; it is restored exactly.
+    native = FakeNative()
+    native.active = active
+    t, _ = shared(native)
+    assert native.active == active and not native.enabled
+    assert t.publish(positions(5)) and t.timer_uploads == 1  # its own upload, not left to a draw
+    assert native.active == active
+    assert t.close() == tr.COMPLETED
+    assert native.live() == 0 and native.active == active and not tv._QUARANTINE
+
+
+def test_close_while_the_other_window_is_current():
+    t, native = shared()
+    t.publish(positions(5))
+    native.window, native.active = OTHER, OTHER_CTX
+    assert t.close() == tr.COMPLETED
+    assert native.live() == 0 and native.active == OTHER_CTX
+
+
+def test_start_needs_the_owner_window_current():
+    native = FakeNative()
+    native.window = OTHER
+    with pytest.raises(tv._RouteNotReady, match='not the captured owner'):
+        shared(native)
+    assert native.live() == 0 and not native.textures
+
+
+@pytest.mark.parametrize('active', [0, 999, DRW_CTX])
+def test_an_unknown_context_still_quarantines_on_close(active):
+    t, native = shared()
+    native.active = active
+    native.calls.clear()
+    assert t.close() == tr.QUARANTINED
+    assert not any(c[0] == 'drw_enable' for c in native.calls)
+
+
+def test_closed_owner_window_still_quarantines():
+    t, native = shared()
+    native.windows, native.window, native.active = {OTHER}, OTHER, OTHER_CTX
+    assert t.close() == tr.QUARANTINED
 
 
 # -- dimensions -----------------------------------------------------------------------------

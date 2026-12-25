@@ -7,6 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from warp_sph_realtime.render import session as ts
 from warp_sph_realtime.render.transport import (
@@ -98,6 +99,14 @@ class SessionSelectionTest(unittest.TestCase):
         self.assertEqual(calls.vulkan, [('profile', 8, 42)])
         self.assertEqual(s.label, ts.VULKAN_LABEL)
         self.assertEqual(s.reason, '')
+
+    def test_a_second_open_window_is_allowed(self):
+        # The add-on's own adapter, e.g. with Preferences open: Start must not drop to the CPU copy.
+        resolution = SimpleNamespace(available=True, resolved='profile')
+        with mock.patch('warp_sph_realtime.render.transport_vulkan.create') as create:
+            ts.open_session('VULKAN', 8, 42, resolve=lambda: resolution, alloc=lambda n: None,
+                            renderer_factory=FakeRenderer)
+        create.assert_called_once_with('profile', 8, window=42, allow_other_windows=True)
 
     def test_unsupported_build_falls_back_to_labelled_readback(self):
         res = SimpleNamespace(available=False, reason='unsupported build', detail='sha mismatch', resolved=None)
