@@ -301,12 +301,18 @@ def session_run(tag, direct, opener):
     check(f'{tag}_draws_in_owner', lit(on, off) > 500 and clean(), pixels=lit(on, off))
     t = getattr(sess().session, 'transport', None)
     uploads = {k: getattr(t, k, None) for k in ('uploads', 'timer_uploads', 'drops')}
+    simulated = sess().solver.sim_time
     with ctx():
-        bpy.ops.wm.warp_sph_reset()
+        ran = bpy.ops.wm.warp_sph_reset()
     yield from pause(0.6)
+    s = sess()  # before the next frame change, which can reset the run by itself
+    check(f'{tag}_reset', ran == {'FINISHED'} and s.running and s.solver.sim_time < simulated
+          and s.session.transport.capabilities().zero_copy and clean(),
+          result=sorted(ran), simulated=(simulated, s.solver.sim_time), **uploads)
     yield from to_frame(3)
     s = sess()
-    check(f'{tag}_reset', s.running and s.session.transport.capabilities().zero_copy and clean(), **uploads)
+    check(f'{tag}_steps_after_reset', s.running and s.solver.sim_time > 0
+          and s.session.transport.capabilities().zero_copy and clean())
     yield from let_other_draw_last(other)
     scene().warp_sph.particle_count = 150_000
     yield from pause(1.5)

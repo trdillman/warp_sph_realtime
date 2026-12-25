@@ -7,6 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from warp_sph_realtime.render import session as ts
 from warp_sph_realtime.render.transport import (
@@ -72,9 +73,8 @@ def opener(**over):
         calls.resolve += 1
         return over.get('resolution', SimpleNamespace(available=True, reason='', detail='', resolved='profile'))
 
-    def create_vulkan(resolved, count, *, window, allow_other_windows=False):
+    def create_vulkan(resolved, count, *, window):
         calls.vulkan.append((resolved, count, window))
-        calls.other_windows = allow_other_windows
         if 'vulkan_error' in over:
             raise over['vulkan_error']
         return FakeTransport()
@@ -101,9 +101,12 @@ class SessionSelectionTest(unittest.TestCase):
         self.assertEqual(s.reason, '')
 
     def test_a_second_open_window_is_allowed(self):
-        open_, calls = opener()  # e.g. Preferences: Start must not drop to the CPU copy
-        open_('VULKAN')
-        self.assertTrue(calls.other_windows)
+        # The add-on's own adapter, e.g. with Preferences open: Start must not drop to the CPU copy.
+        resolution = SimpleNamespace(available=True, resolved='profile')
+        with mock.patch('warp_sph_realtime.render.transport_vulkan.create') as create:
+            ts.open_session('VULKAN', 8, 42, resolve=lambda: resolution, alloc=lambda n: None,
+                            renderer_factory=FakeRenderer)
+        create.assert_called_once_with('profile', 8, window=42, allow_other_windows=True)
 
     def test_unsupported_build_falls_back_to_labelled_readback(self):
         res = SimpleNamespace(available=False, reason='unsupported build', detail='sha mismatch', resolved=None)
@@ -305,7 +308,7 @@ FACTORY = NS(vulkan_error=None, gl_error=None, resolves=0, open_error=None, coun
 def resolve():
     FACTORY.resolves += 1
     return NS(available=True, reason='', detail='', resolved='profile')
-def create_vulkan(resolved, count, *, window, allow_other_windows=False):
+def create_vulkan(resolved, count, *, window):
     if FACTORY.vulkan_error: raise FACTORY.vulkan_error
     return Transport(True)
 def create_gl(count):

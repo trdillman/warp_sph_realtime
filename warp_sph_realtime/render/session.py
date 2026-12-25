@@ -12,6 +12,7 @@ This module is bpy-free; Blender-specific factories are imported lazily.
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from .transport import COMPLETED, FatalTransportError, RecoverableTransportError
@@ -98,7 +99,8 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
     if resolve is None and backend == 'VULKAN':
         from .blender_symbols import resolve_current_blender as resolve
     if create_vulkan is None and backend == 'VULKAN':
-        from .transport_vulkan import create as create_vulkan
+        from .transport_vulkan import create
+        create_vulkan = partial(create, allow_other_windows=True)  # e.g. Preferences may be open
     if create_gl is None and backend == 'OPENGL':
         from .transport_gl import create as create_gl
     if create_readback is None:
@@ -115,7 +117,7 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
         resolution = resolve()
         if resolution.available:
             try:
-                transport = create_vulkan(resolution.resolved, count, window=window, allow_other_windows=True)
+                transport = create_vulkan(resolution.resolved, count, window=window)
             except RecoverableTransportError as exc:
                 reason = f'Vulkan interop unavailable: {exc}'
                 retryable = bool(getattr(exc, 'retryable', False))
