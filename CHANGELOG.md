@@ -16,7 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Color particles by speed.** *Color By > Speed* in the Points and Spheres modes draws slow particles blue and fast ones
   white. The speed travels with each particle's position in a number that was unused, so nothing extra is copied. Direct
-  Draw, the shared SDK output and the older OpenGL route keep one color.
+  Draw, the shared SDK output and the older OpenGL route keep one color. Shared core 1.6; the SDK submodule moves to
+  `b59a468`.
 
 ### Changed
 - **Faster solver, same results.** Neighbouring particles are now read in longer runs of memory, and the particles are
