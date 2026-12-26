@@ -108,6 +108,7 @@ class ReadbackTransport:
         self._reason = reason
         self._staging = np.zeros((self.width * self.height, 4), dtype=np.float32)
         self._host = wp.empty(count, dtype=wp.vec3, device='cpu', pinned=True) if count else None
+        self._host_values: Any = None
         self._texture = None
         self._dirty = False
         self._frame = -1
@@ -116,21 +117,27 @@ class ReadbackTransport:
     def can_publish(self) -> bool:
         return not self._closed  # publish is synchronous: never in flight
 
-    def publish(self, positions) -> bool:
+    def publish(self, positions, values=None) -> bool:
         if self._closed:
             return False
         if not self.count:
             return True
         if len(positions) != self.count:
             raise ValueError(f'expected {self.count} positions, got {len(positions)}')
+        if values is not None and len(values) != self.count:
+            raise ValueError(f'expected {self.count} values, got {len(values)}')
         try:
             self._wp.copy(self._host, positions)
+            if values is not None:
+                if self._host_values is None:
+                    self._host_values = self._wp.empty(self.count, dtype=float, device='cpu', pinned=True)
+                self._wp.copy(self._host_values, values)
             if positions.device.is_cuda:
                 self._wp.synchronize_device(positions.device)
         except Exception as exc:  # Warp reports sticky CUDA errors as plain exceptions
             raise FatalTransportError(f'Readback device copy failed: {exc}') from exc
         self._staging[:self.count, :3] = self._host.numpy()
-        self._staging[:self.count, 3] = 1.0
+        self._staging[:self.count, 3] = 1.0 if values is None else self._host_values.numpy()
         self._frame += 1
         self._dirty = True
         return True
@@ -158,5 +165,5 @@ class ReadbackTransport:
     def close(self) -> str:
         self._closed = True
         self._texture = None
-        self._host = None
+        self._host = self._host_values = None
         return COMPLETED

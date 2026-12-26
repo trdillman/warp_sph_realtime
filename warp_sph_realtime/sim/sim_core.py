@@ -781,6 +781,12 @@ def k_scale_copy(src: wp.array[wp.vec3], dst: wp.array[wp.vec3], scale: float):
     dst[tid] = src[tid] * scale
 
 
+@wp.kernel(enable_backward=False)
+def k_speed(vel: wp.array[wp.vec3], out: wp.array[float]):
+    tid = int(wp.tid())
+    out[tid] = wp.length(vel[tid])
+
+
 # Pool slots without a particle sit here: far outside any view, so they are clipped, never drawn.
 PARKED_POSITION = 1.0e30
 
@@ -1348,6 +1354,10 @@ class RealtimeWCSPHSolver:
         else:
             wp.launch(k_scale_copy, dim=self.num_particles, inputs=[self.pos_sim, out, 1.0 / self.unit_scale],
                       device=self.device)
+
+    def copy_speeds(self, out: wp.array):
+        """Writes each particle's speed (m/s) to `out`, in the order of `copy_positions`."""
+        wp.launch(k_speed, dim=self.num_particles, inputs=[self.vel, out], device=self.device)
 
     def _sort_into_cells(self, n: int):
         """Sorts the first n (live) particles into pos_sorted / vel_sorted / pid_sorted by cell and records each

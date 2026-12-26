@@ -133,8 +133,8 @@ class FakeOps:
     def stream_handle(self):
         return STREAM
 
-    def pack(self, positions, dst, count):
-        self.log.append(('pack', count))
+    def pack(self, positions, dst, count, values=None):
+        self.log.append(('pack', count) if values is None else ('pack', count, values))
 
     def fill_known(self, dst, count):
         self.log.append(('fill_known', count))
@@ -419,6 +419,10 @@ def test_pack_kernel_pads_with_w_one_and_zero_tail():
     np.testing.assert_array_equal(out[:5, :3], np.arange(15, dtype=np.float32).reshape(5, 3))
     np.testing.assert_array_equal(out[:5, 3], np.ones(5))
     np.testing.assert_array_equal(out[5:], np.zeros((3, 4)))
+    tg.WarpOps('cpu').pack(src, dst, 5, wp.array(np.arange(5), dtype=float, device='cpu'))
+    out = dst.numpy()
+    np.testing.assert_array_equal(out[:5, :3], np.arange(15, dtype=np.float32).reshape(5, 3))
+    np.testing.assert_array_equal(out[:, 3], [0, 1, 2, 3, 4, 0, 0, 0])
 
 
 def test_known_kernel_matches_known_answer():

@@ -218,10 +218,10 @@ class FakeOps:
     def stream_handle(self):
         return 7
 
-    def pack(self, positions, dst, count):
+    def pack(self, positions, dst, count, values=None):
         dst[:] = 0
         dst[:count, :3] = np.asarray(positions, np.float32)
-        dst[:count, 3] = 1
+        dst[:count, 3] = 1 if values is None else values
 
     def fill_known(self, dst, count):
         dst[:] = tv.known_answer(len(dst))
@@ -698,6 +698,25 @@ def test_pack_kernel_pads_with_zero():
     out = dst.numpy()
     np.testing.assert_array_equal(out[:3, :3], positions(3))
     assert (out[:3, 3] == 1).all() and not out[3:].any()
+
+
+def test_pack_kernel_puts_values_in_the_fourth_number():
+    src = wp.array(positions(3), dtype=wp.vec3, device='cpu')
+    dst = wp.array(np.full((8, 4), 9, np.float32), dtype=wp.vec4, device='cpu')
+    tv.WarpOps('cpu').pack(src, dst, 3, wp.array([5.0, 6.0, 7.0], dtype=float, device='cpu'))
+    out = dst.numpy()
+    np.testing.assert_array_equal(out[:3, :3], positions(3))
+    assert out[:3, 3].tolist() == [5, 6, 7] and not out[3:].any()
+
+
+def test_values_reach_the_texture_and_must_match_the_count():
+    t, native, _ = make(3)
+    assert t.publish(positions(3), [5.0, 6.0, 7.0])
+    data = draw(t, native).texture['data']
+    np.testing.assert_array_equal(data[:3, :3], positions(3))
+    assert data[:3, 3].tolist() == [5, 6, 7]
+    with pytest.raises(ValueError, match='3 values'):
+        t.publish(positions(3), [1.0])
 
 
 def test_known_kernel_matches_reference():

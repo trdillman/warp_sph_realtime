@@ -18,12 +18,12 @@
     "_impl/profiles/direct-draw-blender-5.3.0-02f0899d78e3-windows-amd64-cp313-v1.json": "a31c1d59c46f9235eabdfa27bef8dba3e31a89cec74fa2490594381779e8786b",
     "_impl/resource_publication.py": "37312f1412cbc4b7ae179aac7e9c3126017c9dfc6c2d56045dc022c9c64d323d",
     "_impl/transport.py": "b307db5077f22bddf306de793f2f31322be2ac49f06c53aa318ca077d9353457",
-    "_impl/transport_vulkan.py": "4e43b60ab5e955c5984fe1c1d6490b048ec4fc3ba8d8d565dfe74236e1ae330d",
+    "_impl/transport_vulkan.py": "26ded34b8af46c5ec2834549f62c7e5c0fadfe9b219b49321fdec2d8ef2c2007",
     "adapters/__init__.py": "8015cb4544f4facf8e2f88d121b8cddfca86904d98e2010b764487d24b6e0c04",
     "adapters/_validation.py": "001b8f6f4d3245454b1dd19ef0af8c972f2ca9223938b38254c448e9965e671a",
     "adapters/scene_snapshot.py": "4e4fd669a420424ce8d2affa263ccfea8dea97b21aaf99fb00a635e776a524ef",
     "adapters/scene_updates.py": "5a640683460cb3a5757219fd4774ae3428f73fe01bbe9e315fa458791600e625",
-    "api.py": "75f8a49d9cf42e7319f9173e3b5a390d339695910574f88760a31551a6ccbaee",
+    "api.py": "8a21ad14d88986781d95cf1c24ae894dd96ca4cd0635e882df558ae8b2460788",
     "frame_api.py": "b84b842f549dfae2ced50ea6ddbf495a663fbaae29187365e5a6d08db20c8799",
     "frames.py": "6cd9758ce109a1f9130818212ba3dfd86352fc90c6808ae9add058aa26bf08b6",
     "geometry/__init__.py": "c046f192b7f97344195930ab7f7d694fe826458bd950158c8faf57a74a730638",
@@ -42,9 +42,9 @@
     "resource_api.py": "37bd374439fbb8e040f0818bc834fd14e54abaabbb4e805a86ed32a615115283",
     "resource_frames.py": "464781d1fb8d8abd8cbaccffca56c117ae44ab2d4ad8d5e20d8d2949c35d3fca"
   },
-  "pin_note": "Private SDK 0.2.0 with experimental writable direct draw; shared core 1.5 (starts and stops with several windows open). No wheel built for this commit, no public SDK bundling or release promotion.",
+  "pin_note": "Private SDK 0.2.0 with experimental writable direct draw; shared core 1.6 (one value per particle beside its position). No wheel built for this commit, no public SDK bundling or release promotion.",
   "schema_version": 1,
   "scope": "explicit paused native output only; not public v2/live transport activation",
-  "sdk_source_commit": "f42a7639360cc9871c0884dac5aa468dd355062b",
+  "sdk_source_commit": "b59a468edc8ab9038779162624bb4cc74571cfd5",
   "wheel_sha256": null
 }

@@ -108,6 +108,15 @@ def test_same_neighbours_as_the_hash_grid(device, name, spare):
     np.testing.assert_allclose(solver.vel.numpy()[:n], expected_velocity, rtol=1e-4, atol=1e-4)
 
 
+@pytest.mark.parametrize("device", DEVICES)
+def test_speeds_match_the_positions_they_are_shown_with(device):
+    solver = make_solver(device, CLOUDS["inside the grid"], 1600)
+    solver.step(wp.zeros(solver.num_particles, dtype=wp.vec3, device=device))
+    speeds = wp.zeros(solver.num_particles, dtype=float, device=device)
+    solver.copy_speeds(speeds)
+    np.testing.assert_allclose(speeds.numpy(), np.linalg.norm(solver.vel.numpy(), axis=1), rtol=1e-6)
+
+
 @wp.kernel(enable_backward=False)
 def k_wrap(cells: wp.array[int], out: wp.array[int]):
     out[wp.tid()] = wrap_cell(cells[wp.tid()])

@@ -642,10 +642,10 @@ def bench_case(kind, n):
                               c.c_uint64.from_address(fence + r._fence_value).value))
 
         class TimedOps(tv.WarpOps):
-            def pack(self, positions, dst, count):
+            def pack(self, positions, dst, count, values=None):
                 e0, e1 = wp.Event(enable_timing=True), wp.Event(enable_timing=True)
                 wp.record_event(e0)
-                super().pack(positions, dst, count)
+                super().pack(positions, dst, count, values)
                 wp.record_event(e1)
                 pack_events.append((e0, e1))
 

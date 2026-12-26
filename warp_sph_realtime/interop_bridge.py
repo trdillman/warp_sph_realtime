@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib
 import time
 import uuid
+from dataclasses import replace
 
 from .render.transport import COMPLETED, FAILED, Capabilities, FatalTransportError, Frame, process_state
 from .warp_runtime import SHARED_SDK_WARP_VERSIONS
@@ -113,7 +114,7 @@ class InteropBridge:
             return False
         return self._native.can_publish()
 
-    def tick(self, produce):
+    def tick(self, produce, _speeds=None):
         """The existing solver callback executes only after source/slot admission."""
         if not self.can_publish():
             self.waits += 1
@@ -174,7 +175,8 @@ class InteropBridge:
         if not self._started or self.close_result or self._stamp is None:
             return False
         try:
-            result = self._bindings.draw(self, settings)
+            # These frames carry no speeds, so the speed colors would all read as "slow".
+            result = self._bindings.draw(self, replace(settings, speed_max=0.0))
             if result:
                 self.metrics["draws"] += 1
             return result

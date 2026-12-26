@@ -193,7 +193,7 @@ rt.tick(ctx,lambda *a:None)
 assert rt.solver.steps==13  # never run beyond requested target
 ctx.scene.frame_set(3)
 real_tick=rt.session.tick
-def defer_output(produce):
+def defer_output(produce, _speeds=None):
     produce(rt.session.positions)
     return False
 rt.session.tick=defer_output

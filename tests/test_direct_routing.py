@@ -15,7 +15,7 @@ class Direct:
     def __init__(self,solver):
         self.solver=solver;self.count=solver.num_particles;self.transport=self;self.reason='';self.dropped=''
         self.close_result='';self.closes=0;self.ticks=0;self.waits=0;self.drops=0;self.fatal=None
-    def tick(self,produce):
+    def tick(self,produce,_speeds=None):
         if self.fatal:raise self.fatal
         self.ticks+=1;produce('lent');return True
     def draw(self,settings):return True

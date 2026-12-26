@@ -84,6 +84,16 @@ def _pack(src: wp.array[wp.vec3], dst: wp.array[wp.vec4], n: int):
 
 
 @wp.kernel
+def _pack_values(src: wp.array[wp.vec3], values: wp.array[float], dst: wp.array[wp.vec4], n: int):
+    i = wp.tid()
+    if i < n:
+        p = src[i]
+        dst[i] = wp.vec4(p[0], p[1], p[2], values[i])
+    else:
+        dst[i] = wp.vec4(0.0)
+
+
+@wp.kernel
 def _known(dst: wp.array[wp.vec4], n: int):
     i = wp.tid()
     if i < n:
@@ -174,13 +184,16 @@ class VulkanInteropTransport:
         self._polled = available  # the publish of this tick reuses this observation (C2 query budget)
         return available
 
-    def publish(self, positions) -> bool:
+    def publish(self, positions, values=None) -> bool:
         """Timer: pack into a FREE (else oldest READY) slot, then submit its upload once the
-        pack completes within PRODUCER_WAIT; False skips without blocking."""
+        pack completes within PRODUCER_WAIT; False skips without blocking. ``values`` (one float per
+        particle, e.g. its speed) travels in the fourth number of each texel, which is 1 without it."""
         if self._fatal or self._closed:
             return False
         if len(positions) != self.count:
             raise ValueError(f'expected {self.count} positions, got {len(positions)}')
+        if values is not None and len(values) != self.count:
+            raise ValueError(f'expected {self.count} values, got {len(values)}')
         if not self.count:
             return True
         with self._fatal_guard():
@@ -194,7 +207,7 @@ class VulkanInteropTransport:
             if slot is None:
                 self.drops += 1
                 return False
-            self._ops.pack(positions, slot.array, self.count)
+            self._ops.pack(positions, slot.array, self.count, values)
             self._check('cuEventRecord', self._n.event_record(slot.event, self._ops.stream_handle()))
             self._frame += 1
             slot.frame = self._frame
@@ -855,8 +868,11 @@ class WarpOps:
     def stream_handle(self) -> int:
         return wp.get_stream(self.device).cuda_stream
 
-    def pack(self, positions, dst, count: int):
-        wp.launch(_pack, dim=dst.shape[0], inputs=[positions, dst, count], device=self.device)
+    def pack(self, positions, dst, count: int, values=None):
+        if values is None:
+            wp.launch(_pack, dim=dst.shape[0], inputs=[positions, dst, count], device=self.device)
+        else:
+            wp.launch(_pack_values, dim=dst.shape[0], inputs=[positions, values, dst, count], device=self.device)
 
     def fill_known(self, dst, count: int):
         wp.launch(_known, dim=dst.shape[0], inputs=[dst, count], device=self.device)

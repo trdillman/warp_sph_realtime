@@ -1,3 +1,4 @@
+import ast
 import importlib.util
 import json
 import sys
@@ -131,3 +132,16 @@ def test_quick_verdict_requires_complete_sample_count(
     assert verdict["m5_pass"] is (exit_code == 0)
     assert verdict["timing_unverified"] is timing_unverified
     assert verdict["gates"]["latency_gate"] is (samples == 3000)
+
+
+def test_quick_probe_pack_override_takes_what_the_transport_passes():
+    root = Path(__file__).resolve().parents[1]
+
+    def pack_arguments(path, class_name):
+        tree = ast.parse((root / path).read_text(encoding="utf-8"))
+        owner = next(n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == class_name)
+        pack = next(n for n in owner.body if isinstance(n, ast.FunctionDef) and n.name == "pack")
+        return [a.arg for a in pack.args.args], [ast.literal_eval(d) for d in pack.args.defaults]
+
+    probe = pack_arguments("evidence/vulkan-zero-copy/quick-check/harness/m5_probe.py", "TimedOps")
+    assert probe == pack_arguments("warp_sph_realtime/render/transport_vulkan.py", "WarpOps")

@@ -129,7 +129,7 @@ class DirectPointRenderer:
         mvp = scaled_columns(projection @ view, source.scale)
         right = values['u_right']
         values['u_right'] = (*right[:3], right[3] / source.scale if settings.mode else right[3])
-        values['u_viewport'] = (float(viewport[0]), float(viewport[1]), *values['u_viewport'])
+        values['u_viewport'] = (float(viewport[0]), float(viewport[1]), *values['u_viewport'][:2])
         state = gpu.state
         saved = (state.depth_test_get(), state.depth_mask_get(), state.blend_get())
         try:

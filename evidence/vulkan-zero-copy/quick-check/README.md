@@ -26,4 +26,6 @@ Every check gets its own folder, `runs/<timestamp>/` (named in `latest.txt`), so
 Output is in `runs/<timestamp>/quick/vulkan/`; the verdict is `runs/<timestamp>/m5-quick-verdict.json` with a note saying it is a quick check.
 `m5_run.py --quick` sets `BGATE_SPEED=1` itself, so the Blender window is on the visible desktop. Do not cover or touch it while it runs: a covered window collects no timing samples.
 Counts, sample sizes and thresholds are the same as the full protocol; the harness files are copies of the frozen
-ones with only the `--quick` switches added (`M5_QUICK` in `m5_probe.py`, `--quick` in `m5_run.py` and `m5_verify.py`).
+ones with only the `--quick` switches added (`M5_QUICK` in `m5_probe.py`, `--quick` in `m5_run.py` and `m5_verify.py`) and
+`TimedOps.pack` following the add-on's `WarpOps.pack`, which takes a value per particle since shared core 1.6. The next
+release freeze of the full harness needs that same line.

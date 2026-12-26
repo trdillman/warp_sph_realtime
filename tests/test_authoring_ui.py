@@ -68,7 +68,7 @@ def make_context(objects=(), selected=()):
     scene.objects = list(objects)
     scene.warp_sph = NS(scene_source='DEMO', particle_spacing=0.02, particle_count=1000,
                         demo_scene='DOUBLE_DAM_PILLARS', substeps=2, stiffness=90.0, time_step_scale=0.4, viscosity=0.15,
-                        use_cuda_graph=True, show_particles=True, render_mode='POINTS', depth_test=True,
+                        use_cuda_graph=True, show_particles=True, render_mode='POINTS', color_by='SINGLE', speed_max=4.0, depth_test=True,
                         point_size=2.0, particle_radius=0.02, particle_color=(1, 1, 1, 1), filter_iterations=2,
                         filter_sigma=4.0, absorption=(0.85, 0.22, 0.05), max_particles=500_000)
     collection = Collection(scene)
@@ -180,6 +180,40 @@ def draw_panel(ctx):
     panel.layout = Layout(log)
     panel.draw(ctx)
     return log
+
+class FullLayout(Layout):
+    def prop(self, data, name, **kw): self.log.append(('prop', name, kw.get('index'), kw.get('text'))); return self
+
+@case
+def speed_colors_keep_the_opacity_and_say_how_to_get_them():
+    ctx = make_context()
+    session = sim_session.get(ctx.scene)
+    def visual(**running):
+        ctx.scene.warp_sph.color_by = 'SPEED'
+        for name, value in running.items():
+            setattr(session, name, value)
+        log = []
+        panel = addon.VIEW3D_PT_warp_sph()
+        panel.layout = FullLayout(log)
+        panel.draw(ctx)
+        colors = [e[2:] for e in log if e[:2] == ('prop', 'particle_color')]
+        return colors, [e[1] for e in log if e[0] == 'label' and 'one color' in e[1]]
+    before = session.running, session.session
+    try:
+        assert visual() == ([(3, 'Opacity')], [])
+        output = dict(backend='VULKAN', label='', reason='',
+                      transport=NS(capabilities=lambda: NS(zero_copy=True), drops=0), waits=0)
+        for kind, words in (('is_direct', 'turn off Direct Draw'), ('is_shared_sdk', 'turn off Shared SDK Output')):
+            colors, notes = visual(running=True, session=NS(**output, **{kind: True}))
+            assert colors == [(None, '')] and len(notes) == 1 and words in notes[0], (kind, colors, notes)
+        colors, notes = visual(session=None)             # the older OpenGL route, chosen by the display mode
+        assert colors == [(None, '')] and 'Stop and Start' in notes[0], (colors, notes)
+        session.interop_unavailable = 'registration failed'
+        colors, notes = visual()
+        assert 'restart Blender' in notes[0], notes
+    finally:
+        session.running, session.session = before
+        session.interop_unavailable = ''
 
 @case
 def view3d_panel_scene_box():

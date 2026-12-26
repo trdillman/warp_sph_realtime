@@ -14,6 +14,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   buffer), takes its own memory back before the buffers are freed, and moves to the normal route if direct draw stops
   working mid-run. A bake runs on the normal route. A second Blender window shows no particles in this mode.
 
+- **Color particles by speed.** *Color By > Speed* in the Points and Spheres modes draws slow particles blue and fast ones
+  white. The speed travels with each particle's position in a number that was unused, so nothing extra is copied. Direct
+  Draw, the shared SDK output and the older OpenGL route keep one color. Shared core 1.6; the SDK submodule moves to
+  `b59a468`.
+
 ### Changed
 - **Faster solver, same results.** Neighbouring particles are now read in longer runs of memory, and the particles are
   sorted once per substep instead of twice. A timeline frame of the pillars demo in Blender took 0.34 s instead of 0.59 s

@@ -185,7 +185,26 @@ class SimSession:
             # The texture interop failed earlier this process: the legacy VBO interop (no CPU copy)
             # beats Readback, and was the only OpenGL route before the texture adapter.
             return False
-        return scene.warp_sph.render_mode in GL_TEXTURE_MODES
+        settings = scene.warp_sph
+        if settings.render_mode == 'SPHERES' and getattr(settings, 'color_by', 'SINGLE') == 'SPEED':
+            return True  # the older route carries positions only
+        return settings.render_mode in GL_TEXTURE_MODES
+
+    @property
+    def shows_speed(self) -> bool:
+        """Whether this run's output carries speeds (not the older OpenGL, direct draw or shared SDK ones)."""
+        return self.session is not None and not getattr(self.session, 'is_direct', False) \
+            and not getattr(self.session, 'is_shared_sdk', False)
+
+    def how_to_show_speed(self) -> str:
+        """What the user has to do before a run like this one can show speeds."""
+        if getattr(self.session, 'is_direct', False):
+            return "turn off Direct Draw, then Stop and Start"
+        if getattr(self.session, 'is_shared_sdk', False):
+            return "turn off Shared SDK Output, then Stop and Start"
+        if self.interop_unavailable:
+            return "restart Blender to change"  # the texture route stays off after a failure
+        return "Stop and Start to change"
 
     # -- viewport draw -------------------------------------------------------------------------------
 
@@ -249,7 +268,7 @@ class SimSession:
             interop_unavailable=self.interop_unavailable)
         session.reason = f"{why} {session.reason}".strip()
         try:
-            pending = not session.tick(self.solver.copy_positions)
+            pending = not session.tick(self.solver.copy_positions, self.solver.copy_speeds)
         except FatalTransportError:
             _QUARANTINE.append(session)  # queued work may still read its memory; no cleanup after a fatal error
             raise
@@ -365,7 +384,7 @@ class SimSession:
                 session.reason = f"Direct draw off: {self.direct_blocked} {session.reason}".strip()
             try:
                 # A direct session published the first frame when it took the buffers.
-                output_pending = direct is None and not session.tick(solver.copy_positions)
+                output_pending = direct is None and not session.tick(solver.copy_positions, solver.copy_speeds)
             except FatalTransportError:
                 _QUARANTINE.extend((solver, session))  # no CUDA cleanup after a fatal error
                 raise
@@ -430,7 +449,7 @@ class SimSession:
         if getattr(session, 'is_shared_sdk', False) and not session.try_bind_solver(solver):
             return False
         try:
-            self._output_pending = not session.tick(solver.copy_positions)
+            self._output_pending = not session.tick(solver.copy_positions, solver.copy_speeds)
         except FatalTransportError:
             _QUARANTINE.append(solver)
             raise
@@ -747,7 +766,7 @@ class SimSession:
 
         if self._output_pending and self.session is not None:
             try:
-                self._output_pending = not self.session.tick(self.solver.copy_positions)
+                self._output_pending = not self.session.tick(self.solver.copy_positions, self.solver.copy_speeds)
             except FatalTransportError as exc:
                 self.mark_fatal(str(exc))
                 report({'ERROR'}, f"WarpSPH GPU transport failed; restart Blender: {exc}")
@@ -884,7 +903,7 @@ class SimSession:
             if self.session is not None:
                 # No host sync: the adapter orders publication on the solver stream and
                 # skips the step (backpressure) while a step is in flight or both slots are busy.
-                stepped = self.session.tick(produce)
+                stepped = self.session.tick(produce, solver.copy_speeds)
             else:
                 with self.gl_buf.mapped() as pos_vbo_wp:
                     produce(pos_vbo_wp)
@@ -1077,7 +1096,7 @@ class SimSession:
         ``copy_positions`` writes scene units, as ``step()`` does (the solver works in metres)."""
         wp, solver = runtime.wp, self.solver
         if self.session is not None:
-            self.session.tick(solver.copy_positions)
+            self.session.tick(solver.copy_positions, solver.copy_speeds)
         elif wp.get_stream("cuda:0").is_complete:  # the legacy VBO route waits for the GPU: only when idle
             with self.gl_buf.mapped() as pos_vbo_wp:
                 solver.copy_positions(pos_vbo_wp)

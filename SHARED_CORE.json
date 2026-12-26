@@ -1,8 +1,12 @@
 {
   "schema_version": 1,
   "description": "Files that the public add-on (trdillman/warp_sph_realtime) and the private SDK (trdillman/blender-vulkan-interop) keep identical. Edit them in both repositories in the same change, then run check_shared_core.py --update --bump. This file is identical in both repositories.",
-  "version": "1.5",
+  "version": "1.6",
   "history": [
+    {
+      "version": "1.6",
+      "change": "publish can carry one value per particle (e.g. speed) in the fourth number of each texel"
+    },
     {
       "version": "1.5",
       "change": "The viewport GPU scope accepts any live window's context (several open windows) and close may run while another window is current"
@@ -33,7 +37,7 @@
       "name": "transport_vulkan",
       "addon": "warp_sph_realtime/render/transport_vulkan.py",
       "sdk": "src/blender_vulkan_interop/_impl/transport_vulkan.py",
-      "sha256": "4e43b60ab5e955c5984fe1c1d6490b048ec4fc3ba8d8d565dfe74236e1ae330d"
+      "sha256": "26ded34b8af46c5ec2834549f62c7e5c0fadfe9b219b49321fdec2d8ef2c2007"
     },
     {
       "name": "transport",
