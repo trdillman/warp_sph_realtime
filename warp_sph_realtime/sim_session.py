@@ -14,13 +14,14 @@ import importlib
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import replace
 
 import bpy
 
 from . import live_edits
 from .props import spacing_metres, stiffness_pa
 from .render import session as transport_session
-from .render.gpu_points import settings_from_scene
+from .render.gpu_points import SSFR, SURFACE, settings_from_scene
 from .render.transport import COMPLETED, FAILED, QUARANTINED, FatalTransportError, process_state
 from .timeline import needs_step
 
@@ -28,7 +29,7 @@ _LOG = logging.getLogger(__name__)
 
 # OpenGL display modes drawn from the GLInterop texture (session) path. SSFR and sphere impostors
 # stay on the legacy raw-GL VBO path.
-GL_TEXTURE_MODES = ("POINTS",)
+GL_TEXTURE_MODES = ("POINTS", "SURFACE")
 _BACKEND_NAMES = {"VULKAN": "Vulkan", "OPENGL": "OpenGL"}
 
 # SimSession.active_demo while an authored (tagged-object) scene runs; never a scene.warp_sph.demo_scene value.
@@ -217,10 +218,39 @@ class SimSession:
             return 1
         return int(getattr(settings, 'drawn_per_particle', '1'))
 
-    @staticmethod
-    def _show(session, solver, produce=None) -> bool:
+    def _surface_wanted(self, scene) -> bool:
+        """Whether the settings ask for the surface mesh. Direct draw and the shared SDK carry particles only."""
+        settings = scene.warp_sph
+        return (getattr(settings, 'render_mode', '') == 'SURFACE' and not self.direct_requested
+                and not getattr(settings, 'use_shared_sdk', False))
+
+    def shows_surface(self, scene) -> bool:
+        """Whether Liquid Surface is what the settings show, now or after Start; a run without room for it shows SSFR."""
+        return self._surface_wanted(scene) and (not self.running or bool(getattr(self.session, 'room', 0)))
+
+    def _room_for_surface(self, scene, solver) -> bool:
+        """Whether the new output should have room for a surface mesh: wanted, or the run could switch to it until now,
+        and its grid fits in GPU memory."""
+        return (self._surface_wanted(scene) or bool(getattr(self.session, 'room', 0))) and self._surface_fits(solver)
+
+    def _surface_fits(self, solver) -> bool:
+        try:
+            solver.prepare_surface()
+        except Exception as exc:
+            if not transport_session.out_of_memory(exc):
+                raise FatalTransportError(f"surface allocation failed; CUDA state unknown: {exc}") from exc
+            _LOG.warning("WarpSPH surface unavailable, drawing SSFR Liquid: %s", exc)
+            return False
+        return True
+
+    def _show(self, session, solver, produce=None) -> bool:
         """Publish what `produce` leaves behind, or the solver's current state."""
-        return session.tick(produce or solver.copy_positions, solver.copy_speeds, solver.split_particles)
+        mesh = {}
+        if getattr(session, 'room', 0) and self._surface_wanted(self.scene):
+            mesh['surface'] = solver.build_surface
+        elif getattr(session, 'room', 0) and solver.surface is not None:
+            solver.surface.skip()
+        return session.tick(produce or solver.copy_positions, solver.copy_speeds, solver.split_particles, **mesh)
 
     # -- viewport draw -------------------------------------------------------------------------------
 
@@ -238,7 +268,10 @@ class SimSession:
             snapshot_pending = getattr(session, 'snapshot_status', '') == 'QUEUED'
             if not self.running or (not scene.warp_sph.show_particles and not snapshot_pending):
                 return
-            session.draw(settings_from_scene(scene, session.backend))
+            settings = settings_from_scene(scene, session.backend)
+            if settings.mode == SURFACE and not getattr(session, 'room', 0):
+                settings = replace(settings, mode=SSFR)  # this run's output has no room for a mesh
+            session.draw(settings)
         except FatalTransportError as exc:
             self.mark_fatal(str(exc))
         except Exception as exc:
@@ -394,7 +427,10 @@ class SimSession:
                 else:
                     session = transport_session.open_session(
                         backend, solver.num_particles, window.as_pointer(), interop_unavailable=self.interop_unavailable,
-                        copies=transport_session.copies_that_fit(self._copies_wanted(scene), solver.num_particles))
+                        copies=transport_session.copies_that_fit(self._copies_wanted(scene), solver.num_particles),
+                        surface=self._room_for_surface(scene, solver))
+                    if not session.room:
+                        solver.surface = None  # nothing will be built: give its grid back
             except FatalTransportError:
                 _QUARANTINE.append(solver)
                 raise
@@ -467,6 +503,8 @@ class SimSession:
         if getattr(session, 'is_shared_sdk', False) and not session.try_bind_solver(solver):
             return False
         try:
+            if getattr(session, 'room', 0) and not self._surface_fits(solver):
+                return False  # the new output has no room for a mesh
             self._output_pending = not self._show(session, solver)
         except FatalTransportError:
             _QUARANTINE.append(solver)
@@ -783,6 +821,8 @@ class SimSession:
                 self.stop(context)
                 return False
 
+        if getattr(self.session, 'room', 0) and self.session.shows_mesh != self._surface_wanted(self.scene):
+            self._output_pending = True  # the display mode changed: show the same state again the other way
         if self._output_pending and self.session is not None:
             try:
                 self._output_pending = not self._show(self.session, self.solver)

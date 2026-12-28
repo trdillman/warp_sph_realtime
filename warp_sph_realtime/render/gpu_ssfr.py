@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from .gpu_points import CORNERS, SSFR, PointRenderer
+from .gpu_points import CORNERS, SSFR, SURFACE, PointRenderer
 
 FULLSCREEN = ((-1.0, -1.0), (3.0, -1.0), (-1.0, 3.0))
 THICKNESS_RADIUS_SCALE = 1.35
@@ -226,12 +226,12 @@ class _Targets:
     """Render targets for one viewport size: eye depth, half-res thickness and the filter ping-pong. Blender frees
     their textures and framebuffers with the last reference."""
 
-    def __init__(self, gpu, width: int, height: int):
+    def __init__(self, gpu, width: int, height: int, thickness: str, filtered: bool):
         self.size = (width, height)
         self.half = (max(1, width // 2), max(1, height // 2))
         self.depth = _Target(gpu, self.size, 'RGBA32F', depth=True)
-        self.thick = _Target(gpu, self.half, 'RGBA16F')
-        self.ping, self.pong = (_Target(gpu, self.size, 'RGBA32F') for _ in range(2))
+        self.thick = _Target(gpu, self.half, thickness)
+        self.ping, self.pong = (_Target(gpu, self.size, 'RGBA32F') if filtered else None for _ in range(2))
 
 
 class SSFRRenderer:
@@ -239,6 +239,10 @@ class SSFRRenderer:
 
     One target set is kept and reallocated whenever the viewport size changes.
     """
+
+    COMPOSITE = COMPOSITE_FRAGMENT
+    THICKNESS_FORMAT = 'RGBA16F'
+    FILTERED = True
 
     def __init__(self, gpu_module: Any = None, batch_factory: Any = None):
         self._gpu = gpu_module
@@ -277,12 +281,13 @@ class SSFRRenderer:
                        ('VEC4', 'u_params'))  # 128 bytes
         built = {
             **self._sprite_passes(sprite_push),
-            'filter': self._shader('filter', 'pos', ('src',), (('VEC4', 'u_params'),), False, FULLSCREEN_VERTEX,
-                                   FILTER_FRAGMENT, False),
             'composite': self._shader('composite', 'pos', ('depth_tex', 'thick_tex'),
                                       (('MAT4', 'u_proj'), ('VEC4', 'u_absorb'), ('VEC4', 'u_base'),
-                                       ('VEC4', 'u_focal')), False, FULLSCREEN_VERTEX, COMPOSITE_FRAGMENT, True),
+                                       ('VEC4', 'u_focal')), False, FULLSCREEN_VERTEX, self.COMPOSITE, True),
         }
+        if self.FILTERED:
+            built['filter'] = self._shader('filter', 'pos', ('src',), (('VEC4', 'u_params'),), False,
+                                           FULLSCREEN_VERTEX, FILTER_FRAGMENT, False)
         self._shaders = {name: shader for name, (shader, _) in built.items()}
         self._batches = {name: batch for name, (_, batch) in built.items()}
 
@@ -299,7 +304,7 @@ class SSFRRenderer:
         if self._targets is not None and self._targets.size != (width, height):
             self._targets = None  # before the new ones are made: never both in GPU memory
         if self._targets is None:
-            self._targets = _Targets(self._gpu, width, height)
+            self._targets = _Targets(self._gpu, width, height, self.THICKNESS_FORMAT, self.FILTERED)
         return self._targets
 
     def _sprites(self, name: str, frame, proj, rows, params):
@@ -309,7 +314,8 @@ class SSFRRenderer:
         shader.uniform_float('u_proj', proj)
         for i, row in enumerate(rows):
             shader.uniform_float(f'u_view{i}', row)
-        shader.uniform_float('u_params', params)
+        if params is not None:
+            shader.uniform_float('u_params', params)
         self._batches[name].draw_instanced(shader, instance_count=frame.count)
 
     def draw(self, frame, settings) -> bool:
@@ -354,9 +360,9 @@ class SSFRRenderer:
                               (radius * THICKNESS_RADIUS_SCALE, float(half_h), float(half_w), 0.0))
 
             state.blend_set('NONE')
-            shader, batch = self._shaders['filter'], self._batches['filter']
+            shader, batch = self._shaders.get('filter'), self._batches.get('filter')
             current = targets.depth
-            for _ in range(filter_iterations(settings)):
+            for _ in range(filter_iterations(settings) if self.FILTERED else 0):
                 for dst, src, direction in ((targets.ping, current, (1.0, 0.0)),
                                             (targets.pong, targets.ping, (0.0, 1.0))):
                     with dst.bind():
@@ -396,17 +402,24 @@ class SSFRRenderer:
 
 
 class ViewportRenderer:
-    """The session renderer: SSFR mode draws liquid, other modes draw points or spheres."""
+    """The session renderer: SSFR mode draws liquid from particles, SURFACE from a mesh; other modes draw points or
+    spheres."""
 
-    def __init__(self, gpu_module: Any = None, batch_factory: Any = None, *, points=None, ssfr=None):
+    def __init__(self, gpu_module: Any = None, batch_factory: Any = None, *, points=None, ssfr=None, surface=None):
+        from .gpu_surface import SurfaceRenderer
         self.points = PointRenderer(gpu_module, batch_factory) if points is None else points
         self.ssfr = SSFRRenderer(gpu_module, batch_factory) if ssfr is None else ssfr
+        self.surface = SurfaceRenderer(gpu_module, batch_factory) if surface is None else surface
 
     def draw(self, frame, settings) -> bool:
-        return (self.ssfr if settings.mode == SSFR else self.points).draw(frame, settings)
+        renderer = {SSFR: self.ssfr, SURFACE: self.surface}.get(settings.mode, self.points)
+        return renderer.draw(frame, settings)
 
     def free(self):
         try:
             self.ssfr.free()
         finally:
-            self.points.free()
+            try:
+                self.surface.free()
+            finally:
+                self.points.free()

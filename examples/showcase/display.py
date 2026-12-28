@@ -1,11 +1,11 @@
-"""Viewport display (PR #6): the three render modes and the transport that carries particles to the viewport.
+"""Viewport display (PR #6): the four render modes and the transport that carries particles to the viewport.
 
-Loads the built-in Double Dam demo, then for Points, Spheres and SSFR Liquid: sets **Render Mode**, starts the
+Loads the built-in Double Dam demo, then for Points, Spheres, SSFR Liquid and Liquid Surface: sets **Render Mode**, starts the
 simulation, lets it run, pauses it and shows an overlay with the mode, the transport and the GPU backend. The
 transport is chosen at Start, so each mode gets its own Stop + Start.
 
 * Vulkan: Vulkan interop, a GPU copy with no CPU readback, for every mode.
-* OpenGL: Points use the OpenGL texture interop; Spheres and SSFR Liquid use the legacy VBO interop. Both are GPU
+* OpenGL: Points and Liquid Surface use the OpenGL texture interop; Spheres and SSFR Liquid use the legacy VBO interop. Both are GPU
   copies with no CPU readback.
 * If an interop cannot be used the add-on falls back to Readback (a CPU copy); the overlay says so.
 
@@ -22,8 +22,9 @@ import _showcase as sc  # noqa: E402
 
 DEMO = "DOUBLE_DAM_PILLARS"
 PARTICLES = 300_000
-RENDER_MODES = ("POINTS", "SPHERES", "SSFR_LIQUID")
-MODE_NAMES = {"POINTS": "Points", "SPHERES": "Spheres", "SSFR_LIQUID": "SSFR Liquid"}
+RENDER_MODES = ("POINTS", "SPHERES", "SSFR_LIQUID", "SURFACE")
+MODE_NAMES = {"POINTS": "Points", "SPHERES": "Spheres", "SSFR_LIQUID": "SSFR Liquid",
+              "SURFACE": "Liquid Surface"}
 WARMUP_STEPS = 150          # let the dams collapse a little before the screenshot
 
 
@@ -43,7 +44,7 @@ def build():
 def expected_label(backend: str, mode: str) -> str | None:
     labels = sc.module(".render.session")
     if backend == "OPENGL":
-        return labels.GL_LABEL if mode == "POINTS" else sc.GL_VBO_LABEL
+        return labels.GL_LABEL if mode in ("POINTS", "SURFACE") else sc.GL_VBO_LABEL
     return labels.VULKAN_LABEL if backend == "VULKAN" else None
 
 
@@ -75,6 +76,9 @@ def main():
         if info["readback"]:
             lines.append("Readback fallback: particles go through a CPU copy" +
                          (f" ({info['reason']})" if info["reason"] else ""))
+        without_mesh = mode == "SURFACE" and not info.get("surface")
+        if without_mesh:
+            lines.append("No GPU memory for the surface mesh: this is SSFR Liquid")
         sc.set_overlay(lines)
         yield from sc.pause(0.8)
         if out is not None:
@@ -83,7 +87,7 @@ def main():
         expected = expected_label(info["backend"], mode)
         verdict = sc.transport_verdict(info, expected)
         results[mode] = {**info, **verdict, "particles": particles, "step_ms": round(step_ms, 2), "expected": expected}
-        sc.check(f"{mode.lower()}_accelerated_route", verdict["accelerated"], results[mode])
+        sc.check(f"{mode.lower()}_accelerated_route", verdict["accelerated"] and not without_mesh, results[mode])
         sc.check(f"{mode.lower()}_transport_labelled", verdict["classification"] != "invalid_route", results[mode])
         with sc.override():
             bpy.ops.wm.warp_sph_stop()

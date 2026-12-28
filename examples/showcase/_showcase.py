@@ -240,7 +240,8 @@ def transport(sim) -> dict:
     backend = module(".sim_session").gpu_backend()
     if sim.session is not None:
         readback = not sim.session.transport.capabilities().zero_copy
-        return {"label": sim.session.label, "backend": backend, "readback": readback, "reason": sim.session.reason}
+        return {"label": sim.session.label, "backend": backend, "readback": readback, "reason": sim.session.reason,
+                "surface": bool(getattr(sim.session, "room", 0))}
     if sim.gl_buf is not None:
         return {"label": GL_VBO_LABEL, "backend": backend, "readback": False, "reason": ""}
     return {"label": "none", "backend": backend, "readback": False, "reason": ""}

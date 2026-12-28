@@ -45,7 +45,7 @@ def ended(name):
 def copies_match(session, solver):
     """What was handed to the display is centred on the simulated particles, with their speed."""
     n, k = session.count, session.copies
-    drawn, speeds = (a.numpy() for a in session._split)
+    drawn, speeds = (a.numpy() for a in session._carried)
     pos, vel = solver.pos_sim.numpy()[:n], solver.vel.numpy()[:n]
     groups = drawn.reshape(n, k, 3)
     reach = np.linalg.norm(groups - pos[:, None], axis=2) / (solver.h / 2)

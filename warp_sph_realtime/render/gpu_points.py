@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, cast
 
-POINTS, SPHERES, SSFR = 0, 1, 2
+POINTS, SPHERES, SSFR, SURFACE = 0, 1, 2, 3
 CORNERS = ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, -1.0), (1.0, 1.0), (-1.0, 1.0))
 PUSH_CONSTANT_BYTES = 64 + 4 * 16   # mat4 + right/up/color/viewport = 128, the guaranteed minimum
 
@@ -63,7 +63,7 @@ void main() {
 @dataclass(frozen=True)
 class DrawSettings:
     mode: int
-    size: float           # pixels for POINTS, world radius for SPHERES and SSFR
+    size: float           # pixels for POINTS, world radius for SPHERES and SSFR (unused by SURFACE)
     color: tuple
     depth_test: bool
     note: str = ''
@@ -87,7 +87,7 @@ def settings_from_scene(scene, backend: str) -> DrawSettings:
     if mode == 'SPHERES':
         return DrawSettings(SPHERES, radius, color, depth, speed_max=speed_max)
     return DrawSettings(
-        SSFR, radius, color, depth,
+        SURFACE if mode == 'SURFACE' else SSFR, radius, color, depth,
         filter_sigma=float(getattr(s, 'filter_sigma', 4.0)),
         filter_iterations=int(getattr(s, 'filter_iterations', 2)),
         absorption=tuple(float(c) for c in getattr(s, 'absorption', (0.85, 0.22, 0.05))),

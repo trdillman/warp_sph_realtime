@@ -652,8 +652,20 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         col_vis = box_vis.column(align=True)
         col_vis.prop(settings, "show_particles")
         col_vis.prop(settings, "render_mode", text="Mode")
-        by_speed = settings.render_mode != "SSFR_LIQUID" and settings.color_by == "SPEED"
-        if settings.render_mode != "SSFR_LIQUID":
+        particles = settings.render_mode in ("SPHERES", "POINTS")
+        by_speed = particles and settings.color_by == "SPEED"
+        if settings.render_mode == "SURFACE":
+            if getattr(settings, "use_direct_draw", False) or getattr(settings, "use_shared_sdk", False):
+                col_vis.label(text="Not with Direct Draw or the shared SDK: shows SSFR Liquid", icon='INFO')
+            elif session.running and not getattr(session.session, "room", 0):
+                col_vis.label(text="This run shows SSFR Liquid; Stop and Start to change", icon='INFO')
+            elif session.running and getattr(session.solver, "surface", None) is not None:
+                vertices, faces = session.solver.surface.counts
+                if vertices + faces >= session.session.room:
+                    col_vis.label(text="More splash than there is room for: the surface has holes", icon='ERROR')
+                elif faces >= 0:
+                    col_vis.label(text=f"Surface: {faces:,} faces", icon='INFO')
+        if particles:
             col_vis.prop(settings, "color_by")
         if by_speed:
             col_vis.prop(settings, "speed_max")
@@ -671,7 +683,7 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         row_drawn.label(text="Drawn per Particle")
         row_drawn.prop(settings, "drawn_per_particle", expand=True)
         copies = getattr(session.session, "copies", 1)
-        if copies > 1:
+        if copies > 1 and settings.render_mode != "SURFACE":
             col_vis.label(text=f"Drawing {copies * session.session.count:,} from {session.session.count:,}", icon='INFO')
         row_direct = col_vis.row()
         row_direct.enabled = not session.running and not getattr(settings, "use_shared_sdk", False)
@@ -682,7 +694,7 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
                 col_vis.label(text=note, icon='INFO')
         if settings.render_mode == "POINTS":
             col_vis.prop(settings, "point_size")
-        else:
+        elif not session.shows_surface(scene):
             col_vis.prop(settings, "particle_radius")
 
         layout.separator()
@@ -736,11 +748,12 @@ class VIEW3D_PT_warp_sph_advanced(bpy.types.Panel):
         col = layout.column(align=True)
         col.prop(settings, "stiffness")
         col.prop(settings, "use_cuda_graph")
-        if settings.render_mode == "SSFR_LIQUID":
+        if settings.render_mode in ("SSFR_LIQUID", "SURFACE"):
             col = layout.column(align=True)
-            col.label(text="SSFR Liquid", icon='SHADING_RENDERED')
-            col.prop(settings, "filter_iterations")
-            col.prop(settings, "filter_sigma")
+            col.label(text="Liquid", icon='SHADING_RENDERED')
+            if not _session(context).shows_surface(context.scene):
+                col.prop(settings, "filter_iterations")
+                col.prop(settings, "filter_sigma")
             col.prop(settings, "absorption")
 
 
