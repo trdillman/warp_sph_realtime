@@ -216,7 +216,20 @@ assert rt.solver.steps==43,'hard cap must limit to16 even when CPU clock is froz
 Solver.dt=0.005  # one frame needs5steps, stop at <one-step overshoot
 rt.tick(ctx,lambda *a:None)
 assert rt.solver.steps==48
+# An adaptive step changes dt as each call returns: the clock adds what every call really covered.
 real_step=rt.solver.step
+sizes=iter([0.004,0.006,0.008]+[0.005]*20)
+def adapting(out,use_graph=True):
+    real_step(out,use_graph=use_graph)
+    Solver.dt=next(sizes)
+rt.solver.step=adapting
+rt._timeline_elapsed=98/24  # playhead 100 is one frame away
+rt.tick(ctx,lambda *a:None)
+assert rt.solver.steps==52,rt.solver.steps  # 10+8+12+16 ms pass the frame's 41.7 ms
+assert abs(rt._timeline_elapsed-98/24-0.046)<1e-10,rt._timeline_elapsed
+rt.solver.steps=48
+rt.solver.step=real_step
+rt._timeline_elapsed=0
 def expensive(out,use_graph=True):
     real_step(out,use_graph=use_graph)
     clock[0]+=0.02
@@ -225,6 +238,25 @@ Solver.dt=0.00165
 rt.tick(ctx,lambda *a:None)
 assert rt.solver.steps==49,'host budget must yield after one expensive step'
 assert rt.frame_time_ms>0
+# With an adaptive step the CPU waits for the GPU, so that budget ends most calls: the batch goes on over several
+# ticks and is published once, not after every call.
+rt.scene.warp_sph.adaptive_step=rt.solver.adaptive_step=True
+frame,steps=rt.session.transport.frame,rt.solver.steps
+for n in range(1,13):
+    rt.tick(ctx,lambda *a:None)
+    assert rt.solver.steps==steps+n and rt.session.transport.frame==frame and not rt._output_pending
+rt.tick(ctx,lambda *a:None)
+assert rt.solver.steps==steps+13 and rt.session.transport.frame==frame+1  # 13 calls fill the 41.7 ms frame
+rt.tick(ctx,lambda *a:None)
+assert rt.session.transport.frame==frame+1
+ctx.screen.is_animation_playing=False  # pausing inside a batch still shows the state it reached
+for _ in range(3):rt.tick(ctx,lambda *a:None)
+assert rt.solver.steps==steps+14 and rt.session.transport.frame==frame+2
+ctx.screen.is_animation_playing=True
+rt.session.can_hold=False  # direct draw and the shared SDK publish what they were given
+rt.tick(ctx,lambda *a:None)
+assert rt.solver.steps==steps+15 and rt.session.transport.frame==frame+3
+rt.scene.warp_sph.adaptive_step=rt.solver.adaptive_step=False
 start_steps=rt.solver.steps
 def fail_mid_batch(out,use_graph=True):
     if rt.solver.steps==start_steps+2:raise RuntimeError('mid-batch CUDA failure')

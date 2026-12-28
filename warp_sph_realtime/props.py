@@ -106,6 +106,10 @@ class WARPSPH_SceneSettings(bpy.types.PropertyGroup):
         step=1,          # Blender steps are 1/100 units: 0.01 per click
         precision=3,
     )
+    adaptive_step: BoolProperty(
+        name="Adaptive Time Step", default=False,
+        description="Take longer steps while the fluid is slow and shorter ones during hard impacts. The motion "
+                    "differs slightly from the fixed step. Baking always uses the fixed step")
     stiffness: FloatProperty(
         name="Fluid Stiffness (x1000)",
         description="Pressure stiffness in thousands (90 = 90,000; sets sound speed). Lower = larger time step "

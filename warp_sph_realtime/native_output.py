@@ -280,7 +280,7 @@ def begin_bake(session, context, report, *, first, last, resume=False):
         if not path or (path.startswith("//") and not bpy.data.filepath):
             raise ValueError("choose a durable animation directory or save the .blend before a relative path")
         fps = session.scene.render.fps / session.scene.render.fps_base
-        steps = steps_per_frame(settings.bake_steps, session.solver.dt, fps)
+        steps = steps_per_frame(settings.bake_steps, session.solver.fixed_dt, fps)
         budget = int(settings.sdk_native_budget_mb) * 1024 * 1024
         estimate = SolverReplay.estimate_clone_bytes(
             runtime.wp, session.solver, expected_type=runtime.RealtimeWCSPHSolver
@@ -290,8 +290,9 @@ def begin_bake(session, context, report, *, first, last, resume=False):
             raise ValueError("private solver plus output estimate exceeds native memory budget")
         signature = solver_signature(session.solver, steps, fps, session.scene.name, session.active_demo)
         signature.update(
+            dt=float(session.solver.fixed_dt),  # the private copy steps with this, also while the live step adapts
             initial_simulation_time_s=float(session.solver.sim_time),
-            sample_step_seconds=float(steps * session.solver.dt),
+            sample_step_seconds=float(steps * session.solver.fixed_dt),
             requested_frame_seconds=1.0 / fps,
             origin="current paused solver cloned; live state and timeline untouched",
             density_sampling="last solver force evaluation, not recalculated at the final positions",

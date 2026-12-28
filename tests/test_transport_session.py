@@ -170,6 +170,13 @@ class SessionTickCloseTest(unittest.TestCase):
         self.assertTrue(s.tick(produced.append))
         self.assertEqual((produced, s.transport.published), ([['p']], 1))
 
+    def test_a_held_batch_is_not_published(self):
+        s = ts.TransportSession(FakeTransport(), ['p'], FakeRenderer(), 'VULKAN')
+        self.assertTrue(s.tick(lambda out: ts.HOLD, lambda out: self.fail('no speeds without a publication')))
+        self.assertEqual((s.transport.published, s.take_new_frame()), (0, False))
+        self.assertTrue(s.tick(lambda out: None))
+        self.assertEqual(s.transport.published, 1)
+
     def test_produce_error_is_fatal(self):
         s = ts.TransportSession(FakeTransport(), ['p'], FakeRenderer(), 'VULKAN')
         def produce(out):
@@ -276,9 +283,14 @@ class Solver:
         if Solver.rebuild_error: raise Solver.rebuild_error
         Solver.rebuilds += 1
     def update_time_step(self): pass
+    adaptive_step = False
+    fixed_dt = property(lambda self: self.dt)
+    def set_adaptive_step(self, on): self.adaptive_step = on
+    def limit_adaptive_call(self, seconds): pass
     from_scene_calls, fill_count, fill_error = [], 777, None
     @classmethod
-    def from_scene(cls, desc, spacing, substeps=2, stiffness=None, cfl_factor=None, viscosity=None):
+    def from_scene(cls, desc, spacing, substeps=2, stiffness=None, cfl_factor=None, viscosity=None,
+                   adaptive_step=False):
         Solver.from_scene_calls.append((desc, spacing, substeps, stiffness, cfl_factor, viscosity))
         if Solver.fill_error: raise Solver.fill_error
         solver = cls(Solver.fill_count, 2.0 * spacing, substeps, 0)
@@ -361,7 +373,7 @@ RT = _Current()
 def make_context(areas=('VIEW_3D',)):
     scene = Scene()
     scene.warp_sph = NS(particle_count=1000, demo_scene='DOUBLE_DAM_PILLARS', substeps=2, stiffness=1.0,
-                        time_step_scale=0.4, viscosity=0.15, use_cuda_graph=True, show_particles=True, scene_source='DEMO',
+                        time_step_scale=0.4, adaptive_step=False, viscosity=0.15, use_cuda_graph=True, show_particles=True, scene_source='DEMO',
                         particle_spacing=0.02, render_mode='SSFR_LIQUID')  # the real defaults
     return NS(scene=scene, window=Window(), window_manager=WM(), screen=NS(areas=[Area(a) for a in areas]),
               evaluated_depsgraph_get=lambda: 'depsgraph')

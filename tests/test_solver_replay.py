@@ -64,6 +64,7 @@ class Emitter:
     rate: float = 12.0
 
 class Solver:
+    fixed_dt = property(lambda self: self.dt)
 
     def __init__(self):
         self.device = 'cuda:0'
@@ -82,6 +83,7 @@ class Solver:
         self.mass = 1.0
         self.rest_density = 1.0
         self.cfl_factor = 0.2
+        self.follower = None
         self.max_dt = None
         self.domain_min = (-1.0, -1.0, -1.0)
         self.domain_max = (1.0, 1.0, 1.0)
@@ -163,6 +165,18 @@ def test_clone_copies_mutable_state_and_retains_only_immutable_mesh_owner():
     clone.advance_steps(3, max_steps=3)
     assert clone.solver.sim_time == pytest.approx(0.7) and state(live) == before
     assert clone.close() == clone.close() == 'completed'
+
+def test_a_replay_of_an_adaptive_solver_takes_the_fixed_step():
+    class Adaptive(Solver):
+        fixed_dt = 0.05
+
+    m = api()
+    live = Adaptive()
+    live.follower = object()  # never copied: it owns GPU work of the live solver
+    c = m.SolverReplay.clone_current(Warp(), live, expected_type=Adaptive, max_clone_bytes=128 << 20)
+    assert c.solver.follower is None and live.follower is not None
+    c.advance_steps(4, max_steps=4)
+    assert c.solver.sim_time == pytest.approx(0.6) and c.solver.dt == 0.05 and live.dt == 0.1
 
 def test_exact_time_sampling_shortens_only_final_clone_substep():
     m = api()

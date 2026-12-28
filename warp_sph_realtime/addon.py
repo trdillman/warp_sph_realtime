@@ -640,6 +640,7 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         col_speed = box_speed.column(align=True)
         col_speed.prop(settings, "substeps")
         col_speed.prop(settings, "time_step_scale", slider=True)
+        col_speed.prop(settings, "adaptive_step")
         if session.solver:
             col_speed.label(
                 text=f"dt = {session.solver.dt * 1000:.3f} ms  |  sim speed ≈ "
@@ -657,7 +658,8 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         if by_speed:
             col_vis.prop(settings, "speed_max")
             if session.running and not session.shows_speed:
-                col_vis.label(text="This run shows one color; " + session.how_to_show_speed(), icon='INFO')
+                col_vis.label(text="This run shows one color", icon='INFO')
+                col_vis.label(text=session.how_to_show_speed())
         if not by_speed or (session.running and not session.shows_speed):
             col_vis.prop(settings, "particle_color", text="")
         else:

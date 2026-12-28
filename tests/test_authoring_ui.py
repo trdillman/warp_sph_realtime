@@ -67,7 +67,7 @@ def make_context(objects=(), selected=()):
     scene = Scene()
     scene.objects = list(objects)
     scene.warp_sph = NS(scene_source='DEMO', particle_spacing=0.02, particle_count=1000,
-                        demo_scene='DOUBLE_DAM_PILLARS', substeps=2, stiffness=90.0, time_step_scale=0.4, viscosity=0.15,
+                        demo_scene='DOUBLE_DAM_PILLARS', substeps=2, stiffness=90.0, time_step_scale=0.4, adaptive_step=False, viscosity=0.15,
                         use_cuda_graph=True, show_particles=True, render_mode='POINTS', color_by='SINGLE', speed_max=4.0, depth_test=True,
                         point_size=2.0, particle_radius=0.02, particle_color=(1, 1, 1, 1), filter_iterations=2,
                         filter_sigma=4.0, absorption=(0.85, 0.22, 0.05), max_particles=500_000)
@@ -197,20 +197,24 @@ def speed_colors_keep_the_opacity_and_say_how_to_get_them():
         panel.layout = FullLayout(log)
         panel.draw(ctx)
         colors = [e[2:] for e in log if e[:2] == ('prop', 'particle_color')]
-        return colors, [e[1] for e in log if e[0] == 'label' and 'one color' in e[1]]
+        labels = [e[1] for e in log if e[0] == 'label']
+        at = [i for i, text in enumerate(labels) if 'one color' in text]
+        notes = labels[at[0]:at[0] + 2] if at else []
+        assert all(len(text) <= 34 for text in notes), notes  # longer ones are cut off in a sidebar of normal width
+        return colors, notes
     before = session.running, session.session
     try:
         assert visual() == ([(3, 'Opacity')], [])
         output = dict(backend='VULKAN', label='', reason='',
                       transport=NS(capabilities=lambda: NS(zero_copy=True), drops=0), waits=0)
-        for kind, words in (('is_direct', 'turn off Direct Draw'), ('is_shared_sdk', 'turn off Shared SDK Output')):
+        for kind, words in (('is_direct', 'turn off Direct Draw'), ('is_shared_sdk', 'turn off Shared SDK')):
             colors, notes = visual(running=True, session=NS(**output, **{kind: True}))
-            assert colors == [(None, '')] and len(notes) == 1 and words in notes[0], (kind, colors, notes)
+            assert colors == [(None, '')] and words in notes[1], (kind, colors, notes)
         colors, notes = visual(session=None)             # the older OpenGL route, chosen by the display mode
-        assert colors == [(None, '')] and 'Stop and Start' in notes[0], (colors, notes)
+        assert colors == [(None, '')] and 'Stop and Start' in notes[1], (colors, notes)
         session.interop_unavailable = 'registration failed'
         colors, notes = visual()
-        assert 'restart Blender' in notes[0], notes
+        assert 'Restart Blender' in notes[1], notes
     finally:
         session.running, session.session = before
         session.interop_unavailable = ''

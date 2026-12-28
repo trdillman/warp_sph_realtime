@@ -7,6 +7,7 @@ import warp as wp
 
 from ..scene.description import SceneDescription, rigid_key
 from .colliders import MeshSet, mesh_deep_signed_distance, mesh_signed_distance
+from .time_step import SpeedFollower
 
 wp.init()
 
@@ -835,6 +836,7 @@ class RealtimeWCSPHSolver:
         self.viscosity = 0.15  # kg/s per particle; the force is viscosity * (smoothed neighbour velocity - v)
         self.cfl_factor = 0.4  # dt as a fraction of the sound-crossing time of one smoothing length
         self.max_dt = None
+        self.follower: SpeedFollower | None = None  # set while the time step follows the fluid's speed
         self.dt = self.cfl_factor * h / (7.0 * self.stiffness / self.rest_density) ** 0.5
         self.domain_min = wp.vec3(-2.5, -2.5, 0.0)
         self.domain_max = wp.vec3(2.5, 2.5, 5.0)
@@ -901,10 +903,41 @@ class RealtimeWCSPHSolver:
 
         Call rebuild_cuda_graph() afterwards so the captured kernels pick up the new values.
         """
+        adaptive, self.follower = self.adaptive_step, None
         sound_speed = (7.0 * self.stiffness / self.rest_density) ** 0.5
         self.dt = self.cfl_factor * self.h / sound_speed
         if self.max_dt is not None:
             self.dt = min(self.dt, self.max_dt)
+        self.set_adaptive_step(adaptive)
+
+    @property
+    def adaptive_step(self) -> bool:
+        """True while `dt` follows the fluid's speed (sim/time_step.py) instead of staying at `fixed_dt`."""
+        return self.follower is not None
+
+    @property
+    def fixed_dt(self) -> float:
+        """The step of update_time_step(), safe at any speed the solver is tuned for. Bakes and replays use it."""
+        return self.dt if self.follower is None else self.follower.fixed_dt
+
+    def set_adaptive_step(self, on: bool):
+        """Turns the speed-following step on or off; either way the next call takes the fixed step.
+
+        Call rebuild_cuda_graph() afterwards so the captured kernels pick up the new values.
+        """
+        self.dt = self.fixed_dt
+        self.follower = SpeedFollower(self.device, self.dt) if on else None
+
+    def limit_adaptive_call(self, seconds: float):
+        """Keeps a step() call with the adaptive step within `seconds`. Call after changing `substeps`."""
+        if self.follower is not None:
+            self.follower.longest_call = seconds
+            self.dt = self.follower.within_call(self.dt, self.substeps)
+
+    @property
+    def longest_viscous_step(self) -> float:
+        """The step above which `effective_viscosity` caps the requested `viscosity`."""
+        return VISCOSITY_RELAXATION_LIMIT * self.mass / self.viscosity if self.viscosity > 0.0 else math.inf
 
     @property
     def effective_viscosity(self) -> float:
@@ -935,6 +968,10 @@ class RealtimeWCSPHSolver:
         setting) when `viscosity` is capped.
         """
         self._report_viscosity_cap()
+        if self.follower is not None:
+            self.follower.graphs.clear()  # captured as each step size comes up (_step_graph)
+            self.cuda_graph = None
+            return
         if not wp.get_device(self.device).is_cuda:
             self.cuda_graph = None
             return
@@ -955,6 +992,19 @@ class RealtimeWCSPHSolver:
         with wp.ScopedCapture(device=self.device) as capture:
             self._launch_density_and_forces()
         return capture.graph
+
+    def _step_graph(self):
+        """The captured kernels for this substep's positions buffer and time step; None on the CPU."""
+        if self.follower is not None:
+            if not wp.get_device(self.device).is_cuda:
+                return None
+            key = (self.pos_sim.ptr, self.dt)
+            if key not in self.follower.graphs:
+                self.follower.graphs[key] = self._capture_graph()
+            return self.follower.graphs[key]
+        if self._lent is not None and self._lent_graphs is not None:
+            return self._lent_graphs.get(self.pos_sim.ptr)
+        return self.cuda_graph
 
     # -- positions computed directly into memory lent by a display (direct draw) ----------------------------
     #
@@ -1299,7 +1349,8 @@ class RealtimeWCSPHSolver:
     @classmethod
     def from_scene(cls, desc: SceneDescription, spacing: float, substeps: int = 2,
                    stiffness: float | None = None, cfl_factor: float | None = None,
-                   viscosity: float | None = None, max_particles: int = MAX_PARTICLES, device: str = "cuda:0") -> "RealtimeWCSPHSolver":
+                   viscosity: float | None = None, max_particles: int = MAX_PARTICLES, device: str = "cuda:0",
+                   adaptive_step: bool = False) -> "RealtimeWCSPHSolver":
         """Builds a ready-to-step solver for an authored scene.
 
         Fills the fluid volumes on a cubic lattice at `spacing` (h = 2*spacing, mass from the same
@@ -1338,6 +1389,7 @@ class RealtimeWCSPHSolver:
         initial[:len(points)] = points
         solver.pos_sim.assign(initial)
         solver.vel.zero_()
+        solver.set_adaptive_step(adaptive_step)
         solver.rebuild_cuda_graph()
         return solver
 
@@ -1410,10 +1462,8 @@ class RealtimeWCSPHSolver:
             if lent and substep == 0:
                 self.pos_sim = pos_vbo_wp  # the old positions are read by now; from here only the target is written
             if n > 0:
-                graph = self.cuda_graph
-                if lent and self._lent_graphs is not None:
-                    graph = self._lent_graphs.get(self.pos_sim.ptr)
-                if use_graph and graph is not None:
+                graph = self._step_graph() if use_graph else None
+                if graph is not None:
                     wp.capture_launch(graph)
                 else:
                     self._launch_density_and_forces()
@@ -1423,3 +1473,5 @@ class RealtimeWCSPHSolver:
             self.copy_positions(pos_vbo_wp)
         elif self.scene_mode:
             self._emit()  # ahead of the next call, while the target is still hidden
+        if self.follower is not None:
+            self.dt = self.follower.next_step(self)

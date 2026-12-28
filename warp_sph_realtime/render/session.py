@@ -20,9 +20,12 @@ from .transport import COMPLETED, FatalTransportError, RecoverableTransportError
 VULKAN_LABEL = 'Vulkan interop (GPU copy, no CPU readback)'
 GL_LABEL = 'OpenGL interop (GPU copy, no CPU readback)'
 READBACK_LABEL = 'Readback (CPU copy)'
+HOLD = object()  # returned by a `produce` that goes on next tick: nothing to publish yet
 
 
 class TransportSession:
+    can_hold = True  # `positions` belongs to this session, so a batch of steps may span several ticks
+
     def __init__(self, transport, positions, renderer, backend: str, reason: str = '', count: int | None = None,
                  retryable: bool = False):
         self.transport = transport
@@ -48,7 +51,7 @@ class TransportSession:
         return self.transport.fatal_reason
 
     def tick(self, produce: Callable[[Any], None], speeds: Callable[[Any], None] | None = None) -> bool:
-        """Timer: skip (never block) while the adapter has no slot; else produce and publish.
+        """Timer: skip (never block) while the adapter has no slot; else produce and, unless it returned HOLD, publish.
 
         ``speeds`` writes one speed per particle of the state ``produce`` left behind; it costs no extra
         transfer (see the transports' ``publish``)."""
@@ -56,7 +59,8 @@ class TransportSession:
             self.waits += 1
             return False
         try:
-            produce(self.positions)
+            if produce(self.positions) is HOLD:
+                return True
             if speeds is not None:
                 if self.speeds is None:
                     self.speeds = _device_values(self.count)
