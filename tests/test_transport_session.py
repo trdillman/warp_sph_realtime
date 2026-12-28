@@ -303,7 +303,7 @@ class Solver:
     surface, surface_error = None, None
     def prepare_surface(self):
         if Solver.surface_error: raise Solver.surface_error
-        self.surface = NS(skips=0)
+        self.surface = NS(skips=0, counts=(8, 6))
         self.surface.skip = lambda: setattr(self.surface, 'skips', self.surface.skips + 1)
     def build_surface(self, *arrays): return 77
     def collider_frames_needed(self): return []  # no animated colliders
@@ -446,9 +446,14 @@ def surface_starts_resets_and_survives_a_full_gpu(ctx):
     assert op.modal(ctx, TIMER) == {'PASS_THROUGH'} and not session.shows_mesh and RT.solver.surface.skips > 0
     assert addon.WM_OT_warp_sph_reset().execute(ctx) == {'FINISHED'}
     assert RT.session is session and RT.solver.surface is not None  # ready before a tick could run out of memory
+    ctx.scene.warp_sph.particle_count = 2000           # a larger output, still in another mode: keeps the choice open
+    assert addon.WM_OT_warp_sph_reset().execute(ctx) == {'FINISHED'}
+    assert RT.session is not session and RT.session.room and RT.solver.surface is not None
+    session = RT.session
     Solver.surface_error = RuntimeError("Failed to allocate 960 bytes on device 'cuda:0'")
     assert addon.WM_OT_warp_sph_reset().execute(ctx) == {'FINISHED'}
     assert RT.running and RT.session is not session and not RT.session.room and not RT.restart_required
+    assert RT.solver.surface is None
     RT.stop(ctx)
     ctx.scene.warp_sph.render_mode = 'SURFACE'
     start(ctx)
@@ -1117,6 +1122,29 @@ def panel_offers_opengl_only_for_running_readback(ctx):
     FACTORY.vulkan_error = RecoverableTransportError('external memory rejected')
     start(ctx)
     assert 'wm.warp_sph_use_opengl' in panel_ops()            # Readback running
+
+@case
+def panel_shows_what_the_drawn_liquid_uses(ctx):
+    class Layout:
+        def __init__(self, seen): self.seen = seen
+        def prop(self, _settings, name, **kw): self.seen.append(name)
+        def __getattr__(self, name): return lambda *a, **k: self
+    def shown():
+        seen = []
+        for panel in (addon.VIEW3D_PT_warp_sph(), addon.VIEW3D_PT_warp_sph_advanced()):
+            panel.layout = Layout(seen)
+            panel.draw(ctx)
+        return {'particle_radius', 'filter_iterations', 'filter_sigma'} & set(seen)
+    for k, v in dict(render_mode='SURFACE', color_by='SPEED', speed_max=4.0, depth_test=True, point_size=2.0,
+                     particle_radius=0.02, particle_color=(1, 1, 1, 1)).items():
+        setattr(ctx.scene.warp_sph, k, v)
+    assert not shown()                                        # idle: Start will show the mesh
+    start(ctx)
+    assert RT.session.room and not shown()
+    RT.stop(ctx)
+    Solver.surface_error = RuntimeError("Failed to allocate 960 bytes on device 'cuda:0'")
+    start(ctx)
+    assert len(shown()) == 3                                  # SSFR Liquid stands in for the mesh
 
 @case
 def custom_start_builds_solver_from_description(ctx):

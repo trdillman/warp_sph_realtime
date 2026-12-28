@@ -76,6 +76,9 @@ def main():
         if info["readback"]:
             lines.append("Readback fallback: particles go through a CPU copy" +
                          (f" ({info['reason']})" if info["reason"] else ""))
+        without_mesh = mode == "SURFACE" and not info.get("surface")
+        if without_mesh:
+            lines.append("No GPU memory for the surface mesh: this is SSFR Liquid")
         sc.set_overlay(lines)
         yield from sc.pause(0.8)
         if out is not None:
@@ -84,7 +87,7 @@ def main():
         expected = expected_label(info["backend"], mode)
         verdict = sc.transport_verdict(info, expected)
         results[mode] = {**info, **verdict, "particles": particles, "step_ms": round(step_ms, 2), "expected": expected}
-        sc.check(f"{mode.lower()}_accelerated_route", verdict["accelerated"], results[mode])
+        sc.check(f"{mode.lower()}_accelerated_route", verdict["accelerated"] and not without_mesh, results[mode])
         sc.check(f"{mode.lower()}_transport_labelled", verdict["classification"] != "invalid_route", results[mode])
         with sc.override():
             bpy.ops.wm.warp_sph_stop()

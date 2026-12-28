@@ -694,7 +694,7 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
                 col_vis.label(text=note, icon='INFO')
         if settings.render_mode == "POINTS":
             col_vis.prop(settings, "point_size")
-        elif settings.render_mode != "SURFACE":
+        elif not session.shows_surface(scene):
             col_vis.prop(settings, "particle_radius")
 
         layout.separator()
@@ -751,7 +751,7 @@ class VIEW3D_PT_warp_sph_advanced(bpy.types.Panel):
         if settings.render_mode in ("SSFR_LIQUID", "SURFACE"):
             col = layout.column(align=True)
             col.label(text="Liquid", icon='SHADING_RENDERED')
-            if settings.render_mode == "SSFR_LIQUID":
+            if not _session(context).shows_surface(context.scene):
                 col.prop(settings, "filter_iterations")
                 col.prop(settings, "filter_sigma")
             col.prop(settings, "absorption")

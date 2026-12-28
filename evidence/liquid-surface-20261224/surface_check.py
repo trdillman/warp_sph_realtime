@@ -105,10 +105,11 @@ def looks():
     # The mesh is built again, and the GPU sums the particles in no fixed order: rims may move by a rounding error.
     again = yield from look('surface_again', 'SURFACE')
     check('switch_back', s.session.shows_mesh and differs(again, surface) < 0.005, difference=differs(again, surface))
+    output = s.session  # `s` is the scene's session: it would follow a rebuilt output
     with ctx():
         bpy.ops.wm.warp_sph_reset()
     yield from pause(0.4)
-    check('reset', sess().session is s.session and sess().session.shows_mesh and sess().solver.sim_time == 0.0)
+    check('reset', sess().session is output and sess().session.shows_mesh and sess().solver.sim_time == 0.0)
     yield from capture('surface_start')
     yield from ended('stop_surface')
 

@@ -224,9 +224,14 @@ class SimSession:
         return (getattr(settings, 'render_mode', '') == 'SURFACE' and not self.direct_requested
                 and not getattr(settings, 'use_shared_sdk', False))
 
+    def shows_surface(self, scene) -> bool:
+        """Whether Liquid Surface is what the settings show, now or after Start; a run without room for it shows SSFR."""
+        return self._surface_wanted(scene) and (not self.running or bool(getattr(self.session, 'room', 0)))
+
     def _room_for_surface(self, scene, solver) -> bool:
-        """Whether the new output should have room for a surface mesh: wanted, and its grid fits in GPU memory."""
-        return self._surface_wanted(scene) and self._surface_fits(solver)
+        """Whether the new output should have room for a surface mesh: wanted, or the run could switch to it until now,
+        and its grid fits in GPU memory."""
+        return (self._surface_wanted(scene) or bool(getattr(self.session, 'room', 0))) and self._surface_fits(solver)
 
     def _surface_fits(self, solver) -> bool:
         try:
@@ -424,6 +429,8 @@ class SimSession:
                         backend, solver.num_particles, window.as_pointer(), interop_unavailable=self.interop_unavailable,
                         copies=transport_session.copies_that_fit(self._copies_wanted(scene), solver.num_particles),
                         surface=self._room_for_surface(scene, solver))
+                    if not session.room:
+                        solver.surface = None  # nothing will be built: give its grid back
             except FatalTransportError:
                 _QUARANTINE.append(solver)
                 raise

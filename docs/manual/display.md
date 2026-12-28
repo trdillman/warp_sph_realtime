@@ -7,7 +7,7 @@
 | Mode | What it is |
 |---|---|
 | **SSFR Liquid (Narrow-Range + Beer-Lambert)** (default) | A 5-pass screen-space fluid renderer with a narrow-range depth filter and Fresnel shading. Its tuning controls (**Narrow-Range Filter Passes**, **Filter Sigma (px)**, **Beer-Lambert Absorption (RGB)**) are under **Advanced**. |
-| **Liquid Surface (Mesh)** | Builds the liquid's surface on the GPU for every frame and draws it with the look of SSFR Liquid. It stays smooth from close up and from any angle, and its colour follows the real thickness of the liquid. The surface has one point per particle spacing, so finer particles give a finer surface. Choose it before **Start**; you can switch to the other modes and back during a run. It is not available with Direct Draw, the shared SDK or Readback, which show SSFR Liquid instead. |
+| **Liquid Surface (Mesh)** | Builds the liquid's surface on the GPU for every frame and draws it with the look of SSFR Liquid. It stays smooth from close up and from any angle, and its colour follows the real thickness of the liquid. The surface has about one point per particle spacing, so finer particles usually give a finer surface. In a very large domain, or when a big splash needs more faces than there is room for, it gets coarser by itself. Choose it before **Start**; you can switch to the other modes and back during a run. It is not available with Direct Draw, the shared SDK or Readback, which show SSFR Liquid instead. |
 | **Shaded Sphere Impostors** | Single-pass shaded 3D spheres with per-fragment depth correction. Size comes from **Particle Radius (m)**. |
 | **Raw Points (Max FPS)** | The fastest mode, for benchmarking. Size comes from **Point Size** (1 to 20 px). |
 

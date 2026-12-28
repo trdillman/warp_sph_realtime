@@ -17,6 +17,7 @@ length, one position and one value per entry, the same shape the particles trave
 import warp as wp
 
 MAX_NODES = 32_000_000  # 24 bytes each; a larger domain gets coarser cells
+LOOSE = 0.3  # cells added to the radius of a loose drop, which gives it nearly its true volume
 LATE = 8  # builds until `counts` is sure to be of the newest kind
 PAD = 4  # cells around the domain, so the surface is closed at its walls
 
@@ -60,7 +61,10 @@ def k_distance(nodes: wp.array3d[wp.vec4], radius: float, distance: wp.array3d[f
                 total += w * (wp.vec3(node[0], node[1], node[2]) + node[3] * wp.vec3(float(a), float(b), float(c)))
                 weight += w * node[3]
     # Far from every particle: outside. 2 is the farthest a particle reaches.
-    distance[i, j, k] = wp.where(weight > 1.0e-5, wp.length(total) / wp.max(weight, 1.0e-5), 2.0) - radius
+    # The weight is 1 inside the liquid, about 1/2 at its surface and at most 1/8 next to a lone particle. That one needs
+    # a larger radius: in the middle of a cell it is 0.87 from the closest node, and would vanish there.
+    loose = LOOSE * wp.max(0.0, 1.0 - 4.0 * weight)
+    distance[i, j, k] = wp.where(weight > 1.0e-5, wp.length(total) / wp.max(weight, 1.0e-5), 2.0) - radius - loose
 
 
 @wp.func

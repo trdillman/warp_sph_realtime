@@ -80,13 +80,27 @@ def test_a_ball_has_the_normals_of_a_ball():
 
 def test_drops_are_closed_and_unused_or_lost_particles_do_nothing():
     surface = LiquidSurface((0, 0, 0), (1, 1, 1), 0.1, "cpu")
-    drops = [(.31, .32, .33), (.7, .72, .74)]
+    drops = [(.31, .32, .33), (.75, .75, .75)]  # the second is in the middle of a cell, as far from the nodes as can be
     vertices, _, faces, _ = mesh(surface, [*drops, (PARKED_POSITION,) * 3, (np.nan, 0, 0), (0.5, -40.0, 0.5)])
     assert_closed(faces)
     near = [np.linalg.norm(vertices - drop, axis=1) < 0.15 for drop in drops]
     assert near[0].any() and near[1].any() and (near[0] | near[1]).all()
     vertices, _, faces, _ = mesh(surface, [(PARKED_POSITION,) * 3])  # and the grid starts empty every time
     assert len(vertices) == len(faces) == 0
+
+
+@pytest.mark.parametrize("size", [1, 2, 8])
+def test_loose_drops_are_drawn_wherever_they_are(size):
+    rng = np.random.default_rng(1)
+    grid = np.stack(np.meshgrid(*[np.arange(6)] * 3), -1).reshape(-1, 3) * 6 + 3
+    drops = (grid + rng.random(grid.shape)) * 0.025
+    clump = np.stack(np.meshgrid(*[np.arange(2)] * 3, indexing="ij"), -1).reshape(-1, 3)[:size] * 0.025
+    points = (drops[:, None] + clump).reshape(-1, 3)
+    vertices, _, faces, _ = mesh(LiquidSurface((0, 0, 0), (1, 1, 1), 0.025, "cpu"), points)
+    assert_closed(faces)
+    assert (np.linalg.norm(vertices[:, None] - drops[None], axis=2).min(0) < 0.05).all()  # none is missing
+    if size == 1:
+        assert volume(vertices, faces) == pytest.approx(len(points) * 0.025 ** 3, rel=0.2)
 
 
 def test_too_little_room_leaves_faces_out_and_never_points_at_a_wrong_entry():
@@ -155,6 +169,16 @@ def test_the_solver_builds_in_scene_units():
         assert solver.surface.cell == pytest.approx(SPACING / scale)
         vertices = out.numpy()[1:1 + solver.surface.counts[0]]
         assert np.abs(vertices.max(0) - positions.numpy().max(0)).max() < solver.surface.cell
+
+
+def test_a_restored_state_forgets_the_face_count():
+    solver = solver_for()
+    positions = wp.clone(solver.pos_sim)
+    out, values = wp.zeros(400_000, dtype=wp.vec3, device="cpu"), wp.zeros(400_000, dtype=float, device="cpu")
+    solver.build_surface(positions, out, values)
+    assert solver.build_surface(positions, out, values) < 399_999
+    solver.restore_state(solver.pos_sim.numpy(), solver.vel.numpy(), solver.pid.numpy())
+    assert solver.build_surface(positions, out, values) == 399_999
 
 
 # -- the way to the screen ---------------------------------------------------------------------

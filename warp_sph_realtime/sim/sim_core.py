@@ -1288,6 +1288,8 @@ class RealtimeWCSPHSolver:
                 e.emitted = max(due, 0) if steps and emit_time > e.t_start else 0
         self.emission_exhausted = bool(self._emitters) and n >= self.num_particles
         self._exhaustion_unreported = False
+        if self.surface is not None:
+            self.surface.skip()  # another state: any number of faces
         self._set_active_count(n)
         self._next_id = max(int(np.max(ids)) + 1, n) if n else 0
 
