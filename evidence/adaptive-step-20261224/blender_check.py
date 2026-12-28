@@ -8,6 +8,20 @@ from pathlib import Path
 
 exec(Path(os.environ['DD_HELPERS']).read_text().split('\nOPEN = {')[0])
 
+def to_frame(n, timeout=90.0):
+    s = sess()
+    target = s.start_frame + n
+    scene().frame_set(target)
+    end = time.time() + timeout
+    due = n / (scene().render.fps / scene().render.fps_base)
+    while s._timeline_seek_pending or s._timeline_elapsed + 1e-6 < due or s._output_pending:
+        if not s.running or time.time() > end:
+            raise RuntimeError(f'frame {n} not reached: {s.timeline_status}')
+        redraw()
+        yield 0.001
+    yield from pause(0.4)
+
+
 COUNT = 100_000
 
 

@@ -69,6 +69,8 @@ class SpeedFollower:
     def _limited(self, solver, speed: float) -> float:
         sound_speed = (7.0 * solver.stiffness / solver.rest_density) ** 0.5
         largest = GAIN * solver.cfl_factor * solver.h / sound_speed
+        if solver.has_emitters and not solver.emission_exhausted:
+            largest = min(largest, solver.emitter_max_dt)
         if solver.max_dt is not None:
             largest = min(largest, solver.max_dt)
         # A longer step would lower the cap on a thick fluid's viscosity: grow only up to where it starts to bind.

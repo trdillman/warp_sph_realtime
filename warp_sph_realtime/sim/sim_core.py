@@ -1175,6 +1175,7 @@ class RealtimeWCSPHSolver:
         self.nozzle_pos = self.nozzle_vel = None
         self.emission_exhausted = False
         self._exhaustion_unreported = False
+        self.emitter_max_dt = math.inf
         if not desc.emitters:
             return
         from ..scene.fill import emitter_nozzle_arrays
@@ -1185,6 +1186,15 @@ class RealtimeWCSPHSolver:
         speeds = [abs(e.speed) if e.velocity_mode == "NORMAL" else math.hypot(*e.vector) for e in desc.emitters]
         clearance = spacing + max(speeds) * self.dt
         positions, velocities, ranges = emitter_nozzle_arrays(desc, spacing, self.device, clearance)
+        # Keep the authored nozzles. If their fixed-step clearance cannot cover a longer
+        # adaptive step, retain the validated step while emission is active.
+        from ..scene.fill import clear_of_boundaries
+        from .time_step import GAIN
+
+        longest = GAIN * self.fixed_dt
+        if not clear_of_boundaries(positions, desc, self.colliders,
+                                   spacing + max(speeds) * longest, self.device).all():
+            self.emitter_max_dt = self.fixed_dt
         self.nozzle_pos = wp.array(positions, dtype=wp.vec3, device=self.device)
         self.nozzle_vel = wp.array(velocities, dtype=wp.vec3, device=self.device)
         for emitter, (offset, count, natural) in zip(desc.emitters, ranges, strict=True):
