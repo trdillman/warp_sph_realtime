@@ -45,7 +45,7 @@ def k_spread(positions: wp.array[wp.vec3], lower: wp.vec3, per_cell: float, node
 @wp.kernel(enable_backward=False)
 def k_distance(nodes: wp.array3d[wp.vec4], radius: float, distance: wp.array3d[float]):
     """Signed distance to the surface in cells. The 27 nodes around are blended, which smooths the surface."""
-    i, j, k = wp.tid()
+    i, j, k = wp.tid()  # pyright: ignore[reportGeneralTypeIssues]
     total = wp.vec3(0.0)
     weight = float(0.0)
     for a in range(-1, 2):
@@ -76,7 +76,7 @@ def pack_normal(n: wp.vec3) -> float:
 @wp.kernel(enable_backward=False)
 def k_vertices(distance: wp.array3d[float], lower: wp.vec3, cell: float, vertex: wp.array3d[wp.int32],
                counts: wp.array[wp.int32], out: wp.array[wp.vec3], values: wp.array[float]):
-    i, j, k = wp.tid()
+    i, j, k = wp.tid()  # pyright: ignore[reportGeneralTypeIssues]
     total = wp.vec3(0.0)
     crossings = float(0.0)
     for e in range(12):  # the cell's edges
@@ -109,7 +109,7 @@ def k_vertices(distance: wp.array3d[float], lower: wp.vec3, cell: float, vertex:
 @wp.kernel(enable_backward=False)
 def k_faces(distance: wp.array3d[float], vertex: wp.array3d[wp.int32], counts: wp.array[wp.int32],
             out: wp.array[wp.vec3], values: wp.array[float]):
-    i, j, k = wp.tid()
+    i, j, k = wp.tid()  # pyright: ignore[reportGeneralTypeIssues]
     i, j, k = i + 1, j + 1, k + 1
     inside = distance[i, j, k] < 0.0
     for axis in range(3):

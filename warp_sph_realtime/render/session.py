@@ -34,7 +34,7 @@ class TransportSession:
         self.count = count  # simulated particles; a solver of the same size can reuse the session
         self.copies = copies  # drawn particles per simulated one; the transport carries count * copies
         self.room = room  # how many entries it carries when it has room for a surface mesh too, else 0
-        self._carried = carried  # positions and speeds of the copies, or a mesh
+        self._carried: Any = carried  # positions and speeds of the copies, or a mesh
         if carried is None and (copies > 1 or room):
             self._carried = _carrier(room or copies * (count or 0))
         self._published = -1  # number of the newest published frame, as the transports count them
