@@ -200,11 +200,11 @@ class SimSession:
     def how_to_show_speed(self) -> str:
         """What the user has to do before a run like this one can show speeds."""
         if getattr(self.session, 'is_direct', False):
-            return "turn off Direct Draw, then Stop and Start"
+            return "Stop, turn off Direct Draw, Start"
         if getattr(self.session, 'is_shared_sdk', False):
-            return "turn off Shared SDK Output, then Stop and Start"
+            return "Stop, turn off Shared SDK, Start"
         if self.interop_unavailable:
-            return "restart Blender to change"  # the texture route stays off after a failure
+            return "Restart Blender to change"  # the texture route stays off after a failure
         return "Stop and Start to change"
 
     # -- viewport draw -------------------------------------------------------------------------------
