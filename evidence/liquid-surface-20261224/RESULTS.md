@@ -22,3 +22,17 @@ passed but showed white dots on drops, rims and sharp edges. The composite now f
 bends within a pixel. Near-white pixels fell from 43 to 0 (4M), 917 to 121 (1M) and 917 to 199 (100k).
 
 Not covered: Blender 5.3, emitters and authored scenes in this mode, a 4M splash in full motion, a long run.
+
+## The version for review, 2026-12-28
+
+Commit ab183e6 on main 25ac460, zip dd90d030…, same card and Blender. No other GPU job was running.
+
+- `surface_check.py`: Vulkan 16 of 16, OpenGL 11 of 11. Volume 0.998 at rest, 1.11 at 100k, 1.14 at 1M, 0.995 at 4M.
+- One simulated second at 1M on Vulkan: 5.05 and 5.04 s as SSFR Liquid, 5.13 and 5.16 s as Liquid Surface, about 2 %
+  slower. Building one surface: 2.5 ms at 1M, 6.2 ms at 4M.
+- `split_check.py`: Vulkan 19 of 19, OpenGL 18 of 18. `first_frame_check.py` on Vulkan: 4 of 4.
+- The memory for the mesh is now reserved at Start. A real refused request for 36 GB makes Start open without the mesh
+  (SSFR Liquid is shown), and the GPU keeps working.
+- Six related test files with CUDA: 119 passed, none skipped.
+- Pictures: smooth and in the right place. A few near-white specks remain, 19 pixels at 100k and 24 at 1M in the liquid
+  area.
