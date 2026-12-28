@@ -214,6 +214,15 @@ def test_a_run_switches_between_the_mesh_and_the_particles(monkeypatch):
     assert not tick(lambda *a: 5) and not session.shows_mesh and drawn(POINTS) == (40, POINTS)
 
 
+def test_a_hidden_surface_does_not_pile_up_records(monkeypatch):
+    session = session_of(monkeypatch)
+    for _ in range(100):  # published but never drawn
+        session.tick(lambda out: None, lambda out: None, lambda *a: None, lambda *a: 5)
+    assert session.shows_mesh and len(session._meshes) == 8
+    session.draw(SETTINGS)
+    assert (session.renderer.count, session.renderer.mode) == (5, SURFACE)
+
+
 def test_one_copy_is_the_particle_itself():
     solver = solver_for()
     n = solver.num_particles

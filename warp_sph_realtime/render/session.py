@@ -91,6 +91,7 @@ class TransportSession:
         if not self.transport.publish(positions, values):
             return False
         self._published += 1
+        self._meshes.pop(self._published - 8, None)  # older than any frame a transport can still show
         if faces is not None:
             self._meshes[self._published] = faces
         return True
@@ -114,7 +115,6 @@ class TransportSession:
         frame = self.transport.positions_texture()
         if frame is not None:  # shown by Blender's own redraw: no extra redraw for it
             self._redrawn = max(self._redrawn, frame.frame)
-            self._meshes = {n: faces for n, faces in self._meshes.items() if n >= frame.frame}
             if frame.frame in self._meshes:
                 return self.renderer.draw(replace(frame, count=self._meshes[frame.frame]),
                                           replace(settings, mode=SURFACE))
