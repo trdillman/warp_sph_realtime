@@ -430,3 +430,12 @@ def test_known_kernel_matches_known_answer():
     wp.launch(tg._known, dim=32, inputs=[dst, 16], device='cpu')
     np.testing.assert_array_equal(dst.numpy()[:16], tg.known_answer(16))
     np.testing.assert_array_equal(dst.numpy()[16:], np.zeros((16, 4)))
+
+
+def test_memory_admission_can_retry_after_capacity_is_freed():
+    with pytest.raises(tr.RecoverableTransportError) as caught:
+        make(free_vram=1)
+    assert caught.value.retryable
+    adapter, native, _, _ = make()
+    assert adapter.capabilities().zero_copy
+    assert adapter.close() == tr.COMPLETED and not native.live

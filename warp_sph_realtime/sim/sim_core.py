@@ -7,6 +7,7 @@ import warp as wp
 
 from ..scene.description import SceneDescription, rigid_key
 from .colliders import MeshSet, mesh_deep_signed_distance, mesh_signed_distance
+from .split import k_split
 from .time_step import SpeedFollower
 
 wp.init()
@@ -861,6 +862,7 @@ class RealtimeWCSPHSolver:
         self.fps = 24.0
         self._emitters: list[_EmitterSchedule] = []
         self.nozzle_pos = self.nozzle_vel = None
+        self.emitter_max_dt = math.inf
         self.emission_exhausted = False
         self._exhaustion_unreported = False
 
@@ -1178,7 +1180,7 @@ class RealtimeWCSPHSolver:
         self.emitter_max_dt = math.inf
         if not desc.emitters:
             return
-        from ..scene.fill import emitter_nozzle_arrays
+        from ..scene.fill import clear_of_boundaries, emitter_nozzle_arrays
 
         # A particle starts at most one substep of travel past its nozzle (k_emit), so nozzles keep one
         # spacing plus that travel from every wall and collider: no particle starts in a boundary layer.
@@ -1188,8 +1190,6 @@ class RealtimeWCSPHSolver:
         positions, velocities, ranges = emitter_nozzle_arrays(desc, spacing, self.device, clearance)
         # Keep the authored nozzles. If their fixed-step clearance cannot cover a longer
         # adaptive step, retain the validated step while emission is active.
-        from ..scene.fill import clear_of_boundaries
-        from .colliders import MeshSet
         from .time_step import GAIN
 
         longest = GAIN * self.fixed_dt
@@ -1422,6 +1422,13 @@ class RealtimeWCSPHSolver:
     def copy_speeds(self, out: wp.array):
         """Writes each particle's speed (m/s) to `out`, in the order of `copy_positions`."""
         wp.launch(k_speed, dim=self.num_particles, inputs=[self.vel, out], device=self.device)
+
+    def split_particles(self, positions: wp.array, speeds: wp.array, out: wp.array, out_speeds: wp.array):
+        """Fills `out` and `out_speeds` with several smaller particles per simulated one (sim/split.py), from what
+        copy_positions() and copy_speeds() wrote. How many follows from the lengths."""
+        spacing = 0.5 * self.h / self.unit_scale
+        wp.launch(k_split, dim=len(out), inputs=[positions, speeds, self.pid, len(out) // len(positions), spacing,
+                                                 out, out_speeds], device=self.device)
 
     def _sort_into_cells(self, n: int):
         """Sorts the first n (live) particles into pos_sorted / vel_sorted / pid_sorted by cell and records each

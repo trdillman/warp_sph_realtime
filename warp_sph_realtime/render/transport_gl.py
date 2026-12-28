@@ -217,7 +217,9 @@ class GLInteropTransport:
         self._check('cudaMemGetInfo', code, setup=True)
         need = 2 * TEXEL_BYTES * self.width * self.height + max(VRAM_RESERVE, total // 10)
         if free < need:
-            raise RecoverableTransportError(f'needs {need >> 20} MiB free VRAM, {free >> 20} MiB available')
+            error = RecoverableTransportError(f'needs {need >> 20} MiB free VRAM, {free >> 20} MiB available')
+            error.retryable = True
+            raise error
         code, self._event = n.event_create()
         self._check('cudaEventCreateWithFlags', code, setup=True)
         self._staging = self._ops.alloc(self.width * self.height)

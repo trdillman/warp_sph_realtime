@@ -299,6 +299,7 @@ class Solver:
     def get_vram_usage_mb(self): return 1.0
     def copy_positions(self, out): pass
     def copy_speeds(self, out): pass
+    def split_particles(self, *arrays): pass
     def collider_frames_needed(self): return []  # no animated colliders
     step_error = None
     def step(self, out, use_graph=True):
@@ -340,12 +341,13 @@ def create_gl(count):
     return Transport(True)
 real_open = ts.open_session
 ts._device_values = lambda n: 'speeds'
-def open_session(backend, count, window, *, interop_unavailable=''):
+ts._device_positions = lambda n: 'split positions'
+def open_session(backend, count, window, *, interop_unavailable='', copies=1):
     if FACTORY.open_error: raise FACTORY.open_error
     FACTORY.counts.append(count)
     return real_open(backend, count, window, interop_unavailable=interop_unavailable, resolve=resolve,
                      create_vulkan=create_vulkan, create_gl=create_gl, create_readback=lambda n, reason='': Transport(False, reason),
-                     alloc=lambda n: 'scratch', renderer_factory=Renderer)
+                     alloc=lambda n: 'scratch', renderer_factory=Renderer, copies=copies)
 sim_session.transport_session.open_session = open_session
 RUNTIME = sim_session.runtime
 RUNTIME.wp = NS(copy=lambda dst, src: None, vec3=lambda *g: ('vec3',) + g)  # marks the runtime active; no Warp import
@@ -417,6 +419,16 @@ assert all(getattr(bpy.app.handlers, n).count(addon._on_load_pre) == 1 for n in 
 assert addon._on_load_pre._bpy_persistent
 assert all(addon._on_load_pre not in getattr(bpy.app.handlers, n) for n in UNDO_HANDLERS)
 assert addon._on_undo_pre in bpy.app.handlers.undo_pre and addon._on_undo_post in bpy.app.handlers.redo_post
+
+@case
+def multi_copy_scene_setting_reaches_publication(ctx):
+    ctx.scene.warp_sph.drawn_per_particle = '4'
+    op, result = start(ctx)
+    assert result == {'RUNNING_MODAL'} and RT.session.copies == 4
+    calls = []
+    RT.solver.split_particles = lambda *arrays: calls.append(arrays)
+    op.modal(ctx, TIMER)
+    assert calls == [('scratch', 'speeds', 'split positions', 'speeds')]
 
 @case
 def start_step_stop(ctx):
@@ -719,6 +731,23 @@ def opengl_ssfr_and_spheres_keep_the_legacy_vbo_path(ctx):
             buf = RT.gl_buf
             RT.stop(ctx)
             assert buf.destroys == 1 and RT.gl_buf is None
+
+@case
+def opengl_capacity_fallback_does_not_disable_later_scene_interop(ctx):
+    error = RecoverableTransportError('not enough free VRAM')
+    error.retryable = True
+    FACTORY.gl_error = error
+    ctx.scene.warp_sph.drawn_per_particle = '4'
+    with GLBackend():
+        start(ctx)
+        assert RT.session.label == ts.READBACK_LABEL and not RT.interop_unavailable
+        RT.stop(ctx)
+        FACTORY.gl_error = None
+        ctx = bpy.context = make_context()
+        ctx.scene.warp_sph.render_mode = 'POINTS'
+        start(ctx)
+        assert RT.session.label == ts.GL_LABEL and RT.gl_buf is None
+        assert not RT.interop_unavailable
 
 @case
 def opengl_texture_failure_falls_back_once_then_uses_legacy_vbo(ctx):

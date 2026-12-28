@@ -665,6 +665,14 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         else:
             col_vis.prop(settings, "particle_color", index=3, text="Opacity")
         col_vis.prop(settings, "depth_test")
+        row_drawn = col_vis.row(align=True)
+        row_drawn.enabled = not session.running and not (
+            getattr(settings, "use_direct_draw", False) or getattr(settings, "use_shared_sdk", False))
+        row_drawn.label(text="Drawn per Particle")
+        row_drawn.prop(settings, "drawn_per_particle", expand=True)
+        copies = getattr(session.session, "copies", 1)
+        if copies > 1:
+            col_vis.label(text=f"Drawing {copies * session.session.count:,} from {session.session.count:,}", icon='INFO')
         row_direct = col_vis.row()
         row_direct.enabled = not session.running and not getattr(settings, "use_shared_sdk", False)
         row_direct.prop(settings, "use_direct_draw")

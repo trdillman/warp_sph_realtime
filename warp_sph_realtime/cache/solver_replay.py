@@ -26,7 +26,7 @@ _FIELDS = frozenset({
     'collider_lin', 'collider_radius', 'collider_xform', 'colliders', 'cuda_graph',
     'density_sorted', 'device', 'domain_max', 'domain_min', 'dt', 'emission_exhausted',
     'enable_obstacles', 'follower', 'fps', 'gravity', 'grid', 'h', 'mass', 'max_dt', 'nozzle_pos',
-    'nozzle_vel', 'num_particles', 'pid', 'pid_sorted', 'pos_sim', 'pos_sorted',
+    'nozzle_vel', 'emitter_max_dt', 'num_particles', 'pid', 'pid_sorted', 'pos_sim', 'pos_sorted',
     'rest_density', 'scene_mode', 'sim_time', 'start_frame', 'stiffness', 'substeps',
     'unit_scale', 'vel', 'vel_sorted', 'viscosity',
 })

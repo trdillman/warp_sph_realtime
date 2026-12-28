@@ -105,6 +105,15 @@ assert rt.start_frame==1 and ctx.scene.frame_current==4 and rt.solver.steps==60
 ctx.scene.frame_set(2)
 for _ in range(30):rt.tick(ctx,lambda *a:None)
 assert rt.solver.steps==20 and ctx.scene.frame_current==2
+rt._held_batch=(1,0.002)  # a batch held open for the next tick, then settings that no longer fit one frame
+ctx.scene.frame_set(3)
+ctx.scene.warp_sph.substeps=1000
+rt.tick(ctx,lambda *a:None)
+assert rt._held_batch==(0,0.0) and rt._output_pending,'refused settings hid the state already simulated'
+ctx.scene.warp_sph.substeps=2
+ctx.scene.frame_set(2)
+for _ in range(30):rt.tick(ctx,lambda *a:None)
+assert rt.solver.steps==20 and not rt._output_pending
 rt._timeline_rebuild=True  # legacy bake completion invalidates the solver clock
 ctx.screen.is_animation_playing=True
 for _ in range(30):rt.tick(ctx,lambda *a:None)
@@ -193,7 +202,7 @@ rt.tick(ctx,lambda *a:None)
 assert rt.solver.steps==13  # never run beyond requested target
 ctx.scene.frame_set(3)
 real_tick=rt.session.tick
-def defer_output(produce, _speeds=None):
+def defer_output(produce, _speeds=None, _split=None):
     produce(rt.session.positions)
     return False
 rt.session.tick=defer_output

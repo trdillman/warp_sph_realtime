@@ -49,6 +49,12 @@ COLOR_BY_ITEMS = [
     ("SPEED", "Speed", "Slow particles are blue, fast ones white"),
 ]
 
+DRAWN_ITEMS = [
+    ("1", "1", "Draw the simulated particles"),
+    ("4", "4", "Draw four smaller particles for each simulated one"),
+    ("8", "8", "Draw eight smaller particles for each simulated one"),
+]
+
 STIFFNESS_UNIT = 1000.0  # the stiffness setting is in thousands, so one UI click (step 100 = 1.0) is 1000
 
 
@@ -130,6 +136,10 @@ class WARPSPH_SceneSettings(bpy.types.PropertyGroup):
     )
     show_particles: BoolProperty(name="Show Particles", default=True)
     render_mode: EnumProperty(name="Render Mode", items=RENDER_MODE_ITEMS, default="SSFR_LIQUID")
+    drawn_per_particle: EnumProperty(
+        name="Drawn per Particle", items=DRAWN_ITEMS, default="1",
+        description="Makes the fluid look finer without simulating more. The extra particles only follow the simulated "
+                    "ones and are not baked. At most 4.2 million are drawn; more particles than that use a lower number")
     color_by: EnumProperty(name="Color By", items=COLOR_BY_ITEMS, default="SINGLE",
                            description="Points and spheres only; the liquid look has its own colors")
     speed_max: FloatProperty(

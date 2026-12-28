@@ -1,0 +1,270 @@
+{
+ "phase": "new",
+ "status": "PASS",
+ "checks": {
+  "stop_x1": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "x4_carried": {
+   "ok": true,
+   "label": "Vulkan interop (GPU copy, no CPU readback)",
+   "count": 400000
+  },
+  "x4_same_simulation": {
+   "ok": true,
+   "plain": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   },
+   "now": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   }
+  },
+  "x4_copies_right": {
+   "ok": true,
+   "centre_error_m": 4.76837158203125e-07,
+   "speed_error": 9.5367431640625e-07,
+   "reach_in_spacings": [
+    0.38572314381599426,
+    0.3857322335243225
+   ]
+  },
+  "x4_spheres_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0432
+  },
+  "x4_points_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0163
+  },
+  "x4_ssfr_liquid_drawn": {
+   "ok": true,
+   "changed_pixels": 0.038
+  },
+  "x4_reset_reuses_output": {
+   "ok": true
+  },
+  "stop_x4": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "x8_carried": {
+   "ok": true,
+   "label": "Vulkan interop (GPU copy, no CPU readback)",
+   "count": 800000
+  },
+  "x8_same_simulation": {
+   "ok": true,
+   "plain": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   },
+   "now": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   }
+  },
+  "x8_copies_right": {
+   "ok": true,
+   "centre_error_m": 4.76837158203125e-07,
+   "speed_error": 9.5367431640625e-07,
+   "reach_in_spacings": [
+    0.4330083429813385,
+    0.43301695585250854
+   ]
+  },
+  "x8_spheres_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0437
+  },
+  "x8_points_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0189
+  },
+  "x8_ssfr_liquid_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0445
+  },
+  "x8_reset_reuses_output": {
+   "ok": true
+  },
+  "stop_x8": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "stop_800k": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "x8_at_1M_uses_4": {
+   "ok": true
+  }
+ },
+ "log": [
+  [
+   2.91,
+   "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"
+  ],
+  [
+   7.5,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   11.27,
+   "PASS stop_x1 {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   14.83,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   14.83,
+   "PASS x4_carried {'label': 'Vulkan interop (GPU copy, no CPU readback)', 'count': 400000}"
+  ],
+  [
+   16.0,
+   "PASS x4_same_simulation {'plain': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}, 'now': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}}"
+  ],
+  [
+   16.03,
+   "PASS x4_copies_right {'centre_error_m': 4.76837158203125e-07, 'speed_error': 9.5367431640625e-07, 'reach_in_spacings': [0.38572314381599426, 0.3857322335243225]}"
+  ],
+  [
+   16.86,
+   "PASS x4_spheres_drawn {'changed_pixels': 0.0432}"
+  ],
+  [
+   17.72,
+   "PASS x4_points_drawn {'changed_pixels': 0.0163}"
+  ],
+  [
+   18.53,
+   "PASS x4_ssfr_liquid_drawn {'changed_pixels': 0.038}"
+  ],
+  [
+   18.88,
+   "PASS x4_reset_reuses_output {}"
+  ],
+  [
+   19.12,
+   "PASS stop_x4 {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   22.77,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   22.77,
+   "PASS x8_carried {'label': 'Vulkan interop (GPU copy, no CPU readback)', 'count': 800000}"
+  ],
+  [
+   23.93,
+   "PASS x8_same_simulation {'plain': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}, 'now': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}}"
+  ],
+  [
+   23.99,
+   "PASS x8_copies_right {'centre_error_m': 4.76837158203125e-07, 'speed_error': 9.5367431640625e-07, 'reach_in_spacings': [0.4330083429813385, 0.43301695585250854]}"
+  ],
+  [
+   24.82,
+   "PASS x8_spheres_drawn {'changed_pixels': 0.0437}"
+  ],
+  [
+   25.64,
+   "PASS x8_points_drawn {'changed_pixels': 0.0189}"
+  ],
+  [
+   26.47,
+   "PASS x8_ssfr_liquid_drawn {'changed_pixels': 0.0445}"
+  ],
+  [
+   26.92,
+   "PASS x8_reset_reuses_output {}"
+  ],
+  [
+   27.15,
+   "PASS stop_x8 {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   30.75,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   38.01,
+   "PASS stop_800k {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   41.48,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   46.58,
+   "timing {'wanted': 1, 'copies': 1, 'seconds': 5.099, 'calls': 654, 'published': 69}"
+  ],
+  [
+   50.4,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   50.4,
+   "PASS x8_at_1M_uses_4 {}"
+  ],
+  [
+   55.67,
+   "timing {'wanted': 8, 'copies': 4, 'seconds': 5.269, 'calls': 654, 'published': 70}"
+  ],
+  [
+   59.33,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   64.48,
+   "timing {'wanted': 1, 'copies': 1, 'seconds': 5.088, 'calls': 654, 'published': 74}"
+  ]
+ ],
+ "timing": [
+  {
+   "wanted": 1,
+   "copies": 1,
+   "seconds": 5.099,
+   "calls": 654,
+   "published": 69
+  },
+  {
+   "wanted": 8,
+   "copies": 4,
+   "seconds": 5.269,
+   "calls": 654,
+   "published": 70
+  },
+  {
+   "wanted": 1,
+   "copies": 1,
+   "seconds": 5.088,
+   "calls": 654,
+   "published": 74
+  }
+ ]
+}

@@ -111,6 +111,19 @@ def test_fast_colliders_and_nozzles_count():
     assert steps[2] < step_size(GAIN * hose.fixed_dt, SOUND, 19.0)
 
 
+@pytest.mark.parametrize("height, near", [(0.116, True), (0.5, False)])
+def test_a_nozzle_close_to_a_wall_never_starts_particles_in_its_boundary_layer(height, near):
+    nozzle = EmitterData(plane((-0.3, -0.3), (0.3, 0.3), height), velocity_mode="VECTOR", vector=(0.0, 0.0, -5.0))
+    solver = solver_for(lo=(-0.9, -0.9, 1.0), hi=(-0.7, -0.7, 1.2), emitters=(nozzle,), particle_budget=5000)
+    assert solver.nozzle_vel.numpy()[0][2] < 0.0 and (solver.emitter_max_dt == solver.fixed_dt) == near
+    steps = run(solver, 12)
+    travel = 5.0 * max(steps)
+    assert height - travel >= SPACING - 1e-6
+    assert (max(steps) == solver.fixed_dt) == near
+    solver.emission_exhausted = True  # nothing starts any more: free to take longer steps
+    assert max(run(solver, 4)) > solver.fixed_dt
+
+
 def test_a_call_never_covers_more_than_the_frame():
     solver = solver_for()
     run(solver, 4)
