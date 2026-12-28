@@ -1,4 +1,5 @@
 """P0.13 gpu-module SSFR tests with a recording fake gpu module; image parity is proven live."""
+import weakref
 from types import SimpleNamespace
 
 import numpy as np
@@ -17,7 +18,7 @@ class Recorder:
         self.calls = []
         self.depth, self.mask, self.blend = 'LESS', True, 'ALPHA'
         self.viewport = viewport
-        self.offscreens = []
+        self.textures, self.made = weakref.WeakSet(), 0  # alive, and ever made
 
     def rec(self, *call):
         self.calls.append(call)
@@ -58,39 +59,36 @@ def fake_gpu(rec):
             rec.rec('bind', self.tag)
 
         def uniform_sampler(self, name, tex):
-            rec.rec('sampler', self.tag, name, tex)
+            rec.rec('sampler', self.tag, name, getattr(tex, 'label', tex))
 
         def uniform_float(self, name, value):
             rec.rec('uniform', self.tag, name, value)
 
     class Texture:
-        def __init__(self, label):
-            self.label = label
+        def __init__(self, size, format='RGBA8'):
+            self.label = f'tex{rec.made}'
+            rec.made += 1
+            rec.textures.add(self)
+            rec.rec('alloc', *size, format)
 
-        def __repr__(self):
-            return self.label
+    class Target:
+        """No GPUOffScreen in this fake: creating one inside a draw leaves another framebuffer bound.
+        As in Blender, a texture goes away with its last reference, and a framebuffer does not count as one."""
 
-    class OffScreen:
-        def __init__(self, w, h, format='RGBA8'):
-            self.width, self.height, self.format, self.freed = w, h, format, False
-            self.texture_color = Texture(f'tex{len(rec.offscreens)}')
-            rec.offscreens.append(self)
-            rec.rec('alloc', w, h, format)
+        def __init__(self, *, depth_slot=None, color_slots=None):
+            self.slots = [weakref.ref(t) for t in (color_slots, depth_slot) if t is not None]
 
         def bind(self):
-            os = self
+            assert all(slot() is not None for slot in self.slots), 'a texture of this framebuffer was freed'
+            label = self.slots[0]().label
 
             class Ctx:
                 def __enter__(self):
-                    rec.rec('enter', os.texture_color.label)
+                    rec.rec('enter', label)
 
                 def __exit__(self, *exc):
-                    rec.rec('exit', os.texture_color.label)
+                    rec.rec('exit', label)
             return Ctx()
-
-        def free(self):
-            self.freed = True
-            rec.rec('free', self.texture_color.label)
 
     class Framebuffer:
         def clear(self, **kw):
@@ -105,7 +103,8 @@ def fake_gpu(rec):
 
     proj = np.array([[2.0, 0, 0, 0], [0, 2.5, 0, 0], [0, 0, -1.02, -0.2], [0, 0, -1, 0]])
     return SimpleNamespace(
-        types=SimpleNamespace(GPUShaderCreateInfo=Info, GPUStageInterfaceInfo=Iface, GPUOffScreen=OffScreen),
+        types=SimpleNamespace(GPUShaderCreateInfo=Info, GPUStageInterfaceInfo=Iface, GPUTexture=Texture,
+                              GPUFrameBuffer=Target),
         shader=SimpleNamespace(create_from_info=lambda info: (rec.rec('compile', info.tag), Shader(info))[1]),
         matrix=SimpleNamespace(get_model_view_matrix=lambda: np.eye(4), get_projection_matrix=lambda: proj),
         state=SimpleNamespace(
@@ -185,7 +184,8 @@ def test_shader_sources_fetch_by_instance_and_keep_legacy_math():
 def test_pass_order_targets_and_blend_modes():
     r, rec = renderer()
     assert r.draw(frame(4097), SETTINGS)
-    depth, thick, ping, pong = (os.texture_color.label for os in r._targets.offscreens())
+    t = r._targets
+    depth, thick, ping, pong = (target.texture_color.label for target in (t.depth, t.thick, t.ping, t.pong))
     seq = [c for c in rec.calls if c[0] in ('enter', 'draw', 'clear')]
     assert seq == [
         ('enter', depth), ('clear', ('color', 'depth')), ('draw', 'warp_sph_ssfr_depth', 4097),
@@ -195,8 +195,8 @@ def test_pass_order_targets_and_blend_modes():
         ('draw', 'warp_sph_ssfr_composite', 1), ('draw', 'warp_sph_ssfr_composite', 1),
     ]
     sources = [c[3] for c in rec.of('sampler') if c[2] == 'src']
-    assert [s.label for s in sources] == [depth, ping, pong, ping]
-    comp = {c[2]: c[3].label for c in rec.of('sampler') if c[1] == 'warp_sph_ssfr_composite'}
+    assert sources == [depth, ping, pong, ping]
+    comp = {c[2]: c[3] for c in rec.of('sampler') if c[1] == 'warp_sph_ssfr_composite'}
     assert comp == {'depth_tex': pong, 'thick_tex': thick}
     assert ('sampler', 'warp_sph_ssfr_depth', 'positions', 'positions_tex') in rec.calls
     # Blend per pass: depth opaque, thickness additive, filter opaque, composite multiply then add.
@@ -212,32 +212,32 @@ def test_pass_order_targets_and_blend_modes():
     assert params[0][:3] == pytest.approx((0.02 * 1.35, 300.0, 400.0))
 
 
-def test_offscreens_allocated_once_and_reallocated_on_resize():
+def test_targets_allocated_once_and_reallocated_on_resize():
     r, rec = renderer()
     r.draw(frame(), SETTINGS)
-    assert rec.of('alloc') == [('alloc', 800, 600, 'RGBA32F'), ('alloc', 400, 300, 'RGBA16F'),
+    assert rec.of('alloc') == [('alloc', 800, 600, 'RGBA32F'), ('alloc', 800, 600, 'DEPTH_COMPONENT32F'),
+                               ('alloc', 400, 300, 'RGBA16F'),
                                ('alloc', 800, 600, 'RGBA32F'), ('alloc', 800, 600, 'RGBA32F')]
     r.draw(frame(), SETTINGS)
-    assert len(rec.of('alloc')) == 4 and rec.of('free') == []
-    first = list(rec.offscreens)
+    assert rec.made == len(rec.textures) == 5
     rec.viewport = (0, 0, 1025, 767)
     r.draw(frame(), SETTINGS)
-    assert all(os.freed for os in first)
-    assert rec.of('alloc')[4:] == [('alloc', 1025, 767, 'RGBA32F'), ('alloc', 512, 383, 'RGBA16F'),
+    assert rec.made == 10 and len(rec.textures) == 5  # the old ones are gone
+    assert rec.of('alloc')[5:] == [('alloc', 1025, 767, 'RGBA32F'), ('alloc', 1025, 767, 'DEPTH_COMPONENT32F'),
+                                   ('alloc', 512, 383, 'RGBA16F'),
                                    ('alloc', 1025, 767, 'RGBA32F'), ('alloc', 1025, 767, 'RGBA32F')]
     assert [c[1] for c in rec.of('compile')].count('warp_sph_ssfr_depth') == 1  # shaders survive resize
 
 
-def test_free_releases_offscreens_and_shaders_then_rebuilds():
+def test_free_releases_targets_and_shaders_then_rebuilds():
     r, rec = renderer()
     r.draw(frame(), SETTINGS)
     r.free()
-    assert all(os.freed for os in rec.offscreens) and len(rec.of('free')) == 4
+    assert rec.made == 5 and not rec.textures
     assert r._shaders == {} and r._batches == {} and r._targets is None
     r.free()  # idempotent
-    assert len(rec.of('free')) == 4
     r.draw(frame(), SETTINGS)
-    assert len(rec.of('alloc')) == 8 and [c[1] for c in rec.of('compile')].count('warp_sph_ssfr_depth') == 2
+    assert len(rec.of('alloc')) == 10 and [c[1] for c in rec.of('compile')].count('warp_sph_ssfr_depth') == 2
 
 
 def test_no_frame_or_zero_count_draws_nothing():

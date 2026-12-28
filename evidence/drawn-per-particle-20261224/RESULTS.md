@@ -41,4 +41,16 @@ Commit fb8491c on main c3cc5fa, zip 6539060d…, same card and Blender, shared l
   particles stay 0.1 m clear; 0.5 m above the floor the step grows to 1.35 times the fixed one.
 - The nine test files that touch the change: 89 passed with CUDA, none skipped.
 
+After the merge with main (b4e7cf2, zip 8cad9b68…):
+
+- `split_check.py` on Vulkan 19 of 19, the adaptive step check 15 of 15, 96 CUDA tests passed.
+- Copying the solver for a bake works again; main at 7f8ede6 refused it.
+- One simulated second: 5.46 and 4.99 s with 1 drawn, 5.79 s with 4. Noisy, other jobs were running.
+
+The merged version (926d272, zip 61f7d3d2…), which reserves the memory for the copies at Start:
+
+- `split_check.py`: Vulkan 19 of 19, OpenGL 18 of 18. 111 CUDA tests passed.
+- A real refused request for 36 GB ("Failed to allocate 36000000000 bytes on device 'cuda:0'") makes Start open with 1
+  drawn particle, and the GPU keeps working.
+
 Not run: Blender 5.3, scenes with emitters (parked particles are covered on the CPU device by `tests/test_split.py`).
