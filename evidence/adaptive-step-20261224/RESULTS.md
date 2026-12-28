@@ -65,6 +65,22 @@ Build 2 keeps the batch open across ticks. Three simulated seconds:
 
 One run of the script waited for a status text that is shown for a single tick and timed out; it now checks the clock.
 
+## The version for review, 2026-12-28
+
+On top of the merged speed colors (main 4d66d2d). `blender_check.py` at c28edb4 (zip 4f4d8339…): 15 of 15, 217 solver calls
+against 253 with the fixed step. The seven test files that touch the change: 98 passed with CUDA, 0 failed. The next
+commits change only the wording of a panel hint and these notes.
+
+`pace_check.py` at c4e4627 (zip 2f96e2e5…), clean exclusive GPU lease, three simulated seconds at 1M:
+
+| Run | Wall time | Calls |
+|---|---|---|
+| fixed | 14.37, 14.66 s | 1961 |
+| adaptive | 13.51, 13.48 s | 1737 |
+
+7 % faster, not the 10 % of the first round: the fixed step took the same time as before, the adaptive one 0.6 s longer,
+and the cause was not looked into. Two runs before this one shared the GPU with another program and are not used.
+
 ## Not run
 
 Blender 5.3, OpenGL, 4M in Blender, emitters and moving colliders in Blender (covered on the CPU device by

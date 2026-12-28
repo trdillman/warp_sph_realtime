@@ -20,7 +20,7 @@ Spheres) and 0 changed pixels with it (e6bd82c). With that fix Vulkan passed 23 
 GPU test files 194 of 194; the largest speed error was 7.3e-7 m/s and the texture data took 0.320 ms with speeds and
 0.216 ms without. 82 s of GPU gate in all.
 
-The merged version (9c04a69, zip 37ed8258…) ran on 2026-12-28: the `shared` run passed 4 of 4. The panel showed an
+The merged version (9c04a69, zip 37ed8258…) ran on 2026-12-25 and 28: the `shared` run passed 4 of 4. The panel showed an
 Opacity slider while speeds are drawn and the full color with Direct Draw or Shared SDK Output, but its hint was cut off
 at the normal sidebar width; it is now two short lines. The M5 quick check, whose timed pack had to follow the new
 argument, gave QUICK PASS on a clean exclusive lease: 4 million particles, 95th percentile 4.97 ms (limit 16.67), no
