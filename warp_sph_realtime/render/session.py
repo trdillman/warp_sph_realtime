@@ -160,6 +160,29 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
     if renderer_factory is None:
         from .gpu_ssfr import ViewportRenderer as renderer_factory
 
+    split_arrays = split_speeds = None
+
+    def admitted(create, n):
+        # Reserve all multi-copy scratch before accepting an adapter or running the solver.
+        nonlocal split_arrays, split_speeds
+        split_arrays = split_speeds = None
+        if n > count:
+            try:
+                split_arrays = _device_positions(n), _device_values(n)
+                split_speeds = _device_values(count)
+            except (MemoryError, RuntimeError) as exc:
+                split_arrays = split_speeds = None
+                if not isinstance(exc, MemoryError) and 'out of memory' not in str(exc).lower():
+                    raise FatalTransportError(f'split allocation failed; CUDA state unknown: {exc}') from exc
+                error = RecoverableTransportError(f'split scratch needs more memory: {exc}')
+                error.retryable = True
+                raise error from exc
+        try:
+            return create(n)
+        except BaseException:
+            split_arrays = split_speeds = None
+            raise
+
     transport, reason, retryable = None, '', False
     if backend == 'VULKAN' and interop_unavailable:
         reason = interop_unavailable
@@ -168,7 +191,7 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
         if resolution.available:
             try:
                 transport, copies = _with_room(
-                    lambda n: create_vulkan(resolution.resolved, n, window=window), count, copies)
+                    lambda n: admitted(lambda size: create_vulkan(resolution.resolved, size, window=window), n), count, copies)
             except RecoverableTransportError as exc:
                 reason = f'Vulkan interop unavailable: {exc}'
                 retryable = bool(getattr(exc, 'retryable', False))
@@ -179,15 +202,18 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
         reason = interop_unavailable
     elif backend == 'OPENGL':
         try:
-            transport, copies = _with_room(create_gl, count, copies)
+            transport, copies = _with_room(lambda n: admitted(create_gl, n), count, copies)
         except RecoverableTransportError as exc:
             reason = f'OpenGL interop unavailable: {exc}'
+            retryable = bool(getattr(exc, 'retryable', False))
     else:
         reason = f'no interop adapter for the {backend} backend'
     if transport is None:
         transport, copies = create_readback(count, reason=reason), 1
     try:
-        return TransportSession(transport, alloc(count), renderer_factory(), backend, reason, count, retryable, copies)
+        session = TransportSession(transport, alloc(count), renderer_factory(), backend, reason, count, retryable, copies)
+        session._split, session.speeds = split_arrays, split_speeds
+        return session
     except BaseException:
         transport.close()
         raise

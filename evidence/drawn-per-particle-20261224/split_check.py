@@ -78,10 +78,11 @@ def looks():
             px = yield from capture(f'x{copies}_{mode.lower()}')
             changed = float((np.abs(px[..., :3].astype(int) - pictures[mode][..., :3]).max(2) > 8).mean())
             check(f'x{copies}_{mode.lower()}_drawn', changed > 0.005, changed_pixels=round(changed, 4))
+        output = s.session
         with ctx():
             bpy.ops.wm.warp_sph_reset()
         yield from pause(0.3)
-        check(f'x{copies}_reset_reuses_output', sess().session is s.session and sess().session.copies == copies
+        check(f'x{copies}_reset_reuses_output', sess().session is output and sess().session.copies == copies
               and sess().solver.sim_time == 0.0)
         yield from ended(f'stop_x{copies}')
     yield from begin(8 * SMALL, 1)  # what 8 copies stand in for

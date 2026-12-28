@@ -112,7 +112,9 @@ def test_session_publishes_the_copies(monkeypatch):
         assert session.renderer.size == drawn
 
 
-def test_transport_carries_every_copy_and_the_cpu_route_none():
+def test_transport_carries_every_copy_and_the_cpu_route_none(monkeypatch):
+    monkeypatch.setattr(ts, "_device_positions", lambda n: n)
+    monkeypatch.setattr(ts, "_device_values", lambda n: n)
     counts = []
 
     def create_gl(count):
@@ -129,7 +131,9 @@ def test_transport_carries_every_copy_and_the_cpu_route_none():
     assert (counts, session.count, session.copies) == ([40, 10], 10, 1)
 
 
-def test_no_memory_for_the_copies_still_draws_without_a_cpu_copy():
+def test_no_memory_for_the_copies_still_draws_without_a_cpu_copy(monkeypatch):
+    monkeypatch.setattr(ts, "_device_positions", lambda n: n)
+    monkeypatch.setattr(ts, "_device_values", lambda n: n)
     counts = []
 
     def create_gl(count):
@@ -140,3 +144,39 @@ def test_no_memory_for_the_copies_still_draws_without_a_cpu_copy():
 
     session = ts.open_session("OPENGL", 10, 1, create_gl=create_gl, alloc=lambda n: n, renderer_factory=Renderer, copies=8)
     assert counts == [80, 10] and session.copies == 1 and session.reason == ""
+
+
+@pytest.mark.parametrize("failing", ["positions", "drawn_values", "simulated_values"])
+def test_split_oom_retries_one_copy_before_any_producer(monkeypatch, failing):
+    counts = []
+    def allocate(n, kind):
+        if (kind == "positions" and failing == "positions") or (kind == "values" and
+                ((n == 80 and failing == "drawn_values") or (n == 10 and failing == "simulated_values"))):
+            raise RuntimeError("CUDA out of memory")
+        return (kind, n)
+    monkeypatch.setattr(ts, "_device_positions", lambda n: allocate(n, "positions"))
+    monkeypatch.setattr(ts, "_device_values", lambda n: allocate(n, "values"))
+    session = ts.open_session("OPENGL", 10, 1, create_gl=lambda n: counts.append(n) or Transport(),
+                              alloc=lambda n: n, renderer_factory=Renderer, copies=8)
+    assert counts == [10] and session.copies == 1
+    assert session._split is None and session.speeds is None
+
+
+def test_opengl_capacity_refusal_remains_retryable():
+    def create(n):
+        error = RecoverableTransportError("insufficient free memory")
+        error.retryable = True
+        raise error
+    session = ts.open_session("OPENGL", 10, 1, create_gl=create,
+                              create_readback=lambda n, reason: Transport(),
+                              alloc=lambda n: n, renderer_factory=Renderer)
+    assert session.retryable and "insufficient free memory" in session.reason
+
+
+def test_uncertain_split_allocation_is_still_fatal(monkeypatch):
+    def allocate(n):
+        raise RuntimeError("CUDA illegal memory access")
+    monkeypatch.setattr(ts, "_device_positions", allocate)
+    with pytest.raises(ts.FatalTransportError, match="CUDA state unknown"):
+        ts.open_session("OPENGL", 10, 1, create_gl=lambda n: pytest.fail("adapter must not open"),
+                        alloc=lambda n: n, renderer_factory=Renderer, copies=8)
