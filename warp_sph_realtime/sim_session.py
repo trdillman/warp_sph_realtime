@@ -874,6 +874,7 @@ class SimSession:
                 if screen.is_animation_playing:
                     bpy.ops.screen.animation_cancel(restore_frame=False)
                 self.paused = True
+                self._show_held()
                 _redraw_views(screen)
                 return True
             if not pending:

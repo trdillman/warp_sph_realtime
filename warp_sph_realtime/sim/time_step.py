@@ -73,6 +73,8 @@ class SpeedFollower:
             largest = min(largest, solver.max_dt)
         # A longer step would lower the cap on a thick fluid's viscosity: grow only up to where it starts to bind.
         largest = min(largest, max(self.fixed_dt, solver.longest_viscous_step))
+        if solver.nozzles_need_fixed_step and not solver.emission_exhausted:
+            largest = min(largest, self.fixed_dt)  # a new particle must not start inside a wall's boundary layer
         return self.within_call(step_size(largest, sound_speed, speed), solver.substeps)
 
     def within_call(self, dt: float, substeps: int) -> float:

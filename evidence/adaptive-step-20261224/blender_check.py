@@ -11,6 +11,25 @@ exec(Path(os.environ['DD_HELPERS']).read_text().split('\nOPEN = {')[0])
 COUNT = 100_000
 
 
+def to_frame(n, timeout=90.0):
+    """The helpers' version waits for the status text, which says 'ready' for one tick only, then 'Paused'."""
+    target = sess().start_frame + n
+    scene().frame_set(target)
+    end = time.time() + timeout
+    while True:
+        redraw()
+        yield 0.001
+        s = sess()
+        if not s.running:
+            raise RuntimeError(f'run stopped while stepping: {s.last_error}')
+        if (s._timeline_target == target and not s._timeline_seek_pending and not s._output_pending
+                and s._timeline_elapsed + 1e-6 >= n / 24):
+            break
+        if time.time() > end:
+            raise RuntimeError(f'frame {n} not reached: {s.timeline_status}')
+    yield from pause(0.4)
+
+
 def set_up(direct, adaptive, count=COUNT):
     configure(direct, count)
     scene().warp_sph.adaptive_step = adaptive
