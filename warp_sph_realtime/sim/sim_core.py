@@ -1189,10 +1189,12 @@ class RealtimeWCSPHSolver:
         # Keep the authored nozzles. If their fixed-step clearance cannot cover a longer
         # adaptive step, retain the validated step while emission is active.
         from ..scene.fill import clear_of_boundaries
+        from .colliders import MeshSet
         from .time_step import GAIN
 
         longest = GAIN * self.fixed_dt
-        if not clear_of_boundaries(positions, desc, self.colliders,
+        world_colliders = MeshSet(desc.colliders, self.device)
+        if not clear_of_boundaries(positions, desc, world_colliders,
                                    spacing + max(speeds) * longest, self.device).all():
             self.emitter_max_dt = self.fixed_dt
         self.nozzle_pos = wp.array(positions, dtype=wp.vec3, device=self.device)
