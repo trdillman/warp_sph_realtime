@@ -242,6 +242,8 @@ def test_room_for_the_mesh_is_only_reserved_on_a_gpu_route_that_has_it(monkeypat
     session = open_gl(interop_unavailable="broken", create_readback=lambda n, reason: counts.append(n) or Transport())
     assert (session.room, session.copies, counts[-1]) == (0, 1, 10)
     assert ts.surface_room(4_000_000) == MAX_COUNT
+    session = open_gl(MAX_COUNT, copies=1)  # no spare entries, and still arrays for the mesh
+    assert (session.room, session._carried, session.speeds) == (MAX_COUNT, (MAX_COUNT, MAX_COUNT), MAX_COUNT)
 
 
 def test_the_mesh_is_drawn_with_its_own_normals_and_without_the_filter():

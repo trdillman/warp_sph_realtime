@@ -29,16 +29,18 @@ class TransportSession:
     can_hold = True  # `positions` belongs to this session, so a batch of steps may span several ticks
 
     def __init__(self, transport, positions, renderer, backend: str, reason: str = '', count: int | None = None,
-                 retryable: bool = False, copies: int = 1, room: int = 0):
+                 retryable: bool = False, copies: int = 1, room: int = 0, carried: Any = None, speeds: Any = None):
         self.transport = transport
         self.count = count  # simulated particles; a solver of the same size can reuse the session
         self.copies = copies  # drawn particles per simulated one; the transport carries count * copies
         self.room = room  # how many entries it carries when it has room for a surface mesh too, else 0
-        self._carried: Any = None  # positions and speeds of the copies, or a mesh; allocated by the first tick
+        self._carried = carried  # positions and speeds of the copies, or a mesh
+        if carried is None and (copies > 1 or room):
+            self._carried = _carrier(room or copies * (count or 0))
         self._published = -1  # number of the newest published frame, as the transports count them
         self._meshes: dict[int, int] = {}  # published frames that hold a surface mesh -> faces to draw
         self.positions = positions
-        self.speeds: Any = None  # allocated by the first tick that carries speeds
+        self.speeds = speeds  # else allocated by the first tick that carries speeds
         self.renderer = renderer
         self.backend = backend
         self.reason = reason
@@ -79,9 +81,6 @@ class TransportSession:
             if self.copies > 1 or self.room:
                 assert split is not None and speeds is not None
                 drawn = self.copies * (self.count or 0)
-                if self._carried is None:
-                    size = self.room or drawn
-                    self._carried = _device_positions(size), _device_values(size)
                 if surface is not None and self.room:
                     faces = surface(positions, *self._carried)
                 else:  # one copy is the particle itself
@@ -151,14 +150,30 @@ def surface_room(count: int) -> int:
 
 def _with_room(create, count: int, copies: int, surface: bool) -> tuple:
     """An adapter for every copy and the surface mesh, or for the simulated particles alone when that fails (GPU
-    memory). Returns it with the copies and the room it has."""
+    memory). Returns it with the copies and the room it has, and the arrays that fill it (None: the solver's own)."""
     room = max(count * copies, surface_room(count)) if surface and count else 0
+    if copies > 1 or room:
+        try:
+            return _reserved(create, room or count * copies, count, copies, room)
+        except RecoverableTransportError:
+            pass
+    return create(count), 1, 0, None, None
+
+
+def _reserved(create, size: int, count: int, copies: int, room: int) -> tuple:
+    """Reserve the arrays before the adapter opens and the solver runs, where running out of memory is recoverable."""
     try:
-        return create(room or count * copies), copies, room
-    except RecoverableTransportError:
-        if copies == 1 and not room:
-            raise
-    return create(count), 1, 0
+        carried, speeds = _carrier(size), _device_values(count)
+    except (MemoryError, RuntimeError) as exc:
+        text = str(exc).lower()  # Warp's own message for a full GPU: "Failed to allocate N bytes on device ..."
+        if not (isinstance(exc, MemoryError) or 'out of memory' in text or 'failed to allocate' in text):
+            raise FatalTransportError(f'split allocation failed; CUDA state unknown: {exc}') from exc
+        raise RecoverableTransportError(f'the drawn particles need more memory: {exc}') from exc
+    return create(size), copies, room, carried, speeds
+
+
+def _carrier(size: int) -> tuple:
+    return _device_positions(size), _device_values(size)
 
 
 def _device_positions(count: int):
@@ -195,40 +210,15 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
     if renderer_factory is None:
         from .gpu_ssfr import ViewportRenderer as renderer_factory
 
-    split_arrays = split_speeds = None
-
-    def admitted(create, n):
-        # Reserve all multi-copy scratch before accepting an adapter or running the solver.
-        nonlocal split_arrays, split_speeds
-        split_arrays = split_speeds = None
-        if n > count:
-            try:
-                split_arrays = _device_positions(n), _device_values(n)
-                split_speeds = _device_values(count)
-            except (MemoryError, RuntimeError) as exc:
-                split_arrays = split_speeds = None
-                text = str(exc).lower()  # Warp's own message for a full GPU: "Failed to allocate N bytes on device ..."
-                if not (isinstance(exc, MemoryError) or 'out of memory' in text or 'failed to allocate' in text):
-                    raise FatalTransportError(f'split allocation failed; CUDA state unknown: {exc}') from exc
-                error = RecoverableTransportError(f'split scratch needs more memory: {exc}')
-                error.retryable = True
-                raise error from exc
-        try:
-            return create(n)
-        except BaseException:
-            split_arrays = split_speeds = None
-            raise
-
-    transport, reason, retryable, room = None, '', False, 0
+    transport, reason, retryable, room, carried, speeds = None, '', False, 0, None, None
     if backend == 'VULKAN' and interop_unavailable:
         reason = interop_unavailable
     elif backend == 'VULKAN':
         resolution = resolve()
         if resolution.available:
             try:
-                transport, copies, room = _with_room(
-                    lambda n: admitted(lambda size: create_vulkan(resolution.resolved, size, window=window), n),
-                    count, copies, surface)
+                transport, copies, room, carried, speeds = _with_room(
+                    lambda n: create_vulkan(resolution.resolved, n, window=window), count, copies, surface)
             except RecoverableTransportError as exc:
                 reason = f'Vulkan interop unavailable: {exc}'
                 retryable = bool(getattr(exc, 'retryable', False))
@@ -239,7 +229,7 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
         reason = interop_unavailable
     elif backend == 'OPENGL':
         try:
-            transport, copies, room = _with_room(lambda n: admitted(create_gl, n), count, copies, surface)
+            transport, copies, room, carried, speeds = _with_room(create_gl, count, copies, surface)
         except RecoverableTransportError as exc:
             reason = f'OpenGL interop unavailable: {exc}'
             retryable = bool(getattr(exc, 'retryable', False))
@@ -248,10 +238,8 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
     if transport is None:
         transport, copies = create_readback(count, reason=reason), 1
     try:
-        session = TransportSession(transport, alloc(count), renderer_factory(), backend, reason, count, retryable,
-                                   copies, room)
-        session._carried, session.speeds = split_arrays, split_speeds
-        return session
+        return TransportSession(transport, alloc(count), renderer_factory(), backend, reason, count, retryable, copies,
+                                room, carried, speeds)
     except BaseException:
         transport.close()
         raise
