@@ -29,4 +29,16 @@ The first run on each backend stopped in the script: the first liquid draw of a 
 older fault of the liquid renderer, not of this option: creating a `GPUOffScreen` inside a viewport draw leaves another
 framebuffer bound, so the first liquid frame after Start or a resize goes to the wrong place. The script now waits.
 
+## The version for review, 2026-12-28
+
+Commit fb8491c on main c3cc5fa, zip 6539060d…, same card and Blender, shared lease with other GPU jobs running.
+
+- `split_check.py`: Vulkan 19 of 19, OpenGL 18 of 18. The pictures again show a smoother liquid with less speckle; 8 is
+  only slightly smoother than 4.
+- One simulated second at 1 million on Vulkan: 5.00 and 4.98 s with 1 drawn, 5.21 s with 4. About 4 %, not a clean timing.
+- `adaptive-step-20261224/blender_check.py`, for the small fixes to the adaptive step in the same change: 15 of 15.
+- An emitter shooting down at 5 m/s, spacing 0.1 m, on CUDA: 0.116 m above the floor it keeps the fixed step and new
+  particles stay 0.1 m clear; 0.5 m above the floor the step grows to 1.35 times the fixed one.
+- The nine test files that touch the change: 89 passed with CUDA, none skipped.
+
 Not run: Blender 5.3, scenes with emitters (parked particles are covered on the CPU device by `tests/test_split.py`).
