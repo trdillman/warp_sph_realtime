@@ -172,7 +172,8 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
                 split_speeds = _device_values(count)
             except (MemoryError, RuntimeError) as exc:
                 split_arrays = split_speeds = None
-                if not isinstance(exc, MemoryError) and 'out of memory' not in str(exc).lower():
+                text = str(exc).lower()  # Warp's own message for a full GPU: "Failed to allocate N bytes on device ..."
+                if not (isinstance(exc, MemoryError) or 'out of memory' in text or 'failed to allocate' in text):
                     raise FatalTransportError(f'split allocation failed; CUDA state unknown: {exc}') from exc
                 error = RecoverableTransportError(f'split scratch needs more memory: {exc}')
                 error.retryable = True

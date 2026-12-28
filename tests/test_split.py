@@ -146,13 +146,14 @@ def test_no_memory_for_the_copies_still_draws_without_a_cpu_copy(monkeypatch):
     assert counts == [80, 10] and session.copies == 1 and session.reason == ""
 
 
+@pytest.mark.parametrize("message", ["CUDA out of memory", "Failed to allocate 960 bytes on device 'cuda:0'"])
 @pytest.mark.parametrize("failing", ["positions", "drawn_values", "simulated_values"])
-def test_split_oom_retries_one_copy_before_any_producer(monkeypatch, failing):
+def test_split_oom_retries_one_copy_before_any_producer(monkeypatch, failing, message):
     counts = []
     def allocate(n, kind):
         if (kind == "positions" and failing == "positions") or (kind == "values" and
                 ((n == 80 and failing == "drawn_values") or (n == 10 and failing == "simulated_values"))):
-            raise RuntimeError("CUDA out of memory")
+            raise RuntimeError(message)
         return (kind, n)
     monkeypatch.setattr(ts, "_device_positions", lambda n: allocate(n, "positions"))
     monkeypatch.setattr(ts, "_device_values", lambda n: allocate(n, "values"))
