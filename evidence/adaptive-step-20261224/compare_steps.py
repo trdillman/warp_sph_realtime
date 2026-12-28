@@ -39,6 +39,15 @@ CASES = {  # scene, spacing, start velocity, simulated seconds
 MODES = {"fixed": (0.4, False), "adaptive": (0.4, True), "fixed-0.7": (0.7, False)}
 
 
+def finite_record(value):
+    """Preserve failed measurements in strict JSON instead of emitting NaN/Infinity."""
+    if isinstance(value, dict):
+        return {key: finite_record(part) for key, part in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [finite_record(part) for part in value]
+    return None if isinstance(value, float) and not math.isfinite(value) else value
+
+
 def turning(frame):
     pose = np.eye(4)
     pose[:3, :3], pose[:3, 3] = rot_z(0.5 * (frame - 1.0)), PIVOT  # 12 rad/s
@@ -83,14 +92,13 @@ for name in sys.argv[3:]:
             work += time.perf_counter() - begin
             samples.append(state(solver))
             blown_up = not math.isfinite(samples[-1]["fastest"]) or samples[-1]["fastest"] > 1000
-            samples[-1] = {k: v if math.isfinite(v) else None for k, v in samples[-1].items()}  # JSON has no NaN
             if blown_up:
                 break
         follower = solver.follower
-        print(json.dumps({
+        print(json.dumps(finite_record({
             "case": name, "mode": mode, "particles": solver.num_particles, "warp": wp.config.version,
             "substeps": calls * solver.substeps, "seconds": round(work, 3), "fixed_dt_ms": round(solver.fixed_dt * 1e3, 5),
             "dt_ms_min_median_max": [round(float(f(sizes)) * 1e3, 5) for f in (min, np.median, max)],
             "graphs": len(follower.graphs) if follower else 1, "blown_up": blown_up,
-            "samples": samples}, allow_nan=False), flush=True)
+            "samples": samples}), allow_nan=False), flush=True)
         del solver

@@ -8,7 +8,7 @@ import warp as wp
 from ..scene.description import SceneDescription, rigid_key
 from .colliders import MeshSet, mesh_deep_signed_distance, mesh_signed_distance
 from .split import k_split
-from .time_step import GAIN, SpeedFollower
+from .time_step import SpeedFollower
 
 wp.init()
 
@@ -862,7 +862,7 @@ class RealtimeWCSPHSolver:
         self.fps = 24.0
         self._emitters: list[_EmitterSchedule] = []
         self.nozzle_pos = self.nozzle_vel = None
-        self.nozzles_need_fixed_step = False  # True: too close to a wall for a longer adaptive step
+        self.emitter_max_dt = math.inf
         self.emission_exhausted = False
         self._exhaustion_unreported = False
 
@@ -1175,9 +1175,9 @@ class RealtimeWCSPHSolver:
     def _setup_emitters(self, desc: SceneDescription):
         self._emitters = []
         self.nozzle_pos = self.nozzle_vel = None
-        self.nozzles_need_fixed_step = False
         self.emission_exhausted = False
         self._exhaustion_unreported = False
+        self.emitter_max_dt = math.inf
         if not desc.emitters:
             return
         from ..scene.fill import clear_of_boundaries, emitter_nozzle_arrays
@@ -1188,14 +1188,17 @@ class RealtimeWCSPHSolver:
         speeds = [abs(e.speed) if e.velocity_mode == "NORMAL" else math.hypot(*e.vector) for e in desc.emitters]
         clearance = spacing + max(speeds) * self.dt
         positions, velocities, ranges = emitter_nozzle_arrays(desc, spacing, self.device, clearance)
+        # Keep the authored nozzles. If their fixed-step clearance cannot cover a longer
+        # adaptive step, retain the validated step while emission is active.
+        from .time_step import GAIN
+
+        longest = GAIN * self.fixed_dt
+        world_colliders = MeshSet(desc.colliders, self.device)
+        if not clear_of_boundaries(positions, desc, world_colliders,
+                                   spacing + max(speeds) * longest, self.device).all():
+            self.emitter_max_dt = self.fixed_dt
         self.nozzle_pos = wp.array(positions, dtype=wp.vec3, device=self.device)
         self.nozzle_vel = wp.array(velocities, dtype=wp.vec3, device=self.device)
-        # The adaptive step can be longer than `dt` (sim/time_step.py). A nozzle without room for that travel holds it
-        # at the fixed step while it emits; the nozzles themselves stay the same with either step.
-        sound_speed = (7.0 * self.stiffness / self.rest_density) ** 0.5
-        travel = max(speeds) * max(self.dt, GAIN * self.dt / (1.0 + max(speeds) / sound_speed))
-        self.nozzles_need_fixed_step = not clear_of_boundaries(
-            positions, desc, MeshSet(desc.colliders, self.device), spacing + travel, self.device).all()
         for emitter, (offset, count, natural) in zip(desc.emitters, ranges, strict=True):
             # Above the natural rate particles would start closer than one spacing: clamp to it.
             rate = natural if emitter.rate <= 0.0 else min(emitter.rate, natural)

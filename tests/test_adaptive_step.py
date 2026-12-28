@@ -115,7 +115,7 @@ def test_fast_colliders_and_nozzles_count():
 def test_a_nozzle_close_to_a_wall_never_starts_particles_in_its_boundary_layer(height, near):
     nozzle = EmitterData(plane((-0.3, -0.3), (0.3, 0.3), height), velocity_mode="VECTOR", vector=(0.0, 0.0, -5.0))
     solver = solver_for(lo=(-0.9, -0.9, 1.0), hi=(-0.7, -0.7, 1.2), emitters=(nozzle,), particle_budget=5000)
-    assert solver.nozzle_vel.numpy()[0][2] < 0.0 and solver.nozzles_need_fixed_step == near
+    assert solver.nozzle_vel.numpy()[0][2] < 0.0 and (solver.emitter_max_dt == solver.fixed_dt) == near
     steps = run(solver, 12)
     travel = 5.0 * max(steps)
     assert height - travel >= SPACING - 1e-6
@@ -153,3 +153,61 @@ def test_changed_physics_starts_from_the_new_fixed_step():
     solver.stiffness *= 4.0
     solver.update_time_step()
     assert solver.adaptive_step and solver.dt == solver.fixed_dt == pytest.approx(0.5 * before)
+
+
+@pytest.mark.parametrize("lent", [False, True])
+@pytest.mark.parametrize("use_graph", [False, True])
+def test_adaptive_emission_keeps_fixed_clearance_and_authored_nozzles(lent, use_graph):
+    import os
+
+    device = "cuda:0" if os.environ.get("WARPSPH_TEST_CUDA") == "1" else "cpu"
+    nozzle = EmitterData(plane((-0.3, -0.3), (0.3, 0.3), 0.116),
+                         velocity_mode="VECTOR", vector=(0.0, 0.0, -5.0))
+    desc = SceneDescription((-1, -1, 0), (1, 1, 2), (0, 0, -9.81), (), (),
+                            emitters=(nozzle,), particle_budget=2000)
+    solver = RealtimeWCSPHSolver.from_scene(desc, SPACING, adaptive_step=True, device=device)
+    nozzles = solver.nozzle_pos.numpy().copy()
+    out = wp.zeros(solver.num_particles, dtype=wp.vec3, device=device)
+    buffers = [wp.zeros(solver.num_particles, dtype=wp.vec3, device=device) for _ in range(2)]
+    if lent:
+        solver.lend_positions(buffers)
+    births = []
+    emit = solver._emit
+
+    def observe_birth():
+        before = solver._next_id
+        emit()
+        ids = solver.pid.numpy()[:solver.active_count]
+        positions = solver.pos_sim.numpy()[:solver.active_count]
+        new = positions[ids >= before]
+        if len(new):
+            births.append(new.copy())
+            assert np.isfinite(new).all()
+            assert new[:, 2].min() >= SPACING - 1e-6
+
+    solver._emit = observe_birth
+    for call in range(30):
+        solver.step(buffers[call % 2] if lent else out, use_graph=use_graph)
+        assert solver.dt <= solver.fixed_dt * (1 + 1e-6)
+    assert sum(map(len, births)) > 100
+    np.testing.assert_array_equal(solver.nozzle_pos.numpy(), nozzles)
+
+
+@pytest.mark.parametrize("near_collider", [False, True])
+def test_adaptive_emitter_clearance_uses_world_space_for_moving_meshes(near_collider):
+    import os
+
+    device = "cuda:0" if os.environ.get("WARPSPH_TEST_CUDA") == "1" else "cpu"
+    x = 10.0 if near_collider else 0.0
+    nozzle = EmitterData(plane((x - 0.1, -0.1), (x + 0.1, 0.1), 0.416),
+                         velocity_mode="VECTOR", vector=(0.0, 0.0, -5.0))
+    collider = box_mesh((9.7, -0.3, -0.3), (10.3, 0.3, 0.3), "translated")
+    motion = ColliderMotion(0, "translated", np.eye(3), (10.0, 0.0, 0.0))
+    desc = SceneDescription((-20, -20, -10), (20, 20, 10), (0, 0, 0), (), (collider,),
+                            emitters=(nozzle,), particle_budget=1000, collider_motion=(motion,))
+    solver = RealtimeWCSPHSolver.from_scene(desc, SPACING, adaptive_step=True, device=device)
+    assert solver.nozzle_pos.shape[0] > 0
+    if near_collider:
+        assert solver.emitter_max_dt == solver.fixed_dt
+    else:
+        assert math.isinf(solver.emitter_max_dt)
