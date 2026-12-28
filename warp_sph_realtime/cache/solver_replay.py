@@ -28,7 +28,7 @@ _FIELDS = frozenset({
     'enable_obstacles', 'follower', 'fps', 'gravity', 'grid', 'h', 'mass', 'max_dt', 'nozzle_pos',
     'nozzle_vel', 'emitter_max_dt', 'num_particles', 'pid', 'pid_sorted', 'pos_sim', 'pos_sorted',
     'rest_density', 'scene_mode', 'sim_time', 'start_frame', 'stiffness', 'substeps',
-    'unit_scale', 'vel', 'vel_sorted', 'viscosity',
+    'surface', 'unit_scale', 'vel', 'vel_sorted', 'viscosity',
 })
 _REQUIRED = frozenset({'device', 'num_particles', 'active_count', '_next_id', 'dt',
                        'sim_time', 'substeps', 'grid', 'pos_sim', 'vel', 'pid',
@@ -128,7 +128,7 @@ class SolverReplay:
                 clone = object.__new__(expected_type)
                 obj.solver = clone
                 for name, value in vars(source).items():
-                    if name in ('grid', 'cuda_graph', 'follower'):
+                    if name in ('grid', 'cuda_graph', 'follower', 'surface'):
                         continue
                     if isinstance(value, wp.array):
                         value = wp.clone(value)
@@ -137,7 +137,7 @@ class SolverReplay:
                     elif name != 'colliders':
                         value = copy.deepcopy(value)
                     setattr(clone, name, value)
-                clone.cuda_graph = clone.follower = None
+                clone.cuda_graph = clone.follower = clone.surface = None  # surface: display only
                 clone.dt = obj.base_dt
                 clone.grid = wp.HashGrid(*_GRID_DIMS, device=source.device)
                 if not source.scene_mode:

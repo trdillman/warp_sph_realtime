@@ -112,7 +112,10 @@ def test_faces_to_draw_covers_a_growing_surface():
     assert surface.counts == (-1, -1)
     assert surface.build(one, out, values) == 399_999  # nothing known yet: all there can be
     assert surface.counts[1] > 0
-    assert surface.build(one, out, values) == 4 * surface.counts[1] + 262144
+    known = 4 * surface.counts[1] + 262144
+    assert surface.build(one, out, values) == known
+    surface.skip()  # another display mode was shown: the liquid may have grown without a count
+    assert [surface.build(one, out, values) for _ in range(module.LATE + 1)] == [399_999] * module.LATE + [known]
 
 
 def test_a_huge_domain_gets_coarser_cells(monkeypatch):

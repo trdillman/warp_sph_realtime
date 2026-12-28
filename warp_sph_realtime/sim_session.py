@@ -226,11 +226,14 @@ class SimSession:
 
     def _room_for_surface(self, scene, solver) -> bool:
         """Whether the new output should have room for a surface mesh: wanted, and its grid fits in GPU memory."""
-        if not self._surface_wanted(scene):
-            return False
+        return self._surface_wanted(scene) and self._surface_fits(solver)
+
+    def _surface_fits(self, solver) -> bool:
         try:
             solver.prepare_surface()
-        except Exception as exc:  # an allocation that fails leaves CUDA usable
+        except Exception as exc:
+            if not transport_session.out_of_memory(exc):
+                raise FatalTransportError(f"surface allocation failed; CUDA state unknown: {exc}") from exc
             _LOG.warning("WarpSPH surface unavailable, drawing SSFR Liquid: %s", exc)
             return False
         return True
@@ -240,6 +243,8 @@ class SimSession:
         mesh = {}
         if getattr(session, 'room', 0) and self._surface_wanted(self.scene):
             mesh['surface'] = solver.build_surface
+        elif getattr(session, 'room', 0) and solver.surface is not None:
+            solver.surface.skip()
         return session.tick(produce or solver.copy_positions, solver.copy_speeds, solver.split_particles, **mesh)
 
     # -- viewport draw -------------------------------------------------------------------------------
@@ -491,6 +496,8 @@ class SimSession:
         if getattr(session, 'is_shared_sdk', False) and not session.try_bind_solver(solver):
             return False
         try:
+            if getattr(session, 'room', 0) and not self._surface_fits(solver):
+                return False  # the new output has no room for a mesh
             self._output_pending = not self._show(session, solver)
         except FatalTransportError:
             _QUARANTINE.append(solver)

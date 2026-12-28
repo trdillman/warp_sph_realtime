@@ -307,3 +307,21 @@ def test_provenance_admission_does_not_admit_other_unknown_solver_fields():
             wp, live, expected_type=Solver, max_clone_bytes=128 << 20,
         )
     assert not wp.operations
+
+
+@pytest.mark.parametrize('surface', [False, True])
+def test_every_field_of_the_real_solver_is_reviewed(surface):
+    """A new solver attribute that is not listed makes every animation bake refuse to start."""
+    from tests.test_split import solver_for
+    solver = solver_for()
+    if surface:
+        solver.prepare_surface()
+    m = api()
+    assert set(vars(solver)) <= m._FIELDS and m._REQUIRED <= set(vars(solver))
+
+def test_a_replay_leaves_the_surface_mesh_behind():
+    m = api()
+    live = Solver()
+    live.surface = object()  # display only: it owns GPU memory of the live solver
+    clone = m.SolverReplay.clone_current(Warp(), live, expected_type=Solver, max_clone_bytes=128 << 20)
+    assert clone.solver.surface is None and live.surface is not None

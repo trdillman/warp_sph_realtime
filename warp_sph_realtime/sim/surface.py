@@ -17,6 +17,7 @@ length, one position and one value per entry, the same shape the particles trave
 import warp as wp
 
 MAX_NODES = 32_000_000  # 24 bytes each; a larger domain gets coarser cells
+LATE = 8  # builds until `counts` is sure to be of the newest kind
 PAD = 4  # cells around the domain, so the surface is closed at its walls
 
 
@@ -150,6 +151,7 @@ class LiquidSurface:
                         wp.empty(nodes, dtype=wp.int32, device=device))
         self._use_cells(cell)
         self._settling = 0
+        self._unknown = 0
         self._counts = wp.zeros(2, dtype=wp.int32, device=device)
         self._known = wp.full(2, -1, dtype=wp.int32, device="cpu", pinned=self._counts.device.is_cuda)
 
@@ -177,7 +179,7 @@ class LiquidSurface:
             self._settling -= 1
         elif sum(self.counts) > 0.8 * len(out):
             self._use_cells(1.1 * self.cell)
-            self._settling = 8  # builds until `counts` is sure to be of the new cells
+            self._settling = LATE  # until `counts` is of the new cells
         device = self.device
         cells = tuple(n - 1 for n in self.shape)
         self._spread.zero_()
@@ -192,7 +194,14 @@ class LiquidSurface:
         wp.launch(k_header, dim=1, inputs=[self._counts, out, values], device=device)
         faces = self.counts[1]  # of an earlier build: this one has only been queued
         wp.copy(self._known, self._counts)  # arrives when the GPU gets there; nothing waits for it
+        if self._unknown:
+            self._unknown -= 1
+            faces = -1
         return len(out) - 1 if faces < 0 else min(len(out) - 1, 4 * faces + 262144)
+
+    def skip(self):
+        """The liquid moves on without a build, so `counts` says nothing about how many faces the next one makes."""
+        self._unknown = LATE
 
     @property
     def counts(self) -> tuple[int, int]:

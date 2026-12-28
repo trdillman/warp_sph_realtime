@@ -165,11 +165,16 @@ def _reserved(create, size: int, count: int, copies: int, room: int) -> tuple:
     try:
         carried, speeds = _carrier(size), _device_values(count)
     except (MemoryError, RuntimeError) as exc:
-        text = str(exc).lower()  # Warp's own message for a full GPU: "Failed to allocate N bytes on device ..."
-        if not (isinstance(exc, MemoryError) or 'out of memory' in text or 'failed to allocate' in text):
+        if not out_of_memory(exc):
             raise FatalTransportError(f'split allocation failed; CUDA state unknown: {exc}') from exc
         raise RecoverableTransportError(f'the drawn particles need more memory: {exc}') from exc
     return create(size), copies, room, carried, speeds
+
+
+def out_of_memory(exc: Exception) -> bool:
+    """Whether an allocation was refused, which leaves CUDA usable. After any other CUDA error its state is unknown."""
+    text = str(exc).lower()  # Warp's own message for a full GPU: "Failed to allocate N bytes on device ..."
+    return isinstance(exc, MemoryError) or 'out of memory' in text or 'failed to allocate' in text
 
 
 def _carrier(size: int) -> tuple:
