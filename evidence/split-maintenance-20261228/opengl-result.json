@@ -1,0 +1,216 @@
+{
+ "phase": "new",
+ "status": "PASS",
+ "checks": {
+  "stop_x1": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "x4_carried": {
+   "ok": true,
+   "label": "OpenGL interop (GPU copy, no CPU readback)",
+   "count": 400000
+  },
+  "x4_same_simulation": {
+   "ok": true,
+   "plain": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   },
+   "now": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   }
+  },
+  "x4_copies_right": {
+   "ok": true,
+   "centre_error_m": 4.76837158203125e-07,
+   "speed_error": 9.5367431640625e-07,
+   "reach_in_spacings": [
+    0.38572314381599426,
+    0.3857322335243225
+   ]
+  },
+  "x4_spheres_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0432
+  },
+  "x4_points_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0163
+  },
+  "x4_ssfr_liquid_drawn": {
+   "ok": true,
+   "changed_pixels": 0.038
+  },
+  "x4_reset_reuses_output": {
+   "ok": true
+  },
+  "stop_x4": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "x8_carried": {
+   "ok": true,
+   "label": "OpenGL interop (GPU copy, no CPU readback)",
+   "count": 800000
+  },
+  "x8_same_simulation": {
+   "ok": true,
+   "plain": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   },
+   "now": {
+    "pos": "23dfd83d2d5ae8c0",
+    "vel": "100523775d886705",
+    "pid": "8f200e6149968433"
+   }
+  },
+  "x8_copies_right": {
+   "ok": true,
+   "centre_error_m": 4.76837158203125e-07,
+   "speed_error": 9.5367431640625e-07,
+   "reach_in_spacings": [
+    0.4330083429813385,
+    0.43301695585250854
+   ]
+  },
+  "x8_spheres_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0437
+  },
+  "x8_points_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0189
+  },
+  "x8_ssfr_liquid_drawn": {
+   "ok": true,
+   "changed_pixels": 0.0445
+  },
+  "x8_reset_reuses_output": {
+   "ok": true
+  },
+  "stop_x8": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "stop_800k": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  }
+ },
+ "log": [
+  [
+   2.9,
+   "gpu NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 OPENGL b'fbe6228777e7'"
+  ],
+  [
+   5.17,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'OpenGL interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   8.19,
+   "PASS stop_x1 {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   8.55,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'OpenGL interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   8.55,
+   "PASS x4_carried {'label': 'OpenGL interop (GPU copy, no CPU readback)', 'count': 400000}"
+  ],
+  [
+   9.55,
+   "PASS x4_same_simulation {'plain': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}, 'now': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}}"
+  ],
+  [
+   9.58,
+   "PASS x4_copies_right {'centre_error_m': 4.76837158203125e-07, 'speed_error': 9.5367431640625e-07, 'reach_in_spacings': [0.38572314381599426, 0.3857322335243225]}"
+  ],
+  [
+   10.42,
+   "PASS x4_spheres_drawn {'changed_pixels': 0.0432}"
+  ],
+  [
+   11.19,
+   "PASS x4_points_drawn {'changed_pixels': 0.0163}"
+  ],
+  [
+   11.97,
+   "PASS x4_ssfr_liquid_drawn {'changed_pixels': 0.038}"
+  ],
+  [
+   12.31,
+   "PASS x4_reset_reuses_output {}"
+  ],
+  [
+   12.54,
+   "PASS stop_x4 {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   12.89,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'OpenGL interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   12.89,
+   "PASS x8_carried {'label': 'OpenGL interop (GPU copy, no CPU readback)', 'count': 800000}"
+  ],
+  [
+   13.91,
+   "PASS x8_same_simulation {'plain': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}, 'now': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}}"
+  ],
+  [
+   13.96,
+   "PASS x8_copies_right {'centre_error_m': 4.76837158203125e-07, 'speed_error': 9.5367431640625e-07, 'reach_in_spacings': [0.4330083429813385, 0.43301695585250854]}"
+  ],
+  [
+   14.71,
+   "PASS x8_spheres_drawn {'changed_pixels': 0.0437}"
+  ],
+  [
+   15.46,
+   "PASS x8_points_drawn {'changed_pixels': 0.0189}"
+  ],
+  [
+   16.23,
+   "PASS x8_ssfr_liquid_drawn {'changed_pixels': 0.0445}"
+  ],
+  [
+   16.68,
+   "PASS x8_reset_reuses_output {}"
+  ],
+  [
+   16.91,
+   "PASS stop_x8 {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   17.26,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'OpenGL interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   23.0,
+   "PASS stop_800k {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ]
+ ]
+}
