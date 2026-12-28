@@ -1,0 +1,11 @@
+Warp CUDA error 100: no CUDA-capable device is detected (in function init_cuda_driver, C:\g\522752310\warp\native/cuda_util.cpp:333)
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, CUDA driver not available (NVRTC compilation available)
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+   Kernel cache:
+     \\?\C:\Users\Tyler\AppData\Local\NVIDIA\warp\Cache\1.19.0
+Module warp_sph_realtime.sim.sim_core ee3b87c load on device 'cpu' took 2.35 ms  (cached)
+Module warp_sph_realtime.scene.fill 84719a9 load on device 'cpu' took 1.26 ms  (cached)
+Module warp_sph_realtime.sim.time_step 5909dc0 load on device 'cpu' took 1.72 ms  (cached)
+EXPECTED BASELINE FAILURE: AssertionError 

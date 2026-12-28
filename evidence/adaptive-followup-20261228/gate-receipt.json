@@ -1,0 +1,57 @@
+{
+  "id": "77434bb8955f",
+  "label": "sph-followup-cuda-and-installed-adaptive",
+  "cls": "shared",
+  "state": "released",
+  "end_reason": "",
+  "exit_code": 0,
+  "verdict": null,
+  "session": "codex:daily-github-20261228",
+  "cwd": "C:\\Users\\Tyler\\Documents\\Codex\\2026-12-28\\daily-github-pr-resolution-and-local",
+  "argv": [
+    "--factory-startup",
+    "--enable-event-simulate",
+    "--gpu-backend",
+    "vulkan",
+    "--python",
+    "C:\\Users\\Tyler\\Documents\\Codex\\2026-12-28\\daily-github-pr-resolution-and-local\\work\\sph-followup-native.py"
+  ],
+  "exe": "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe",
+  "logs": [
+    "C:\\Users\\Tyler\\AppData\\Local\\blender-gate\\logs\\codex-daily-github-20261228\\20261228-092934-77434bb8955f.log"
+  ],
+  "created": 1798467860.7365763,
+  "granted": 1798468173.2318156,
+  "ended": 1798468250.4156456,
+  "wait_seconds": 312.495,
+  "run_seconds": 77.184,
+  "restarts": 0,
+  "contamination": [],
+  "max_seconds": 540.0,
+  "job": "c2bb684f326d",
+  "node": "local",
+  "placement": {
+    "reason": "Requires this PC: private-inputs."
+  },
+  "transfer": null,
+  "execution_seconds": 77.184,
+  "setup_seconds": null,
+  "test_profile": "development",
+  "require_os": null,
+  "worker_os": "windows",
+  "attempts": 1,
+  "recovery": null,
+  "delivered": "file",
+  "resume": {
+    "cmd": [
+      "C:\\Users\\Tyler\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\bin\\codex.exe",
+      "exec",
+      "resume",
+      "--skip-git-repo-check",
+      "daily-github-20261228",
+      "-"
+    ],
+    "cwd": "C:\\Users\\Tyler\\Documents\\Codex\\2026-12-28\\daily-github-pr-resolution-and-local",
+    "started": 1798468250.4272368
+  }
+}
