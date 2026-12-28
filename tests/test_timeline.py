@@ -266,6 +266,22 @@ frame=rt.session.transport.frame
 assert not rt.tick(ctx,lambda *a:None)
 assert not rt.running and rt.restart_required,'partial failed batch must stop and poison CUDA session'
 sim_session.time=real_time
+# Validation failure still publishes the last completed state held across timer ticks.
+ctx=reset()
+ctx.screen.is_animation_playing=False
+ctx.scene.frame_current=ctx.scene.frame_start=1
+ctx.scene.frame_end=200
+ctx.scene.render=NS(fps=24,fps_base=1.0)
+ctx.scene.frame_set=lambda f:setattr(ctx.scene,'frame_current',f)
+op,result=start(ctx)
+rt=sim_session.get(ctx.scene)
+rt.tick(ctx,lambda *a:None)
+ctx.scene.frame_set(5)
+Solver.dt=1.0
+shown=[]
+rt._show_held=lambda:shown.append(True)
+rt.tick(ctx,lambda *a:None)
+assert shown==[True], 'invalid timeline settings must publish held physics'
 print('BATCH_OK')
 '''
     script = LIFECYCLE.split("reset()\next.unregister()")[0] + extra

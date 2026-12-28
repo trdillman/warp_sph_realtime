@@ -1,0 +1,62 @@
+FF                                                                       [100%]
+================================== FAILURES ===================================
+__ test_adaptive_emitter_clearance_uses_world_space_for_moving_meshes[False] __
+
+near_collider = False
+
+    @pytest.mark.parametrize("near_collider", [False, True])
+    def test_adaptive_emitter_clearance_uses_world_space_for_moving_meshes(near_collider):
+        import os
+    
+        device = "cuda:0" if os.environ.get("WARPSPH_TEST_CUDA") == "1" else "cpu"
+        x = 10.0 if near_collider else 0.0
+        nozzle = EmitterData(plane((x - 0.1, -0.1), (x + 0.1, 0.1), 0.416),
+                             velocity_mode="VECTOR", vector=(0.0, 0.0, -5.0))
+        collider = box_mesh((9.7, -0.3, -0.3), (10.3, 0.3, 0.3), "translated")
+        motion = ColliderMotion(0, "translated", np.eye(3), (10.0, 0.0, 0.0))
+        desc = SceneDescription((-20, -20, -10), (20, 20, 10), (0, 0, 0), (), (collider,),
+                                emitters=(nozzle,), particle_budget=1000, collider_motion=(motion,))
+        solver = RealtimeWCSPHSolver.from_scene(desc, SPACING, adaptive_step=True, device=device)
+        assert solver.nozzle_pos.shape[0] > 0
+        if near_collider:
+            assert solver.emitter_max_dt == solver.fixed_dt
+        else:
+>           assert math.isinf(solver.emitter_max_dt)
+E           assert False
+E            +  where False = <built-in function isinf>(0.003187276291558384)
+E            +    where <built-in function isinf> = math.isinf
+E            +    and   0.003187276291558384 = <warp_sph_realtime.sim.sim_core.RealtimeWCSPHSolver object at 0x000002889DB65550>.emitter_max_dt
+
+tests\test_adaptive_step.py:200: AssertionError
+---------------------------- Captured stdout call -----------------------------
+Module warp_sph_realtime.sim.sim_core ee3b87c load on device 'cpu' took 2.63 ms  (cached)
+Module warp_sph_realtime.scene.fill 84719a9 load on device 'cpu' took 1.09 ms  (cached)
+__ test_adaptive_emitter_clearance_uses_world_space_for_moving_meshes[True] ___
+
+near_collider = True
+
+    @pytest.mark.parametrize("near_collider", [False, True])
+    def test_adaptive_emitter_clearance_uses_world_space_for_moving_meshes(near_collider):
+        import os
+    
+        device = "cuda:0" if os.environ.get("WARPSPH_TEST_CUDA") == "1" else "cpu"
+        x = 10.0 if near_collider else 0.0
+        nozzle = EmitterData(plane((x - 0.1, -0.1), (x + 0.1, 0.1), 0.416),
+                             velocity_mode="VECTOR", vector=(0.0, 0.0, -5.0))
+        collider = box_mesh((9.7, -0.3, -0.3), (10.3, 0.3, 0.3), "translated")
+        motion = ColliderMotion(0, "translated", np.eye(3), (10.0, 0.0, 0.0))
+        desc = SceneDescription((-20, -20, -10), (20, 20, 10), (0, 0, 0), (), (collider,),
+                                emitters=(nozzle,), particle_budget=1000, collider_motion=(motion,))
+        solver = RealtimeWCSPHSolver.from_scene(desc, SPACING, adaptive_step=True, device=device)
+        assert solver.nozzle_pos.shape[0] > 0
+        if near_collider:
+>           assert solver.emitter_max_dt == solver.fixed_dt
+E           assert inf == 0.003187276291558384
+E            +  where inf = <warp_sph_realtime.sim.sim_core.RealtimeWCSPHSolver object at 0x000002889DB6AC10>.emitter_max_dt
+E            +  and   0.003187276291558384 = <warp_sph_realtime.sim.sim_core.RealtimeWCSPHSolver object at 0x000002889DB6AC10>.fixed_dt
+
+tests\test_adaptive_step.py:198: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_adaptive_step.py::test_adaptive_emitter_clearance_uses_world_space_for_moving_meshes[False]
+FAILED tests/test_adaptive_step.py::test_adaptive_emitter_clearance_uses_world_space_for_moving_meshes[True]
+2 failed, 14 deselected in 1.17s

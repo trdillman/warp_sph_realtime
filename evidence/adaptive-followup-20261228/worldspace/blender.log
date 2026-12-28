@@ -1,0 +1,45 @@
+[bgate] lease be4a1de8d61f class shared session codex:daily-github-20261228 label sph57-worldspace-final
+[bgate] started 2026-12-28 09:40:29 cwd=C:\Users\Tyler\Documents\Codex\2026-12-28\daily-github-pr-resolution-and-local
+[bgate] command: "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --no-window-focus --factory-startup --enable-event-simulate --gpu-backend vulkan --python C:/Users/Tyler/Documents/Codex/2026-12-28/daily-github-pr-resolution-and-local/work/sph-followup-final-native.py
+[bgate] focus: foreground before launch "C:\Program Files\nodejs\node.exe" (pid 31692)
+[bgate] desktop: hidden desktop 'bgate-be4a1de8d61f-14828'; the window cannot take Tyler's focus, and runs 14 to 32 percent slower than on the visible desktop; for a timing you will report, run it again with --speed (MCP speed: true) while the PC is idle
+[bgate] focus: before "C:\Program Files\nodejs\node.exe" (pid 31692); 3s after launch "YouTube - (555) An AI made up a language so its graders couldn't read its thoughts - YouTube" (pid 10384); --no-window-focus on; verdict moved (not by the launched Blender)
+STAGED EXACT G:\Codex\daily-20261228\sph-followup FILES 121
+DD [3.91, "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"]
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4080 SUPER" (16 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     \\?\C:\Users\Tyler\AppData\Local\NVIDIA\warp\Cache\1.18.0
+Module bl_ext.user_default.warp_sph_realtime.warp_runtime 6aa92cd load on device 'cuda:0' took 3.14 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.sim.sim_core 361f45d load on device 'cuda:0' took 15.55 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.scene.demo_scenes e352ad3 load on device 'cuda:0' took 2.57 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.render.transport_vulkan c53721b load on device 'cuda:0' took 2.59 ms  (cached)
+DD [8.8, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [10.35, "PASS fixed_on_time {'seconds': 0.8959625999792479, 'calls': 253, 'time': 0.8339016067333627, 'clock': 0.8339016067333684, 'dt': 0.001648026890777408, 'fixed_dt': 0.001648026890777408, 'graphs': 1, 'direct': False}"]
+DD [10.61, "PASS fixed_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [14.37, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+Module bl_ext.user_default.warp_sph_realtime.sim.time_step 4c89434 load on device 'cuda:0' took 1.95 ms  (cached)
+DD [15.96, "PASS adaptive_on_time {'seconds': 0.9684363000211306, 'calls': 217, 'time': 0.8346256271154944, 'clock': 0.8346256271154929, 'dt': 0.0018700731517025792, 'fixed_dt': 0.001648026890777408, 'graphs': 7, 'direct': False}"]
+DD [15.96, "PASS adaptive_needs_fewer_calls {'fixed': 253, 'adaptive': 217}"]
+DD [17.74, "PASS rewind_repeats_exactly {'first': {'pos': 'd6508e2d40b0c2a6', 'vel': '04a8a0885301ccb4', 'pid': '32dc1dce4a27df3f'}, 'again': {'pos': 'd6508e2d40b0c2a6', 'vel': '04a8a0885301ccb4', 'pid': '32dc1dce4a27df3f'}}"]
+DD [18.24, 'PASS switched_off_live {}']
+DD [18.87, "PASS switched_on_live {'dt': 0.0018700731517025792}"]
+DD [19.5, "PASS substeps_changed_live {'clock': 1.2564921002205323}"]
+DD [19.73, "PASS adaptive_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [23.31, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [24.54, 'PASS fixed_unchanged_afterwards {}']
+DD [24.76, "PASS fixed_again_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [28.83, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': True, \'label\': \'Direct draw (experimental, no copy)\', \'reason\': \'\', \'error\': \'\'}']
+DD [30.22, "PASS direct_equals_normal {'seconds': 0.9520167000242509, 'calls': 217, 'time': 0.8346256271154944, 'clock': 0.8346256271154932, 'dt': 0.0018700731517025792, 'fixed_dt': 0.001648026890777408, 'graphs': 12, 'direct': True}"]
+DD [30.44, "PASS direct_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [34.07, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'Vulkan interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [34.14, 'bake running at sample: True']
+DD [34.45, "PASS bake_uses_the_fixed_step {'result': 'Baked frames 1-5 (5 frames)', 'dt': (0.001648026890777408, 0.001648026890777408, False)}"]
+DD [35.2, "PASS bake_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+01:08.593  blend            | Saved session recovery to "C:\Users\Tyler\AppData\Local\Temp\quit.blend"
+
+Blender quit
+[bgate] exit code 0 after 70.3s

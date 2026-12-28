@@ -1,0 +1,210 @@
+{
+ "phase": "new",
+ "status": "PASS",
+ "checks": {
+  "fixed_on_time": {
+   "ok": true,
+   "seconds": 0.6176059000077657,
+   "calls": 253,
+   "time": 0.8339016067333627,
+   "clock": 0.8339016067333684,
+   "dt": 0.001648026890777408,
+   "fixed_dt": 0.001648026890777408,
+   "graphs": 1,
+   "direct": false
+  },
+  "fixed_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "adaptive_on_time": {
+   "ok": true,
+   "seconds": 0.9854490999947302,
+   "calls": 217,
+   "time": 0.8346256271154944,
+   "clock": 0.8346256271154928,
+   "dt": 0.0018700731517025792,
+   "fixed_dt": 0.001648026890777408,
+   "graphs": 7,
+   "direct": false
+  },
+  "adaptive_needs_fewer_calls": {
+   "ok": true,
+   "fixed": 253,
+   "adaptive": 217
+  },
+  "rewind_repeats_exactly": {
+   "ok": true,
+   "first": {
+    "pos": "d6508e2d40b0c2a6",
+    "vel": "04a8a0885301ccb4",
+    "pid": "32dc1dce4a27df3f"
+   },
+   "again": {
+    "pos": "d6508e2d40b0c2a6",
+    "vel": "04a8a0885301ccb4",
+    "pid": "32dc1dce4a27df3f"
+   }
+  },
+  "switched_off_live": {
+   "ok": true
+  },
+  "switched_on_live": {
+   "ok": true,
+   "dt": 0.0018700731517025792
+  },
+  "substeps_changed_live": {
+   "ok": true,
+   "clock": 1.2564921002205325
+  },
+  "adaptive_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "fixed_unchanged_afterwards": {
+   "ok": true
+  },
+  "fixed_again_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "direct_equals_normal": {
+   "ok": true,
+   "seconds": 0.8219555000192486,
+   "calls": 217,
+   "time": 0.8346256271154944,
+   "clock": 0.8346256271154932,
+   "dt": 0.0018700731517025792,
+   "fixed_dt": 0.001648026890777408,
+   "graphs": 11,
+   "direct": true
+  },
+  "direct_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  },
+  "bake_uses_the_fixed_step": {
+   "ok": true,
+   "result": "Baked frames 1-5 (5 frames)",
+   "dt": [
+    0.001648026890777408,
+    0.001648026890777408,
+    false
+   ]
+  },
+  "bake_stop": {
+   "ok": true,
+   "close": "completed",
+   "left": false,
+   "addon_restart": "",
+   "addon_quarantine": 0,
+   "sdk_restart": ""
+  }
+ },
+ "log": [
+  [
+   3.13,
+   "gpu NVIDIA GeForce RTX 4080 SUPER VULKAN b'fbe6228777e7'"
+  ],
+  [
+   7.77,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   8.98,
+   "PASS fixed_on_time {'seconds': 0.6176059000077657, 'calls': 253, 'time': 0.8339016067333627, 'clock': 0.8339016067333684, 'dt': 0.001648026890777408, 'fixed_dt': 0.001648026890777408, 'graphs': 1, 'direct': False}"
+  ],
+  [
+   9.23,
+   "PASS fixed_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   12.69,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   14.31,
+   "PASS adaptive_on_time {'seconds': 0.9854490999947302, 'calls': 217, 'time': 0.8346256271154944, 'clock': 0.8346256271154928, 'dt': 0.0018700731517025792, 'fixed_dt': 0.001648026890777408, 'graphs': 7, 'direct': False}"
+  ],
+  [
+   14.31,
+   "PASS adaptive_needs_fewer_calls {'fixed': 253, 'adaptive': 217}"
+  ],
+  [
+   15.99,
+   "PASS rewind_repeats_exactly {'first': {'pos': 'd6508e2d40b0c2a6', 'vel': '04a8a0885301ccb4', 'pid': '32dc1dce4a27df3f'}, 'again': {'pos': 'd6508e2d40b0c2a6', 'vel': '04a8a0885301ccb4', 'pid': '32dc1dce4a27df3f'}}"
+  ],
+  [
+   16.49,
+   "PASS switched_off_live {}"
+  ],
+  [
+   17.1,
+   "PASS switched_on_live {'dt': 0.0018700731517025792}"
+  ],
+  [
+   17.7,
+   "PASS substeps_changed_live {'clock': 1.2564921002205325}"
+  ],
+  [
+   17.92,
+   "PASS adaptive_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   21.15,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   22.17,
+   "PASS fixed_unchanged_afterwards {}"
+  ],
+  [
+   22.39,
+   "PASS fixed_again_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   26.5,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': True, 'label': 'Direct draw (experimental, no copy)', 'reason': '', 'error': ''}"
+  ],
+  [
+   27.76,
+   "PASS direct_equals_normal {'seconds': 0.8219555000192486, 'calls': 217, 'time': 0.8346256271154944, 'clock': 0.8346256271154932, 'dt': 0.0018700731517025792, 'fixed_dt': 0.001648026890777408, 'graphs': 11, 'direct': True}"
+  ],
+  [
+   27.98,
+   "PASS direct_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ],
+  [
+   31.4,
+   "start {'op': \"{'RUNNING_MODAL'}\", 'running': True, 'direct': False, 'label': 'Vulkan interop (GPU copy, no CPU readback)', 'reason': '', 'error': ''}"
+  ],
+  [
+   31.46,
+   "bake running at sample: True"
+  ],
+  [
+   31.69,
+   "PASS bake_uses_the_fixed_step {'result': 'Baked frames 1-5 (5 frames)', 'dt': (0.001648026890777408, 0.001648026890777408, False)}"
+  ],
+  [
+   32.44,
+   "PASS bake_stop {'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"
+  ]
+ ]
+}
