@@ -15,15 +15,34 @@ Five generator regression tests pass, including the combined FPS edit and backwa
 original helper at ebf70b8; see the negative-control log. No runtime package files
 change in this follow-up.
 
-Installed archives queued for native acceptance:
+Installed archives used for native acceptance:
 - Baseline b9d6a49: SHA256 2780c28e9d10cfb6892a7dad400d11e3fa8622d3a8a93f211e8b5e9393db1aab.
 - Candidate ebf70b8: SHA256 617ac1192f205e3ed8a060c1623ed269978024a4b13e8d287ffbcabea018971b.
 - Exact SDK: b59a468edc8ab9038779162624bb4cc74571cfd5, shared core 1.6.
 
-Native jobs a55e16ed4988, 3d1df1dc1dd2, 939aa0d4d6fc and c4f5b647ff6d are queued
-behind independently owned SpaceSim GPU processes. Their original source worktrees
-are retained unchanged, including their original evidence helpers. This follow-up
-is in a separate worktree. Native outcomes are pending and are not claimed here.
-The queued cases do not exercise scene-FPS editing, stopped-state rejection or a
-backward seek; those changes have host generator coverage above. Native proof of
-the final combined helper remains a separate acceptance check.
+Final native helper/source checked: `82900bc55604647ced98a3da316989b529b50e64`.
+All 72 non-vendor installed payload files match that source byte for byte; the
+runtime payload is unchanged from the archive's ebf70b8 build. Native SDK inputs
+retain the exact lock above. See `native-evidence.json` for bindings and leases.
+
+Clean bounded native runs passed on Warp 1.19.0 / CUDA / RTX 4080 SUPER:
+- Blender 5.2 Vulkan: 26 checks, lease 7f1d504ae782, including 1M ABAB timing
+  observations and an actual closed 4M surface with no omitted geometry.
+- Blender 5.2 OpenGL: 21 checks, lease ea45b03e8006.
+- Blender 5.3 OpenGL: 21 checks, lease 697c834c98ad.
+
+All three candidates record zero device-to-host copies during active Surface
+timeline updates. The unchanged baseline records copies as a positive control.
+Each run exercises visible modes, independent no-Surface SPEED-color references,
+mode switching at the same physics state, Reset, mesh geometry and clean Stop.
+The former legacy OpenGL reference had no speed payload and was an invalid
+cross-route color oracle; the replacement retains the original tolerances and
+compares independent texture-backed sessions plus capacity-session round trips.
+
+Earlier setup failures (Windows profile path length and a preloaded Warp 1.18)
+are preserved in the maintenance output, not counted as passing runs. The final
+profiles use short paths and import the selected Warp 1.19 before helper loading.
+Five frame-wait generator regressions pass against the final helper (0.09 s).
+Those regressions cover edited FPS, stopped state and backward-seek admission;
+the native scenarios cover normal timeline advancement and Reset. Native timing
+observations are not calibrated performance qualification or physical UI input.

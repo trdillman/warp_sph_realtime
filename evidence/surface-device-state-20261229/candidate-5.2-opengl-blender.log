@@ -1,0 +1,49 @@
+[bgate] lease ea45b03e8006 class exclusive session agent:daily-pr-20261229-sph-native label daily-sph-r5-candidate-5.2-opengl
+[bgate] started 2026-12-29 12:24:16 cwd=C:\Users\Tyler\Documents\Codex\2026-12-29\daily-github-pr-resolution-and-local
+[bgate] command: "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --no-window-focus --factory-startup --enable-event-simulate --gpu-backend opengl --python-exit-code 1 --python H:/Codex/maintenance-20261229/sph-native-acceptance-r3.py -- "{\"phase\": \"candidate\", \"source\": \"H:\\Codex\\maintenance-20261229\\sph-review-helper\", \"archive\": \"H:\\Codex\\maintenance-20261229\\sph-current-review\\dist\\warp_sph_realtime-0.1.0.zip\", \"archive_sha256\": \"617ac1192f205e3ed8a060c1623ed269978024a4b13e8d287ffbcabea018971b\", \"sha\": \"82900bc55604647ced98a3da316989b529b50e64\", \"out\": \"C:\\Users\\Tyler\\Documents\\Codex\\2026-12-29\\daily-github-pr-resolution-and-local\\outputs\\sph-native-r5\\candidate-5.2-opengl\", \"warp_site\": \"C:/Users/Tyler/Documents/FluidSim-Warp119-gate-20261103/.runtime/warp-1.19\", \"version\": \"5.2\", \"backend\": \"opengl\", \"profile_root\": \"H:/sp29/r5-1\", \"archive_built_from\": \"ebf70b88a78788a2a21d79c31f772ff8e1594719\", \"payload_equivalence\": \"git diff ebf70b88 HEAD -- warp_sph_realtime scripts/build_extension.py is empty; final changes are evidence and acceptance helper only\"}"
+[bgate] focus: foreground before launch "warp_advect - Antigravity IDE - V0.2.0_SPEC.md●" (pid 35092)
+[bgate] desktop: visible desktop for a speed check; the PC must be idle, because other windows and runs change the timing
+[bgate] focus: before "warp_advect - Antigravity IDE - V0.2.0_SPEC.md●" (pid 35092); 3s after launch "warp_advect - Antigravity IDE - V0.2.0_SPEC.md●" (pid 35092); --no-window-focus on; verdict kept
+DD [4.19, "gpu NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 OPENGL b'fbe6228777e7'"]
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4080 SUPER" (16 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     \\?\C:\Users\Tyler\AppData\Local\NVIDIA\warp\Cache\1.19.0
+Module bl_ext.user_default.warp_sph_realtime.warp_runtime e211cb0 load on device 'cuda:0' took 2.84 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.sim.sim_core dc2ccd8 load on device 'cuda:0' took 14.60 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.scene.demo_scenes 0bdf697 load on device 'cuda:0' took 2.45 ms  (cached)
+Module bl_ext.user_default.warp_sph_realtime.render.transport_gl a24ca3b load on device 'cuda:0' took 3.23 ms  (cached)
+DD [6.73, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'OpenGL interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [6.74, 'PASS independent_particle_reference {}']
+DD [10.7, "PASS stop_ssfr {'had_session': True, 'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+Module bl_ext.user_default.warp_sph_realtime.sim.surface 8058734 load on device 'cuda:0' took 3.98 ms  (cached)
+DD [11.09, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'OpenGL interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [11.09, "PASS has_room {'label': 'OpenGL interop (GPU copy, no CPU readback)'}"]
+DD [11.54, "PASS mesh_at_rest {'vertices': 19260, 'faces': 19256, 'length': 265536, 'left_out': 0, 'closed': True, 'volume_ratio': 1.0001, 'grid': [106, 106, 106], 'cell_per_spacing': 1.0}"]
+DD [12.63, "PASS same_simulation {'plain': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}, 'now': {'pos': '23dfd83d2d5ae8c0', 'vel': '100523775d886705', 'pid': '8f200e6149968433'}}"]
+Module bl_ext.user_default.warp_sph_realtime.sim.split 9c44b97 load on device 'cuda:0' took 2.55 ms  (cached)
+DD [13.27, 'PASS capacity_spheres_reference {}']
+DD [13.95, 'PASS capacity_ssfr_reference {}']
+DD [14.34, "PASS independent_spheres_match_capacity {'difference': 0.0}"]
+DD [14.72, "PASS independent_ssfr_match_capacity {'difference': 0.0}"]
+DD [15.56, "PASS mesh {'vertices': 84610, 'faces': 85636, 'length': 265536, 'left_out': 0, 'closed': True, 'volume_ratio': 1.1928, 'grid': [106, 106, 106], 'cell_per_spacing': 1.0}"]
+DD [16.75, "PASS surface_drawn {'from_empty': 0.0578, 'from_ssfr': 0.0525, 'ssfr_from_empty': 0.0379}"]
+DD [17.85, "PASS switch_to_spheres {'difference': 0.0}"]
+DD [18.26, "PASS spheres_drawn {'from_empty': 0.0512}"]
+DD [19.38, "PASS switch_to_ssfr_liquid {'difference': 0.0}"]
+DD [19.72, "PASS ssfr_liquid_drawn {'from_empty': 0.0379}"]
+DD [20.78, "PASS switch_back {'difference': 0.0}"]
+Info: WarpSPH reset to frame 1 (59 ms)
+DD [21.26, 'PASS reset {}']
+DD [21.79, "PASS stop_surface {'had_session': True, 'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+DD [22.16, 'start {\'op\': "{\'RUNNING_MODAL\'}", \'running\': True, \'direct\': False, \'label\': \'OpenGL interop (GPU copy, no CPU readback)\', \'reason\': \'\', \'error\': \'\'}']
+DD [23.81, "PASS device_owned_surface_adaptation {'phase': 'candidate', 'readbacks': []}"]
+DD [24.11, "PASS decimal_mesh_in_actual_published_frame {'vertices': 25721, 'faces': 25736, 'length': 265536, 'left_out': 0, 'closed': True, 'volume_ratio': 1.0346, 'grid': [106, 106, 106], 'cell_per_spacing': 1.0}"]
+DD [24.33, "PASS stop_traced_surface {'had_session': True, 'close': 'completed', 'left': False, 'addon_restart': '', 'addon_quarantine': 0, 'sdk_restart': ''}"]
+00:28.438  blend            | Saved session recovery to "C:\Users\Tyler\AppData\Local\Temp\quit.blend"
+
+Blender quit
+[bgate] exit code 0 after 29.6s

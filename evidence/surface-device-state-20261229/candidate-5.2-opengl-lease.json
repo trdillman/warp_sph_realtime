@@ -1,0 +1,83 @@
+{
+  "id": "ea45b03e8006",
+  "cls": "exclusive",
+  "label": "daily-sph-r5-candidate-5.2-opengl",
+  "owner": "",
+  "owner_pid": 55064,
+  "owner_ctime": 134430381732649738,
+  "scope_pid": null,
+  "scope_ctime": null,
+  "pids": [
+    [
+      62316,
+      134430386567356685
+    ]
+  ],
+  "priority": 0,
+  "seq": 677,
+  "state": "released",
+  "preemptible": false,
+  "adopted": false,
+  "max_seconds": 1000.0,
+  "ttl": null,
+  "created": 1798564574.6455083,
+  "granted": 1798565055.8885508,
+  "ended": 1798565086.4083095,
+  "heartbeat": 1798565055.8929935,
+  "expires": null,
+  "end_reason": "",
+  "exit_code": 0,
+  "cwd": "C:\\Users\\Tyler\\Documents\\Codex\\2026-12-29\\daily-github-pr-resolution-and-local",
+  "argv": [
+    "--factory-startup",
+    "--enable-event-simulate",
+    "--gpu-backend",
+    "opengl",
+    "--python-exit-code",
+    "1",
+    "--python",
+    "H:/Codex/maintenance-20261229/sph-native-acceptance-r3.py",
+    "--",
+    "{\"phase\": \"candidate\", \"source\": \"H:\\\\Codex\\\\maintenance-20261229\\\\sph-review-helper\", \"archive\": \"H:\\\\Codex\\\\maintenance-20261229\\\\sph-current-review\\\\dist\\\\warp_sph_realtime-0.1.0.zip\", \"archive_sha256\": \"617ac1192f205e3ed8a060c1623ed269978024a4b13e8d287ffbcabea018971b\", \"sha\": \"82900bc55604647ced98a3da316989b529b50e64\", \"out\": \"C:\\\\Users\\\\Tyler\\\\Documents\\\\Codex\\\\2026-12-29\\\\daily-github-pr-resolution-and-local\\\\outputs\\\\sph-native-r5\\\\candidate-5.2-opengl\", \"warp_site\": \"C:/Users/Tyler/Documents/FluidSim-Warp119-gate-20261103/.runtime/warp-1.19\", \"version\": \"5.2\", \"backend\": \"opengl\", \"profile_root\": \"H:/sp29/r5-1\", \"archive_built_from\": \"ebf70b88a78788a2a21d79c31f772ff8e1594719\", \"payload_equivalence\": \"git diff ebf70b88 HEAD -- warp_sph_realtime scripts/build_extension.py is empty; final changes are evidence and acceptance helper only\"}"
+  ],
+  "contamination": [],
+  "gpu_samples": 26,
+  "suspended_by": null,
+  "last_active": 1798565082.9314294,
+  "idle": false,
+  "session": "agent:daily-pr-20261229-sph-native",
+  "session_cwd": "C:\\Users\\Tyler\\Documents\\Codex\\2026-12-29\\daily-github-pr-resolution-and-local",
+  "session_home": "",
+  "exe": "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe",
+  "profile": {
+    "BLENDER_USER_CONFIG": "H:\\sp29\\r5-1\\config",
+    "BLENDER_USER_DATAFILES": "H:\\sp29\\r5-1\\datafiles",
+    "BLENDER_USER_EXTENSIONS": "H:\\sp29\\r5-1\\extensions"
+  },
+  "logs": [
+    "C:\\Users\\Tyler\\AppData\\Local\\blender-gate\\logs\\agent-daily-pr-20261229-sph-native\\20261229-122416-ea45b03e8006.log"
+  ],
+  "held": false,
+  "detached": true,
+  "job": "8a1839d673d1",
+  "restart": false,
+  "restarts": 0,
+  "require_os": "windows",
+  "worker_os": "windows",
+  "test_profile": "benchmark",
+  "movable": false,
+  "move_to": "",
+  "local_reason": "Offload is disabled for this run.",
+  "launcher": [],
+  "origin": "",
+  "node": "local",
+  "attempts": 1,
+  "placement": {
+    "reason": "Offload is disabled for this run."
+  },
+  "wait_seconds": 481.243,
+  "run_seconds": 30.52,
+  "execution_seconds": 30.52,
+  "verdict": "clean",
+  "position": null
+}
