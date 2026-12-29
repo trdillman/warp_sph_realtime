@@ -382,8 +382,9 @@ class SSFRRenderer:
             for stage, blend in ((0.0, 'MULTIPLY'), (1.0, 'ADDITIVE_PREMULT')):
                 state.blend_set(blend)
                 shader.bind()
-                shader.uniform_sampler('depth_tex', current.texture_color)
+                # Last slot first: on OpenGL in Blender 5.3.0 the first texture is otherwise replaced by the second.
                 shader.uniform_sampler('thick_tex', targets.thick.texture_color)
+                shader.uniform_sampler('depth_tex', current.texture_color)
                 shader.uniform_float('u_proj', proj)
                 shader.uniform_float('u_absorb', (*absorb, stage))
                 shader.uniform_float('u_base', tuple(float(c) for c in settings.color))

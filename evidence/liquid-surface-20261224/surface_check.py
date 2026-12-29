@@ -102,6 +102,7 @@ def looks():
         # OpenGL drew the first pictures with its older route
         check(f'switch_to_{mode.lower()}', not s.session.shows_mesh and differs(px, wanted) < (0.0001 if VULKAN else 0.05),
               difference=differs(px, wanted))
+        check(f'{mode.lower()}_drawn', differs(px, empty) > 0.02, from_empty=differs(px, empty))
     # The mesh is built again, and the GPU sums the particles in no fixed order: rims may move by a rounding error.
     again = yield from look('surface_again', 'SURFACE')
     check('switch_back', s.session.shows_mesh and differs(again, surface) < 0.005, difference=differs(again, surface))

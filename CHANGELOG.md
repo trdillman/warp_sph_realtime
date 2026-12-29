@@ -249,6 +249,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - GitHub Actions CI running ruff, pyright, and pytest (CUDA tests skip on hosted runners).
 
 ### Fixed
+- SSFR Liquid and Liquid Surface were invisible in Blender 5.3.0 on OpenGL whenever they used the texture route. That
+  Blender mixes up the two textures of a shader when the first one is set first; they are now set in the other order.
 - Warp install: promotion is rename-only inside the install folder with an on-disk journal, so a locked DLL or a
   crash mid-install can no longer lose the previous Warp; an interrupted install is finished or undone on the next
   Install/Repair or Blender start. Start refuses to load Warp while an install runs; Cancel answers within ~10 s.

@@ -197,6 +197,8 @@ def test_pass_order_targets_and_blend_modes():
     sources = [c[3] for c in rec.of('sampler') if c[2] == 'src']
     assert sources == [depth, ping, pong, ping]
     comp = {c[2]: c[3] for c in rec.of('sampler') if c[1] == 'warp_sph_ssfr_composite'}
+    order = [c[2] for c in rec.of('sampler') if c[1] == 'warp_sph_ssfr_composite']
+    assert order == ['thick_tex', 'depth_tex'] * 2  # last slot first, or Blender 5.3.0 on OpenGL mixes them up
     assert comp == {'depth_tex': pong, 'thick_tex': thick}
     assert ('sampler', 'warp_sph_ssfr_depth', 'positions', 'positions_tex') in rec.calls
     # Blend per pass: depth opaque, thickness additive, filter opaque, composite multiply then add.
