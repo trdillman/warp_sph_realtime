@@ -657,14 +657,11 @@ class VIEW3D_PT_warp_sph(bpy.types.Panel):
         if settings.render_mode == "SURFACE":
             if getattr(settings, "use_direct_draw", False) or getattr(settings, "use_shared_sdk", False):
                 col_vis.label(text="Not with Direct Draw or the shared SDK: shows SSFR Liquid", icon='INFO')
-            elif session.running and not getattr(session.session, "room", 0):
-                col_vis.label(text="This run shows SSFR Liquid; Stop and Start to change", icon='INFO')
+            elif session.running and (not getattr(session.session, "room", 0)
+                                      or getattr(session.session, "surface_blocked", False)):
+                col_vis.label(text="This run shows SSFR Liquid; Stop and Start to retry Surface", icon='INFO')
             elif session.running and getattr(session.solver, "surface", None) is not None:
-                vertices, faces = session.solver.surface.counts
-                if vertices + faces >= session.session.room:
-                    col_vis.label(text="More splash than there is room for: the surface has holes", icon='ERROR')
-                elif faces >= 0:
-                    col_vis.label(text=f"Surface: {faces:,} faces", icon='INFO')
+                col_vis.label(text="Surface resolution adapts on the GPU", icon='INFO')
         if particles:
             col_vis.prop(settings, "color_by")
         if by_speed:

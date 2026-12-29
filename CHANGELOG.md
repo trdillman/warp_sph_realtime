@@ -35,6 +35,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `b59a468`.
 
 ### Changed
+- **Surface adaptation stays on the GPU.** Coarsening decisions no longer copy mesh counts to the CPU.
+  Switching away from Surface and pressing Reset avoids allocating its optional grid; a memory fallback
+  frees that grid before particle buffers are allocated, and a refused live switch keeps simulation advancing.
 - **Faster solver, same results.** Neighbouring particles are now read in longer runs of memory, and the particles are
   sorted once per substep instead of twice. A timeline frame of the pillars demo in Blender took 0.34 s instead of 0.59 s
   at 1 million particles and 3.7 s instead of 5.3 s at 4 million (RTX 4080 SUPER). Positions, velocities and ids are
