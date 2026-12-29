@@ -89,6 +89,16 @@ def test_drops_are_closed_and_unused_or_lost_particles_do_nothing():
     assert len(vertices) == len(faces) == 0
 
 
+def test_decimal_cell_bounds_keep_every_face_inside_the_allocated_grid():
+    # float32(.6)/float32(.1) rounds differently from the allocation's host ratio.
+    # The last active cell must still fit the allocated density and vertex arrays.
+    surface = LiquidSurface((0, 0, 0), (.6, .6, .6), .1, "cpu")
+    vertices, _, faces, missing = mesh(surface, [(.31, .32, .33)])
+    assert len(vertices) > 0 and len(faces) > 0 and missing == 0
+    assert faces.min() >= 0 and faces.max() < len(vertices)
+    assert_closed(faces)
+
+
 @pytest.mark.parametrize("size", [1, 2, 8])
 def test_loose_drops_are_drawn_wherever_they_are(size):
     rng = np.random.default_rng(1)
@@ -126,16 +136,31 @@ def test_faces_to_draw_covers_a_growing_surface():
     assert surface.counts == (-1, -1)
     assert surface.build(one, out, values) == 399_999  # nothing known yet: all there can be
     assert surface.counts[1] > 0
-    known = 4 * surface.counts[1] + 262144
-    assert surface.build(one, out, values) == known
-    surface.skip()  # another display mode was shown: the liquid may have grown without a count
-    assert [surface.build(one, out, values) for _ in range(module.LATE + 1)] == [399_999] * module.LATE + [known]
+    assert surface.build(one, out, values) == 399_999
+    surface.skip()
+    assert [surface.build(one, out, values) for _ in range(module.LATE + 1)] == [399_999] * (module.LATE + 1)
+
+
+def test_surface_publication_never_reads_device_state(monkeypatch):
+    surface = LiquidSurface((0, 0, 0), (1, 1, 1), 0.1, "cpu")
+    positions = wp.array([(.31, .32, .33)], dtype=wp.vec3, device="cpu")
+    out = wp.zeros(400_000, dtype=wp.vec3, device="cpu")
+    values = wp.zeros(400_000, dtype=float, device="cpu")
+    # Compile before tracing the production submission path.
+    surface.build(positions, out, values)
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("Surface build attempted a CPU readback")
+    with monkeypatch.context() as trace:
+        trace.setattr(wp, "copy", forbidden)
+        trace.setattr(wp.array, "numpy", forbidden)
+        assert surface.build(positions, out, values) == len(out) - 1
+    assert surface.counts[1] > 0  # the traced build really wrote a mesh
 
 
 def test_a_huge_domain_gets_coarser_cells(monkeypatch):
     monkeypatch.setattr(module, "MAX_NODES", 40_000)
     small = LiquidSurface((0, 0, 0), (0.2, 0.2, 0.2), 0.01, "cpu")
-    assert small.cell == 0.01 and small.radius == pytest.approx(0.75) and small.shape == (30, 30, 30)
+    assert small.cell == pytest.approx(0.01) and small.radius == pytest.approx(0.75) and small.shape == (30, 30, 30)
     large = LiquidSurface((0, 0, 0), (1, 1, 1), 0.01, "cpu")
     assert 0.03 < large.cell < 0.05 and np.prod(large.shape) <= 40_000 and 0.65 < large.radius < 0.7
 
@@ -176,7 +201,7 @@ def test_a_restored_state_forgets_the_face_count():
     positions = wp.clone(solver.pos_sim)
     out, values = wp.zeros(400_000, dtype=wp.vec3, device="cpu"), wp.zeros(400_000, dtype=float, device="cpu")
     solver.build_surface(positions, out, values)
-    assert solver.build_surface(positions, out, values) < 399_999
+    assert solver.build_surface(positions, out, values) == 399_999
     solver.restore_state(solver.pos_sim.numpy(), solver.vel.numpy(), solver.pid.numpy())
     assert solver.build_surface(positions, out, values) == 399_999
 

@@ -1,0 +1,14 @@
+{
+  "phase": "candidate",
+  "source": "H:\\Codex\\maintenance-20261229\\sph-review-helper",
+  "archive": "H:\\Codex\\maintenance-20261229\\sph-current-review\\dist\\warp_sph_realtime-0.1.0.zip",
+  "archive_sha256": "617ac1192f205e3ed8a060c1623ed269978024a4b13e8d287ffbcabea018971b",
+  "sha": "82900bc55604647ced98a3da316989b529b50e64",
+  "out": "C:\\Users\\Tyler\\Documents\\Codex\\2026-12-29\\daily-github-pr-resolution-and-local\\outputs\\sph-native-r5\\candidate-5.2-opengl",
+  "warp_site": "C:/Users/Tyler/Documents/FluidSim-Warp119-gate-20261103/.runtime/warp-1.19",
+  "version": "5.2",
+  "backend": "opengl",
+  "profile_root": "H:/sp29/r5-1",
+  "archive_built_from": "ebf70b88a78788a2a21d79c31f772ff8e1594719",
+  "payload_equivalence": "git diff ebf70b88 HEAD -- warp_sph_realtime scripts/build_extension.py is empty; final changes are evidence and acceptance helper only"
+}

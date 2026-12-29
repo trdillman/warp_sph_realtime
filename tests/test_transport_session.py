@@ -93,6 +93,31 @@ def opener(**over):
 
 
 class SessionSelectionTest(unittest.TestCase):
+    def test_surface_grid_is_released_before_particle_fallback_allocations(self):
+        for backend in ('OPENGL', 'READBACK'):
+            with self.subTest(backend=backend):
+                grid, attempts = [True], []
+
+                def create(count, *, attempts=attempts, grid=grid, backend=backend, **_kwargs):
+                    attempts.append(count)
+                    if count > 1000:
+                        raise RecoverableTransportError('mesh reservation refused')
+                    self.assertFalse(grid[0], 'unused grid competes with particle allocation')
+                    return FakeTransport(zero_copy=backend == 'OPENGL')
+
+                def alloc(count, grid=grid):
+                    self.assertFalse(grid[0], 'unused grid competes with solver scratch')
+                    return ['pos'] * count
+
+                with mock.patch.object(ts, '_carrier', lambda n: (None, None)), \
+                        mock.patch.object(ts, '_device_values', lambda n: None):
+                    session = ts.open_session(backend, 1000, 42, surface=True,
+                        create_gl=create, create_readback=create, alloc=alloc,
+                        renderer_factory=FakeRenderer,
+                        release_surface=lambda grid=grid: grid.__setitem__(0, False))
+                self.assertEqual(session.room, 0)
+                self.assertEqual(attempts[-1], 1000)
+
     def test_vulkan_selects_interop_with_label(self):
         open_, calls = opener()
         s = open_('VULKAN', 8, 42)
@@ -348,12 +373,13 @@ def create_gl(count):
 real_open = ts.open_session
 ts._device_values = lambda n: 'speeds'
 ts._device_positions = lambda n: 'split positions'
-def open_session(backend, count, window, *, interop_unavailable='', copies=1, surface=False):
+def open_session(backend, count, window, *, interop_unavailable='', copies=1, surface=False, release_surface=None):
     if FACTORY.open_error: raise FACTORY.open_error
     FACTORY.counts.append(count)
     return real_open(backend, count, window, interop_unavailable=interop_unavailable, resolve=resolve,
                      create_vulkan=create_vulkan, create_gl=create_gl, create_readback=lambda n, reason='': Transport(False, reason),
-                     alloc=lambda n: 'scratch', renderer_factory=Renderer, copies=copies, surface=surface)
+                     alloc=lambda n: 'scratch', renderer_factory=Renderer, copies=copies, surface=surface,
+                     release_surface=release_surface)
 sim_session.transport_session.open_session = open_session
 RUNTIME = sim_session.runtime
 RUNTIME.wp = NS(copy=lambda dst, src: None, vec3=lambda *g: ('vec3',) + g)  # marks the runtime active; no Warp import
@@ -444,17 +470,33 @@ def surface_starts_resets_and_survives_a_full_gpu(ctx):
     assert session.room and session.shows_mesh and RT.solver.surface.skips == 0
     ctx.scene.warp_sph.render_mode = 'SPHERES'         # frames without a build: its face count is out of date
     assert op.modal(ctx, TIMER) == {'PASS_THROUGH'} and not session.shows_mesh and RT.solver.surface.skips > 0
+    Solver.surface_error = RuntimeError('CUDA error: illegal memory access from an unused grid')
     assert addon.WM_OT_warp_sph_reset().execute(ctx) == {'FINISHED'}
-    assert RT.session is session and RT.solver.surface is not None  # ready before a tick could run out of memory
+    assert RT.session is session and RT.solver.surface is None  # particle Reset never allocates an unused grid
     ctx.scene.warp_sph.particle_count = 2000           # a larger output, still in another mode: keeps the choice open
     assert addon.WM_OT_warp_sph_reset().execute(ctx) == {'FINISHED'}
-    assert RT.session is not session and RT.session.room and RT.solver.surface is not None
+    assert RT.session is not session and RT.session.room and RT.solver.surface is None
     session = RT.session
     Solver.surface_error = RuntimeError("Failed to allocate 960 bytes on device 'cuda:0'")
     assert addon.WM_OT_warp_sph_reset().execute(ctx) == {'FINISHED'}
-    assert RT.running and RT.session is not session and not RT.session.room and not RT.restart_required
+    assert RT.running and RT.session is session and RT.session.room and not RT.restart_required
     assert RT.solver.surface is None
+    ctx.scene.warp_sph.render_mode = 'SURFACE'
+    assert op.modal(ctx, TIMER) == {'PASS_THROUGH'}
+    assert not RT.session.shows_mesh and not RT.shows_surface(ctx.scene) and not RT.restart_required
+    steps = RT.solver.steps
+    for _ in range(3):
+        assert op.modal(ctx, TIMER) == {'PASS_THROUGH'}
+    assert RT.solver.steps > steps  # fallback remains live, instead of republishing forever
+    RT.paused = True
+    ctx.scene.warp_sph.render_mode = 'SPHERES'
+    assert op.modal(ctx, TIMER) == {'PASS_THROUGH'}
+    Solver.surface_error = None
+    ctx.scene.warp_sph.render_mode = 'SURFACE'
+    assert op.modal(ctx, TIMER) == {'PASS_THROUGH'}
+    assert RT.session.shows_mesh and RT.shows_surface(ctx.scene)
     RT.stop(ctx)
+    Solver.surface_error = RuntimeError("Failed to allocate 960 bytes on device 'cuda:0'")
     ctx.scene.warp_sph.render_mode = 'SURFACE'
     start(ctx)
     assert RT.running and not RT.session.room and not RT.restart_required

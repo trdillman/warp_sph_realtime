@@ -68,7 +68,8 @@ def body(facts, low, high):
 
 def looks():
     scene().render.fps, scene().render.fps_base = 24, 1.0
-    yield from begin(SMALL, 'SSFR_LIQUID')
+    yield from begin(SMALL, 'SSFR_LIQUID' if VULKAN else 'POINTS')
+    check('independent_particle_reference', sess().session is not None and sess().shows_speed and sess().session.room == 0)
     yield from to_frame(20)
     plain = digest()
     liquid = yield from look('ssfr', 'SSFR_LIQUID')
@@ -90,6 +91,18 @@ def looks():
     check('mesh_at_rest', body(facts, 0.95, 1.05), **facts)
     yield from to_frame(20)
     check('same_simulation', digest() == plain, plain=plain, now=digest())
+    # The legacy OpenGL route has no speed payload. Compare live switches on the
+    # same capacity-backed transport, so SPEED colors do not become a route mismatch.
+    capacity_output = s.session
+    capacity_spheres = yield from look('surface_capacity_spheres', 'SPHERES')
+    check('capacity_spheres_reference', s.session is capacity_output and not s.session.shows_mesh)
+    capacity_liquid = yield from look('surface_capacity_ssfr', 'SSFR_LIQUID')
+    check('capacity_ssfr_reference', s.session is capacity_output and not s.session.shows_mesh)
+    tolerance = 0.0001 if VULKAN else 0.05
+    check('independent_spheres_match_capacity', differs(capacity_spheres, spheres) < tolerance,
+          difference=differs(capacity_spheres, spheres))
+    check('independent_ssfr_match_capacity', differs(capacity_liquid, liquid) < tolerance,
+          difference=differs(capacity_liquid, liquid))
     surface = yield from look('surface', 'SURFACE')
     facts = mesh_facts()
     # Spray adds volume: a loose particle is drawn as a small ball, larger than its share of the liquid. On the CPU, 20k
@@ -97,7 +110,7 @@ def looks():
     check('mesh', s.session.shows_mesh and body(facts, 0.95, 1.2), **facts)
     check('surface_drawn', differs(surface, empty) > 0.02 and differs(surface, liquid) > 0.005,
           from_empty=differs(surface, empty), from_ssfr=differs(surface, liquid), ssfr_from_empty=differs(liquid, empty))
-    for mode, wanted in (('SPHERES', spheres), ('SSFR_LIQUID', liquid)):  # paused, live
+    for mode, wanted in (('SPHERES', capacity_spheres), ('SSFR_LIQUID', capacity_liquid)):  # paused, live
         px = yield from look(f'switched_to_{mode.lower()}', mode)
         # OpenGL drew the first pictures with its older route
         check(f'switch_to_{mode.lower()}', not s.session.shows_mesh and differs(px, wanted) < (0.0001 if VULKAN else 0.05),

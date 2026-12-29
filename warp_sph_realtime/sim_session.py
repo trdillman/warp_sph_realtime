@@ -226,12 +226,15 @@ class SimSession:
 
     def shows_surface(self, scene) -> bool:
         """Whether Liquid Surface is what the settings show, now or after Start; a run without room for it shows SSFR."""
-        return self._surface_wanted(scene) and (not self.running or bool(getattr(self.session, 'room', 0)))
+        return self._surface_wanted(scene) and (not self.running or (
+            bool(getattr(self.session, 'room', 0)) and not getattr(self.session, 'surface_blocked', False)))
 
     def _room_for_surface(self, scene, solver) -> bool:
         """Whether the new output should have room for a surface mesh: wanted, or the run could switch to it until now,
         and its grid fits in GPU memory."""
-        return (self._surface_wanted(scene) or bool(getattr(self.session, 'room', 0))) and self._surface_fits(solver)
+        if self._surface_wanted(scene):
+            return self._surface_fits(solver)
+        return bool(getattr(self.session, 'room', 0))
 
     def _surface_fits(self, solver) -> bool:
         try:
@@ -247,9 +250,15 @@ class SimSession:
         """Publish what `produce` leaves behind, or the solver's current state."""
         mesh = {}
         if getattr(session, 'room', 0) and self._surface_wanted(self.scene):
-            mesh['surface'] = solver.build_surface
-        elif getattr(session, 'room', 0) and solver.surface is not None:
-            solver.surface.skip()
+            if solver.surface is None and not getattr(session, 'surface_blocked', False):
+                session.surface_blocked = not self._surface_fits(solver)
+            if solver.surface is not None:
+                session.surface_blocked = False
+                mesh['surface'] = solver.build_surface
+        else:
+            session.surface_blocked = False  # an explicit switch back to Surface may retry
+            if getattr(session, 'room', 0) and solver.surface is not None:
+                solver.surface.skip()
         return session.tick(produce or solver.copy_positions, solver.copy_speeds, solver.split_particles, **mesh)
 
     # -- viewport draw -------------------------------------------------------------------------------
@@ -428,7 +437,8 @@ class SimSession:
                     session = transport_session.open_session(
                         backend, solver.num_particles, window.as_pointer(), interop_unavailable=self.interop_unavailable,
                         copies=transport_session.copies_that_fit(self._copies_wanted(scene), solver.num_particles),
-                        surface=self._room_for_surface(scene, solver))
+                        surface=self._room_for_surface(scene, solver),
+                        release_surface=lambda: setattr(solver, 'surface', None))
                     if not session.room:
                         solver.surface = None  # nothing will be built: give its grid back
             except FatalTransportError:
@@ -503,7 +513,8 @@ class SimSession:
         if getattr(session, 'is_shared_sdk', False) and not session.try_bind_solver(solver):
             return False
         try:
-            if getattr(session, 'room', 0) and not self._surface_fits(solver):
+            if (getattr(session, 'room', 0) and self._surface_wanted(self.scene)
+                    and not self._surface_fits(solver)):
                 return False  # the new output has no room for a mesh
             self._output_pending = not self._show(session, solver)
         except FatalTransportError:
@@ -821,7 +832,9 @@ class SimSession:
                 self.stop(context)
                 return False
 
-        if getattr(self.session, 'room', 0) and self.session.shows_mesh != self._surface_wanted(self.scene):
+        if self.session is not None and not self._surface_wanted(self.scene):
+            self.session.surface_blocked = False  # mode changes count even while paused
+        if getattr(self.session, 'room', 0) and self.session.shows_mesh != self.shows_surface(self.scene):
             self._output_pending = True  # the display mode changed: show the same state again the other way
         if self._output_pending and self.session is not None:
             try:

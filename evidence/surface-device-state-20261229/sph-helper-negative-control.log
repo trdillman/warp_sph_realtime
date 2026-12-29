@@ -1,0 +1,51 @@
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+_____________ test_scene_fps_edit_does_not_complete_session_early _____________
+
+    def test_scene_fps_edit_does_not_complete_session_early():
+        s = state(_timeline_target=25, _timeline_elapsed=.25)
+        to_frame, requested, pauses = helper(s)
+        run = to_frame(24)
+>       assert next(run) == .001
+E       AssertionError: assert 'settle' == 0.001
+E        +  where 'settle' = next(<generator object to_frame at 0x000002C2D76E0E40>)
+
+H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py:40: AssertionError
+_________________ test_stopped_completed_session_is_rejected __________________
+
+    def test_stopped_completed_session_is_rejected():
+        s = state(running=False, _timeline_target=6, _timeline_elapsed=1.)
+        to_frame, _, pauses = helper(s)
+>       with pytest.raises(RuntimeError, match='run stopped while stepping: stopped'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'RuntimeError'>
+
+H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py:50: Failed
+_____ test_backward_seek_waits_for_acknowledgement_replay_and_publication _____
+
+    def test_backward_seek_waits_for_acknowledgement_replay_and_publication():
+        s = state(_timeline_target=21, _timeline_elapsed=20 / 24)
+        to_frame, requested, pauses = helper(s)
+        run = to_frame(5)
+>       assert next(run) == .001
+E       AssertionError: assert 'settle' == 0.001
+E        +  where 'settle' = next(<generator object to_frame at 0x000002C2D76E0F40>)
+
+H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py:59: AssertionError
+_____________________ test_unacknowledged_seek_times_out ______________________
+
+    def test_unacknowledged_seek_times_out():
+        s = state(_timeline_target=21, _timeline_elapsed=20 / 24)
+        ticks = iter([0., 2.])
+        to_frame, _, _ = helper(s, now=lambda: next(ticks))
+>       with pytest.raises(RuntimeError, match='frame 5 not reached: waiting'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'RuntimeError'>
+
+H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py:78: Failed
+=========================== short test summary info ===========================
+FAILED H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py::test_scene_fps_edit_does_not_complete_session_early
+FAILED H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py::test_stopped_completed_session_is_rejected
+FAILED H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py::test_backward_seek_waits_for_acknowledgement_replay_and_publication
+FAILED H:\Codex\maintenance-20261229\sph-review-helper\tests\test_evidence_frame_wait.py::test_unacknowledged_seek_times_out
+4 failed in 0.28s

@@ -136,17 +136,18 @@ def to_frame(n, timeout=90.0):
     target = s.start_frame + n
     scene().frame_set(target)
     end = time.time() + timeout
-    want = f'Timeline frame {target}: ready'
     while True:
-        redraw()
-        yield 0.001
         s = sess()
         if not s.running:
             raise RuntimeError(f'run stopped while stepping: {s.last_error}')
-        if s.timeline_status == want and not s._output_pending:
+        due = n / s._timeline_fps
+        if (s._timeline_target == target and not s._timeline_seek_pending
+                and s._timeline_elapsed + 1e-6 >= due and not s._output_pending):
             break
         if time.time() > end:
             raise RuntimeError(f'frame {n} not reached: {s.timeline_status}')
+        redraw()
+        yield 0.001
     yield from pause(0.4)
 
 

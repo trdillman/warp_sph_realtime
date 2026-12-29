@@ -148,7 +148,7 @@ def surface_room(count: int) -> int:
     return min(2 * count + 65536, MAX_COUNT)
 
 
-def _with_room(create, count: int, copies: int, surface: bool) -> tuple:
+def _with_room(create, count: int, copies: int, surface: bool, release_surface=None) -> tuple:
     """An adapter for every copy and the surface mesh, or for the simulated particles alone when that fails (GPU
     memory). Returns it with the copies and the room it has, and the arrays that fill it (None: the solver's own)."""
     room = max(count * copies, surface_room(count)) if surface and count else 0
@@ -157,6 +157,8 @@ def _with_room(create, count: int, copies: int, surface: bool) -> tuple:
             return _reserved(create, room or count * copies, count, copies, room)
         except RecoverableTransportError:
             pass
+    if release_surface is not None:
+        release_surface()
     return create(count), 1, 0, None, None
 
 
@@ -193,7 +195,8 @@ def _device_values(count: int | None):
 
 def open_session(backend: str, count: int, window: int, *, interop_unavailable: str = '', resolve=None,
                  create_vulkan=None, create_gl=None, create_readback=None, alloc=None,
-                 renderer_factory=None, copies: int = 1, surface: bool = False) -> TransportSession:
+                 renderer_factory=None, copies: int = 1, surface: bool = False,
+                 release_surface=None) -> TransportSession:
     """Select and activate an adapter. Raises FatalTransportError (no fallback) or setup errors.
 
     A non-empty ``interop_unavailable`` (an earlier recoverable failure) skips interop:
@@ -223,7 +226,8 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
         if resolution.available:
             try:
                 transport, copies, room, carried, speeds = _with_room(
-                    lambda n: create_vulkan(resolution.resolved, n, window=window), count, copies, surface)
+                    lambda n: create_vulkan(resolution.resolved, n, window=window), count, copies, surface,
+                    release_surface)
             except RecoverableTransportError as exc:
                 reason = f'Vulkan interop unavailable: {exc}'
                 retryable = bool(getattr(exc, 'retryable', False))
@@ -234,13 +238,15 @@ def open_session(backend: str, count: int, window: int, *, interop_unavailable: 
         reason = interop_unavailable
     elif backend == 'OPENGL':
         try:
-            transport, copies, room, carried, speeds = _with_room(create_gl, count, copies, surface)
+            transport, copies, room, carried, speeds = _with_room(create_gl, count, copies, surface, release_surface)
         except RecoverableTransportError as exc:
             reason = f'OpenGL interop unavailable: {exc}'
             retryable = bool(getattr(exc, 'retryable', False))
     else:
         reason = f'no interop adapter for the {backend} backend'
     if transport is None:
+        if release_surface is not None:
+            release_surface()
         transport, copies = create_readback(count, reason=reason), 1
     try:
         return TransportSession(transport, alloc(count), renderer_factory(), backend, reason, count, retryable, copies,
