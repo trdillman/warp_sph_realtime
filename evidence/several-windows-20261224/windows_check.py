@@ -39,7 +39,7 @@ import gpu  # noqa: E402
 import numpy as np  # noqa: E402
 
 MOD = 'bl_ext.user_default.warp_sph_realtime'
-assert bpy.app.version[:2] == (5, 2), bpy.app.version_string
+assert bpy.app.version[:2] in ((5, 2), (5, 3)), bpy.app.version_string
 
 
 def add_on(name):
